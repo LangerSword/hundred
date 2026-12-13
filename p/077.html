@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>077 — Going</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --pale:#d7daea;
+    --ink:#19433c;
+    --teal:#14b89f;
+    --rust:#a04e22;
+    --micro:9.5px;
+    --spine:27.5%;
+    --bar:8px;
+    --edge:calc(27.5% + 8px);
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--pale);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* ── the divide ────────────────────────────────── */
+  .spine{position:absolute;left:0;top:0;bottom:0;width:var(--spine);background:var(--ink);z-index:1}
+  .rule{position:absolute;left:var(--spine);top:0;bottom:0;width:var(--bar);background:var(--rust);z-index:8}
+
+  /* ── type, one word cut in two by the divide ───── */
+  .type{position:absolute;left:0;top:0;bottom:0;width:100%;z-index:5;pointer-events:none}
+  #tL{clip-path:inset(0 72.5% 0 0)}
+  #tR{clip-path:inset(0 0 0 calc(27.5% + 8px))}
+  .ln{
+    position:absolute;white-space:nowrap;font-weight:700;line-height:.72;
+    letter-spacing:-.052em;color:transparent;
+    -webkit-text-stroke-width:.025em;
+    transition:color .45s cubic-bezier(.2,.7,.2,1);
+  }
+  #tR .ln{-webkit-text-stroke-color:var(--ink);color:rgba(25,67,60,.06)}
+  #tL .ln{-webkit-text-stroke-color:var(--pale);color:rgba(215,218,234,.16)}
+  #tL .ln.on{color:var(--pale)}
+  #tR .ln.on{color:var(--ink)}
+
+  .l1{font-size:15.5vw;top:11.2vh;left:9.4vw}
+  .l2{font-size:20vw;top:32.2vh;left:6.6vw}
+  .l3{font-size:28vw;top:58.6vh;left:3.6vw}
+
+  /* ── measure: tick scale, hairlines, caliper ───── */
+  .scale{position:absolute;left:var(--edge);top:0;bottom:0;width:32px;z-index:2}
+  .scale i{position:absolute;left:0;height:1px;background:var(--ink);opacity:.34}
+  .scale i.major{width:27px;opacity:.66}
+  .scale i.minor{width:12px}
+  .lead{position:absolute;height:1px;background:var(--rust);opacity:.5;z-index:9;top:0;
+    transition:left .44s cubic-bezier(.3,.85,.2,1),width .44s cubic-bezier(.3,.85,.2,1),opacity .3s,background .3s}
+  .lead.on{background:var(--teal);opacity:.95}
+  .num{position:absolute;z-index:9;right:3.2vw;transform:translateY(-50%);
+    font-size:var(--micro);font-weight:500;letter-spacing:.22em;color:var(--rust);white-space:nowrap}
+
+  /* ── live: the call ─────────────────────────────── */
+  .bob{position:absolute;left:var(--spine);top:0;z-index:10;width:0;height:0;transition:transform .46s cubic-bezier(.3,.85,.2,1)}
+  .bob b{position:absolute;left:-11px;top:-5px;width:30px;height:10px;background:var(--teal);display:block}
+
+  /* ── labels ─────────────────────────────────────── */
+  .micro{font-size:var(--micro);letter-spacing:.26em;text-transform:uppercase;font-weight:500;white-space:nowrap}
+  .folio{position:absolute;left:3.2vw;top:5.4vh;z-index:9;color:var(--pale)}
+  .folio b{display:block;font-size:2.75vw;font-weight:700;letter-spacing:-.035em;line-height:.84}
+  .folio span{display:block;margin-top:.75em;font-size:var(--micro);letter-spacing:.26em;opacity:.66}
+  .spine-lab{position:absolute;left:3.2vw;bottom:5.6vh;z-index:9;color:var(--pale);
+    writing-mode:vertical-rl;rotate:180deg;font-size:var(--micro);letter-spacing:.44em;
+    text-transform:uppercase;opacity:.72}
+
+  .lot{position:absolute;left:calc(var(--edge) + 2.4vw);top:5.7vh;z-index:9;color:var(--rust);
+    font-size:var(--micro);letter-spacing:.3em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+  .lot::before{content:"";width:24px;height:1px;background:var(--rust)}
+  .eyebrow{position:absolute;right:3.2vw;top:5.7vh;z-index:9;color:var(--ink);font-size:var(--micro);
+    letter-spacing:.3em;text-transform:uppercase;font-weight:500}
+  .eyebrow::after{content:"";position:absolute;right:0;top:1.9em;width:100%;height:1px;background:var(--ink);opacity:.4}
+  .head-rule{position:absolute;left:var(--edge);right:0;top:9.6vh;height:1px;background:var(--ink);opacity:.3;z-index:9}
+  .num.sold{font-size:1.62vw;font-weight:700;letter-spacing:.1em;transition:font-size .3s ease}
+
+  @media (max-width:640px){
+    :root{--micro:8.5px;--spine:30%;--bar:6px;--edge:calc(30% + 6px)}
+    #tL{clip-path:inset(0 70% 0 0)}
+    #tR{clip-path:inset(0 0 0 calc(30% + 6px))}
+    .l1{font-size:33vw;top:19.4vh;left:5vw}
+    .l2{font-size:43vw;top:44vh;left:1vw}
+    .l3{font-size:58vw;top:69.4vh;left:-3vw}
+    .scale{width:24px}
+    .scale i.major{width:20px}
+    .scale i.minor{width:9px}
+    .folio b{font-size:9.4vw}
+    .folio{left:5vw;top:4.6vh}
+    .spine-lab{writing-mode:horizontal-tb;rotate:none;left:5vw;bottom:auto;top:12.6vh;
+      letter-spacing:.3em;font-size:8px}
+    .lot{top:4.9vh;left:calc(var(--edge) + 5vw)}
+    .eyebrow{right:5vw;top:4.9vh}
+    .head-rule{top:8.4vh}
+    .num{display:none}
+    .num.sold{display:block;left:auto;right:5vw;top:auto;bottom:4.4vh;transform:none;
+      font-size:4.6vw;letter-spacing:.28em}
+    .lead:not(.on){display:none}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Going, going, going — sold. The chant of an auction.</h1>
+
+  <div class="spine"></div>
+  <div class="scale" id="scale"></div>
+  <div id="leads"></div>
+
+  <div class="type" id="tL" aria-hidden="true">
+    <div class="ln l1">GOING</div>
+    <div class="ln l2">GOING</div>
+    <div class="ln l3">GOING</div>
+  </div>
+  <div class="type" id="tR" aria-hidden="true">
+    <div class="ln l1">GOING</div>
+    <div class="ln l2">GOING</div>
+    <div class="ln l3">GOING</div>
+  </div>
+
+  <div class="rule"></div>
+  <div class="bob" id="bob"><b></b></div>
+  <div id="nums"></div>
+
+  <div class="folio"><b>077</b><span>The Hundred</span></div>
+  <div class="spine-lab">Auction</div>
+
+  <div class="lot">Lot 77</div>
+  <div class="eyebrow">HfG Ulm</div>
+  <div class="head-rule"></div>
+</main>
+
+<script>
+(() => {
+  const L = [...document.querySelectorAll('#tL .ln')];
+  const R = [...document.querySelectorAll('#tR .ln')];
+  const bob = document.getElementById('bob');
+  const scale = document.getElementById('scale');
+  const leads = document.getElementById('leads');
+  const nums = document.getElementById('nums');
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let LD = [], NM = [], mid = [], base = [], right = [], step = 2, manual = 0;
+
+  const measure = () => {
+    const rects = R.map((n) => n.getBoundingClientRect());
+    mid = rects.map((r) => r.top + r.height / 2);
+    base = R.map((n, i) => rects[i].top + parseFloat(getComputedStyle(n).fontSize) * 0.725);
+
+    const H = innerHeight, gap = H / 24;
+    let s = '';
+    for (let i = 0; i <= 24; i++) {
+      const major = i % 4 === 0;
+      s += `<i class="${major ? 'major' : 'minor'}" style="top:${(i * gap).toFixed(1)}px"></i>`;
+    }
+    scale.innerHTML = s;
+    right = rects.map((r) => r.right);
+
+    if (!LD.length) {
+      leads.innerHTML = R.map(() => `<i class="lead"></i>`).join('');
+      nums.innerHTML = R.map((_, i) => `<div class="num">0${i + 1}</div>`).join('');
+      LD = [...leads.children];
+      NM = [...nums.children];
+    }
+    NM.forEach((n, i) => { n.style.top = (base[i] + 9).toFixed(1) + 'px'; });
+
+    set(step);
+  };
+
+  const set = (s) => {
+    step = s;
+    L.forEach((n, i) => n.classList.toggle('on', i === s));
+    R.forEach((n, i) => n.classList.toggle('on', i === s));
+    const edge = document.querySelector('.rule').getBoundingClientRect().right;
+    const mob = document.documentElement.clientWidth <= 640;
+    const endX = mob ? document.documentElement.clientWidth : document.documentElement.clientWidth * 0.968 - 32;
+    const y = (base[s] + 9);
+    bob.style.transform = `translateY(${y.toFixed(1)}px)`;
+
+    LD.forEach((l, i) => {
+      const on = i === s;
+      l.classList.toggle('on', on);
+      l.style.top = (base[i] + 9).toFixed(1) + 'px';
+      l.style.left = (on ? edge : right[i] + 10).toFixed(1) + 'px';
+      l.style.width = Math.max(0, endX - (on ? edge : right[i] + 10)).toFixed(1) + 'px';
+    });
+    if (NM[2]) {
+      NM[2].classList.toggle('sold', s === 2);
+      NM[2].textContent = s === 2 ? 'SOLD' : '03';
+    }
+  };
+
+  const page = document.getElementById('page');
+  page.addEventListener('pointermove', (e) => {
+    if (!mid.length) return;
+    let k = 0;
+    for (let i = 0; i < mid.length; i++) if (e.clientY > mid[i]) k = i;
+    if (k !== step) set(k);
+    manual = performance.now();
+  }, { passive: true });
+
+  measure();
+  if (document.fonts) document.fonts.ready.then(measure);
+  addEventListener('resize', measure);
+
+  if (reduce) return;
+
+  const BEAT = [1100, 1100, 1900];
+  let at = performance.now() + BEAT[2];
+  const tick = (now) => {
+    if (now - manual > 2200 && now >= at) {
+      set((step + 1) % 3);
+      at = now + BEAT[step];
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
