@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>037 — Going Once</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{--bg:#f5f6f4;--ink:#242815;--lime:#9cb81e;--green:#338b23}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);overflow:hidden;font-family:"Instrument Sans",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.page{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:var(--bg)}
+
+/* sheet */
+.ruling{position:absolute;inset:0;z-index:6;overflow:hidden}
+.rl{position:absolute;background:var(--ink);opacity:.15;height:1px}
+.rule{position:absolute;left:0;right:0;height:1px;background:var(--ink);opacity:.55;z-index:8}
+.ruler{position:absolute;height:7px;z-index:12;opacity:.45;
+  background-image:repeating-linear-gradient(to right,var(--ink) 0 1px,transparent 1px 15px)}
+
+/* the hard divide, graduated */
+.spine{position:absolute;width:3px;background:var(--ink);z-index:30;top:-2px;bottom:-2px}
+.grad{position:absolute;z-index:29}
+.gt{position:absolute;height:1px;left:0;background:var(--ink)}
+.gt.up{background:var(--bg)}
+.gn{position:absolute;font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:9px;letter-spacing:.06em;
+  line-height:1;font-variant-numeric:tabular-nums;text-align:right;width:26px;color:var(--ink);opacity:.55;
+  transition:opacity .4s}
+.gn.on{opacity:.92}
+.gn.up{color:var(--bg)}
+.lm{position:absolute;height:1px;background:var(--ink);opacity:.55;z-index:31}
+
+/* green fields */
+.mast{position:absolute;left:0;top:0;overflow:hidden;background:var(--green);z-index:40}
+.mast__k{position:absolute;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:19px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--bg);line-height:1;white-space:nowrap}
+.mast__n{position:absolute;font-family:"Space Grotesk",sans-serif;font-weight:700;color:var(--bg);
+  letter-spacing:-.055em;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
+.mast__t{position:absolute;background:var(--bg)}
+.book{position:absolute;z-index:11;background:var(--green)}
+.book span{position:absolute}
+.floortick{position:absolute;z-index:31;height:4px;background:var(--green);
+  transition:top .5s cubic-bezier(.22,1,.36,1)}
+.flab{position:absolute;z-index:25;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:19px;
+  letter-spacing:.12em;text-transform:uppercase;line-height:1;white-space:nowrap;color:var(--ink);
+  transition:top .5s cubic-bezier(.22,1,.36,1)}
+.flab.on-green{color:var(--bg)}
+
+/* type */
+.micro{position:absolute;z-index:25;font-size:8px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;
+  line-height:1;white-space:nowrap;color:var(--ink)}
+.tape{position:absolute;z-index:24;white-space:nowrap}
+.tape span{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:10px;letter-spacing:.14em;
+  font-variant-numeric:tabular-nums;color:var(--ink);opacity:.55;display:inline-block;width:32px;text-align:right}
+.tape span:last-child{opacity:1;font-weight:700}
+.price{position:absolute;z-index:15;font-family:"Space Grotesk",sans-serif;font-weight:700;line-height:1;
+  letter-spacing:-.05em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.pv{position:absolute;z-index:15;display:none}
+.pv b{position:absolute;font-family:"Space Grotesk",sans-serif;font-weight:700;line-height:1;letter-spacing:-.05em;
+  font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.lab{position:absolute;z-index:26;font-size:8px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;
+  line-height:1;white-space:nowrap;color:var(--ink);transition:top .55s cubic-bezier(.22,1,.36,1)}
+
+.call{position:absolute;z-index:33;height:2px;background:var(--lime);left:0;
+  transition:top .55s cubic-bezier(.22,1,.36,1)}
+.call::before{content:"";position:absolute;left:-7px;top:-5px;width:12px;height:12px;background:var(--lime)}
+
+.stair{position:absolute;z-index:20;overflow:visible;display:block;
+  transition:top .55s cubic-bezier(.22,1,.36,1),height .55s cubic-bezier(.22,1,.36,1),width .55s}
+
+/* ledger */
+.lot{position:absolute;z-index:18;left:0}
+.lot__h{position:absolute;left:0;height:1px;background:var(--ink);opacity:.55}
+.lot__i{position:absolute;font-family:"Space Grotesk",sans-serif;font-weight:700;line-height:1;
+  letter-spacing:.24em;color:var(--ink);transition:color .45s}
+.lot__p{position:absolute;font-family:"Space Grotesk",sans-serif;font-weight:700;line-height:1;
+  letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink);transition:color .45s}
+.lot__t{position:absolute}
+.lot::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lime);opacity:0;
+  transition:opacity .4s}
+.lot.is-live::before{opacity:1}
+.lot__u{position:absolute;height:3px;background:var(--lime);opacity:0;transition:opacity .4s}
+.lot.is-live .lot__u{opacity:1}
+.lot.is-done .lot__p{color:var(--green)}
+
+.reg{position:absolute;z-index:26;width:10px;height:10px;border:1px solid var(--ink);border-radius:50%;opacity:.5}
+.reg::before,.reg::after{content:"";position:absolute;background:var(--ink)}
+.reg::before{left:4px;top:-5px;width:1px;height:19px}
+.reg::after{top:4px;left:-5px;height:1px;width:19px}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <div class="ruling" id="ruling"></div>
+  <div id="rules"></div>
+
+  <div class="book" id="book"></div>
+  <div class="spine" id="spine"></div>
+  <div class="grad" id="grad"></div>
+  <div id="lms"></div>
+
+  <div class="mast" id="mast">
+    <span class="mast__k" id="mastK">The Hundred</span>
+    <span class="mast__n" id="mastN">037</span>
+    <span class="mast__t" id="mt1"></span><span class="mast__t" id="mt2"></span>
+    <span class="mast__t" id="mt3"></span><span class="mast__t" id="mt4"></span>
+  </div>
+
+  <div class="tape" id="tape"></div>
+  <div class="micro" id="headL">Going once</div>
+  <div class="micro" id="headR">037 / 100</div>
+
+  <svg class="stair" id="stair" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <path id="stairP" fill="none" stroke="#242815" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+    <path id="stairQ" fill="none" stroke="#9cb81e" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+  </svg>
+
+  <div class="price" id="price">96</div>
+  <div class="pv" id="pv"><b>9</b><b>6</b></div>
+  <div class="lab" id="lab">Lot 01</div>
+  <div class="call" id="call"></div>
+  <div class="floortick" id="floortick"></div>
+  <div class="flab" id="flab">Floor</div>
+
+  <div id="lots"></div>
+
+  <div class="micro" id="footL">Dutch clock</div>
+  <div class="reg" id="regA"></div>
+  <div class="ruler" id="rulerH"></div>
+</div>
+
+<script>
+(() => {
+  const LOTS = [[96, 62], [72, 50], [48, 34], [24, 16]];
+  const lots = LOTS.map(([a, b]) => ({ a, b, price: a, calls: 0, settled: false }));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = (id) => document.getElementById(id);
+  const c2d = document.createElement('canvas').getContext('2d');
+
+  let W = 0, H = 0, M = false, PAD = 0, DIV = 0, Y0 = 0, Y1 = 0, BT = 0;
+  let A = {}, gradTicks = [], gradNums = [], tapeItems = [], bookSlots = [], live = 0;
+
+  const met = (fs, txt) => {
+    c2d.font = `700 ${fs}px "Space Grotesk", system-ui, sans-serif`;
+    const m = c2d.measureText(txt || '0');
+    return { asc: m.fontBoundingBoxAscent, desc: m.fontBoundingBoxDescent, w: m.width,
+      cap: m.actualBoundingBoxAscent };
+  };
+  const baseline = (el, fs, y, m) => {
+    el.style.top = Math.round(y - m.asc - (fs - m.asc - m.desc) / 2) + 'px';
+  };
+  const yOf = (v) => Y0 + ((100 - v) / 100) * (Y1 - Y0);
+
+  const rows = lots.map((_, i) => {
+    const el = document.createElement('div');
+    el.className = 'lot';
+    el.innerHTML = `<span class="lot__h"></span><span class="lot__i">0${i + 1}</span>
+      <span class="lot__p">00</span><span class="lot__u"></span><span class="lot__t"></span>`;
+    $('lots').appendChild(el);
+    return { el, h: el.querySelector('.lot__h'), i: el.querySelector('.lot__i'),
+      p: el.querySelector('.lot__p'), u: el.querySelector('.lot__u'), t: el.querySelector('.lot__t') };
+  });
+  const lms = lots.map(() => {
+    const el = document.createElement('div');
+    el.className = 'lm';
+    $('lms').appendChild(el);
+    return el;
+  });
+
+  function tally(n, liveRow, sc, col) {
+    const on = col || '#242815';
+    const off = col ? 'rgba(245,246,244,.32)' : 'rgba(36,40,21,.24)';
+    const gate = n >= 5;
+    let s = `<svg width="${40 * sc}" height="${20 * sc}" viewBox="0 0 40 20">`;
+    for (let k = 0; k < 4; k++) {
+      const hit = k < Math.min(n, 4);
+      const c = !hit ? off : (liveRow && k === Math.min(n, 4) - 1 ? '#9cb81e' : on);
+      s += `<line x1="${3 + k * 8}" y1="2" x2="${3 + k * 8}" y2="18" stroke="${c}" stroke-width="${hit ? 2.1 : 1.2}"/>`;
+    }
+    s += `<line x1="3" y1="18" x2="27" y2="2" stroke="${gate ? (liveRow ? '#9cb81e' : on) : off}" stroke-width="${gate ? 2.1 : 1.2}"/>`;
+    return s + `</svg>`;
+  }
+
+  /* ---------------- layout ---------------- */
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W < 700;
+    PAD = M ? 13 : 32;
+    DIV = Math.round(W * (M ? 0.40 : 0.30));
+    Y0 = Math.round(H * (M ? 0.245 : 0.255));
+    Y1 = Math.round(H * (M ? 0.895 : 0.885));
+    BT = Math.round(H * (M ? 0.735 : 0.755));
+
+    /* ruled sheet */
+    const rul = $('ruling');
+    rul.innerHTML = '';
+    const pitch = M ? 15 : 18;
+    for (let y = pitch; y < H; y += pitch) {
+      const d = document.createElement('div');
+      d.className = 'rl';
+      d.style.top = y + 'px'; d.style.left = DIV + 'px'; d.style.right = '0';
+      rul.appendChild(d);
+    }
+
+    const rules = $('rules');
+    rules.innerHTML = '';
+    [{ y: Math.round(H * 0.071) }, { y: BT }].forEach((r) => {
+      const d = document.createElement('div');
+      d.className = 'rule'; d.style.top = r.y + 'px'; rules.appendChild(d);
+    });
+
+    /* green mast block — it crosses the divide */
+    const mw = DIV + Math.round(W * (M ? 0.09 : 0.086));
+    const mh = Math.round(H * (M ? 0.205 : 0.235));
+    const mast = $('mast');
+    mast.style.width = mw + 'px';
+    mast.style.height = mh + 'px';
+    $('mastK').style.left = Math.round(PAD * 0.6) + 'px';
+    $('mastK').style.top = (M ? 12 : 16) + 'px';
+    const nfs = Math.round(DIV * (M ? 0.56 : 0.47));
+    const mn = $('mastN');
+    const nm = met(nfs, '037');
+    mn.style.fontSize = nfs + 'px';
+    mn.style.left = Math.round(-nfs * 0.07) + 'px';
+    baseline(mn, nfs, mh - (M ? 9 : 14), nm);
+    [0, 1, 2, 3].forEach((i) => {
+      const t = $('mt' + (i + 1));
+      t.style.left = (mw - (M ? 22 : 40) + i * (M ? 9 : 15)) + 'px';
+      t.style.top = Math.round(mh * 0.34) + 'px';
+      t.style.width = (M ? 3 : 5) + 'px';
+      t.style.height = Math.round(mh * 0.42) + 'px';
+    });
+
+    /* head, tape, ruler */
+    $('headL').style.left = (mw + (M ? 8 : 16)) + 'px';
+    $('headL').style.top = Math.round(H * 0.071 * 0.34) + 'px';
+    $('headR').style.right = (PAD + (M ? 26 : 34)) + 'px';
+    $('headR').style.top = Math.round(H * 0.071 * 0.34) + 'px';
+    $('headR').style.display = M ? 'none' : 'block';
+    const ru = $('rulerH');
+    ru.style.top = (Math.round(H * 0.071) - 9) + 'px';
+    ru.style.left = (mw + 4) + 'px';
+    ru.style.right = '0';
+
+    const tp = $('tape');
+    tp.innerHTML = ''; tapeItems = [];
+    for (let i = 0; i < 14; i++) {
+      const sp = document.createElement('span');
+      tp.appendChild(sp); tapeItems.push(sp);
+    }
+    tp.style.right = (PAD + 2) + 'px';
+    tp.style.top = Math.round(H * 0.071 + 30) + 'px';
+    tp.style.display = M ? 'none' : 'block';
+
+    /* the price */
+    const pfs = Math.round(W * 0.46);
+    const pr = $('price');
+    const pm = met(pfs, '96');
+    pr.style.fontSize = pfs + 'px';
+    pr.style.right = '-40px';
+    pr.style.display = M ? 'none' : 'block';
+    A.pfs = pfs; A.pm = pm; A.pLeft = W + 40 - pm.w;
+    baseline(pr, pfs, Math.round(H * 0.705), pm);
+
+    $('pv').style.display = M ? 'block' : 'none';
+    A.vfs = Math.round(W * 0.62);
+    A.vm = met(A.vfs, '0');
+    A.vBase = [Math.round(H * 0.325), Math.round(H * 0.575)];
+    const pv = $('pv');
+    pv.style.left = (DIV + 10) + 'px'; pv.style.top = '0';
+    pv.style.right = '0'; pv.style.bottom = '0';
+
+    /* divisible scale + its labels */
+    $('spine').style.left = (DIV - 1) + 'px';
+    const g = $('grad');
+    g.innerHTML = ''; gradTicks = []; gradNums = [];
+    g.style.left = DIV + 'px'; g.style.top = '0'; g.style.width = (M ? 40 : 60) + 'px';
+    for (let v = 0; v <= 100; v++) {
+      const y = yOf(v), big = v % 10 === 0;
+      const t = document.createElement('div');
+      t.className = 'gt';
+      t.style.top = Math.round(y) + 'px';
+      t.style.width = (big ? (M ? 13 : 18) : (M ? 6 : 8)) + 'px';
+      t.style.opacity = big ? '.95' : '.5';
+      g.appendChild(t); gradTicks.push(t);
+      if (!M && v % 5 === 0) {
+        const n = document.createElement('span');
+        n.className = 'gn';
+        n.textContent = v;
+        n.style.left = Math.round(A.pLeft - 46 - DIV) + 'px';
+        n.style.top = Math.round(y - 5) + 'px';
+        g.appendChild(n); gradNums.push({ el: n, v });
+      }
+    }
+
+    /* ledger */
+    const lh = (Y1 - Y0) / 4;
+    A.lt = Y0; A.lh = lh;
+    rows.forEach((r, i) => {
+      const y = Math.round(Y0 + i * lh);
+      r.el.style.top = y + 'px';
+      r.el.style.width = DIV + 'px';
+      r.el.style.height = Math.round(lh) + 'px';
+      r.h.style.top = '0px';
+      r.h.style.width = DIV + 'px';
+      r.i.style.left = (M ? 12 : 30) + 'px';
+      r.i.style.top = (M ? 15 : 22) + 'px';
+      r.i.style.fontSize = (M ? 9 : 9.5) + 'px';
+      r.p.style.left = (M ? 11 : 28) + 'px';
+      r.p.style.fontSize = Math.round(M ? 26 : 30) + 'px';
+      r.p.style.top = (M ? 34 : 44) + 'px';
+      r.u.style.left = (M ? 10 : 27) + 'px';
+      r.u.style.top = (M ? 68 : 84) + 'px';
+      r.u.style.width = (M ? 46 : 54) + 'px';
+      r.t.style.left = (M ? 80 : 196) + 'px';
+      r.t.style.top = (M ? 26 : 36) + 'px';
+      r.t.innerHTML = tally(0, false, M ? 2 : 3.4);
+    });
+
+    /* sales book */
+    const bk = $('book');
+    bk.innerHTML = ''; bookSlots = [];
+    bk.style.left = (DIV + 1) + 'px';
+    bk.style.right = '0';
+    bk.style.top = BT + 'px';
+    bk.style.bottom = '0';
+    for (let i = 0; i < 4; i++) {
+      const d = document.createElement('span');
+      if (M) {
+        d.style.left = (16 + (i % 2) * 100) + 'px';
+        d.style.top = (26 + Math.floor(i / 2) * 66) + 'px';
+      } else {
+        d.style.left = (104 + i * 186) + 'px';
+        d.style.top = '34px';
+      }
+      bk.appendChild(d); bookSlots.push(d);
+    }
+
+    /* footer + registration */
+    $('footL').style.left = PAD + 'px';
+    $('footL').style.bottom = Math.round((H - Y1) * 0.28) + 'px';
+    const ra = $('regA');
+    ra.style.left = (W - 26) + 'px';
+    ra.style.top = (H - 26) + 'px';
+
+    render();
+  }
+
+  /* ---------------- render ---------------- */
+  function render() {
+    const l = lots[live];
+
+    $('price').textContent = l.price;
+    if (M) {
+      const ds = String(l.price).padStart(2, '0').split('');
+      const bs = $('pv').children;
+      ds.forEach((d, i) => {
+        bs[i].textContent = d;
+        bs[i].style.fontSize = A.vfs + 'px';
+        bs[i].style.left = '0';
+        baseline(bs[i], A.vfs, A.vBase[i], A.vm);
+      });
+    }
+
+    const lineY = Math.round(yOf(l.price));
+    const left = M ? DIV + 10 : A.pLeft;
+
+    const lb = $('lab');
+    lb.textContent = 'Lot 0' + (live + 1);
+    lb.style.left = (DIV + 14) + 'px';
+    lb.style.top = (lineY + 9) + 'px';
+    lb.style.display = M ? 'none' : 'block';
+
+    const cl = $('call');
+    cl.style.top = (lineY - 1) + 'px';
+    cl.style.left = (DIV + 1) + 'px';
+    cl.style.width = Math.max(0, left - DIV - 16) + 'px';
+
+    /* the fall, drawn as a staircase */
+    const st = $('stair'), n = Math.max(0, l.a - l.price);
+    if (n > 0) {
+      const topY = yOf(l.a), curY = yOf(l.price);
+      const w = Math.min(232, Math.round(W * 0.15));
+      st.style.display = M ? 'none' : 'block';
+      st.style.left = Math.round(left - 60 - 14 - w) + 'px';
+      st.style.top = Math.round(topY) + 'px';
+      st.style.width = w + 'px';
+      st.style.height = Math.max(2, Math.round(curY - topY)) + 'px';
+      let d = 'M0 0';
+      for (let i = 1; i <= n; i++) d += ` H${(i / n) * 100} V${(i / n) * 100}`;
+      $('stairP').setAttribute('d', d);
+      const px = ((n - 1) / n) * 100;
+      $('stairQ').setAttribute('d', `M${px} ${px} H100 V100`);
+    } else st.style.display = 'none';
+
+    /* floor of the current lot */
+    const fy = Math.round(yOf(l.b));
+    const ft = $('floortick');
+    ft.style.display = M ? 'none' : 'block';
+    ft.style.top = (fy - 2) + 'px';
+    ft.style.left = (DIV - 8) + 'px';
+    ft.style.width = (M ? 22 : 64) + 'px';
+    const flab = $('flab');
+    flab.textContent = 'Floor ' + l.b;
+    flab.style.left = (DIV + (M ? 14 : 22)) + 'px';
+    flab.style.top = (M ? H - 52 : fy - 34) + 'px';
+    flab.classList.toggle('on-green', M || fy - 34 > BT);
+
+    gradTicks.forEach((t) => t.classList.toggle('up', parseFloat(t.style.top) > BT));
+    gradNums.forEach((n2) => {
+      n2.el.classList.toggle('on', n2.v >= l.price);
+      n2.el.classList.toggle('up', parseFloat(n2.el.style.top) > BT - 6);
+    });
+
+    tapeItems.forEach((sp, i) => {
+      sp.textContent = String(Math.max(0, l.price + (tapeItems.length - 1 - i)));
+    });
+
+    bookSlots.forEach((d, i) => {
+      const x = lots[i];
+      d.innerHTML = tally(x.settled ? x.calls : 0, false, M ? 1.7 : 3.2, '#f5f6f4');
+      d.style.opacity = x.settled ? '1' : '.46';
+    });
+
+    lots.forEach((x, i) => {
+      const r = rows[i];
+      r.p.textContent = String(x.price).padStart(2, '0');
+      r.el.classList.toggle('is-live', i === live);
+      r.el.classList.toggle('is-done', x.settled);
+      r.t.innerHTML = tally(x.calls, i === live, M ? 2 : 3.4);
+      const m = lms[i];
+      m.style.top = (yOf(x.price) - 1) + 'px';
+      m.style.left = (DIV + 1) + 'px';
+      m.style.width = (M ? 24 : 38) + 'px';
+      m.style.opacity = M ? '0' : (i === live ? '0' : (x.settled ? '0' : '0.5'));
+    });
+  }
+
+  /* ---------------- the clock ---------------- */
+  let resetAt = 0;
+  function tick() {
+    const l = lots[live];
+    if (!l) return;
+    l.price = Math.max(l.b, l.price - 1);
+    l.calls = Math.min(5, l.calls + 1);
+    if (l.price <= l.b) {
+      l.settled = true;
+      const next = lots.findIndex((x) => !x.settled);
+      if (next === -1) resetAt = performance.now() + 3000; else live = next;
+    }
+    render();
+  }
+  function drain() {
+    if (resetAt && performance.now() > resetAt) {
+      resetAt = 0;
+      lots.forEach((x) => { x.settled = false; x.price = x.a; x.calls = 0; });
+      live = 0; render();
+    }
+  }
+  if (!reduce.matches) { setInterval(tick, 900); setInterval(drain, 200); }
+
+  function call(i) {
+    if (i === live || i < 0 || i > 3) return;
+    const x = lots[i];
+    if (x.settled) { x.settled = false; x.price = x.a; x.calls = 0; }
+    live = i; render();
+  }
+  $('page').addEventListener('pointermove', (e) => {
+    if (e.clientX > DIV) return;
+    const i = Math.floor((e.clientY - A.lt) / A.lh);
+    if (i >= 0 && i < 4) call(i);
+  });
+  addEventListener('resize', layout);
+
+  layout();
+  if (reduce.matches) {
+    lots[0].calls = 3; lots[0].price = 78;
+    lots[1].calls = 5; lots[1].price = 50; lots[1].settled = true;
+    lots[2].calls = 1; lots[2].price = 44;
+    live = 2; render();
+  }
+})();
+</script>
+</body>
+</html>
