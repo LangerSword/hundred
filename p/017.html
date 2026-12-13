@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>017 — Moonrise</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#ded7ea;
+    --ink:#193443;
+    --blue:#147fb8;
+    --gold:#a08c22;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--paper)}
+  svg{display:block;position:absolute;overflow:visible}
+  #plate{inset:0;width:100%;height:100%;pointer-events:none}
+  #film{inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+  .rule{position:absolute;top:0;bottom:0;width:4px;background:var(--ink);z-index:3}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Moonrise</h1>
+  <svg id="plate" aria-hidden="true"></svg>
+  <div class="rule" id="rule"></div>
+  <svg id="film" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const INK = '#193443', BLUE = '#147fb8', GOLD = '#a08c22', PAPER = '#ded7ea';
+  const FONT = '"Space Grotesk", Helvetica, Arial, sans-serif';
+  const LABEL = '"Instrument Sans", Helvetica, Arial, sans-serif';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const plate = document.getElementById('plate');
+  const film = document.getElementById('film');
+  const page = document.getElementById('page');
+  const ruleEl = document.getElementById('rule');
+
+  const el = (t, a, host) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in a) e.setAttribute(k, a[k]);
+    if (host) host.appendChild(e);
+    return e;
+  };
+  const txt = (a, s, host) => {
+    const t = el('text', Object.assign({ 'font-family': FONT }, a), host);
+    t.textContent = s;
+    return t;
+  };
+  const caps = (a, s, host) => {
+    const t = el('text', Object.assign({ 'font-family': LABEL, 'font-weight': 500 }, a), host);
+    t.textContent = s;
+    return t;
+  };
+
+  const c2 = document.createElement('canvas').getContext('2d');
+  const capRatio = (() => {
+    c2.font = `700 100px ${FONT}`;
+    return c2.measureText('M').actualBoundingBoxAscent / 100;
+  })();
+
+  let L = {}, moon = {}, lift = 0, phase = 0, pointerY = 0, pointerT = -1e9;
+
+  function layout() {
+    const W = innerWidth, H = innerHeight;
+    const M = W < 760;
+    const nw = Math.round(W * (M ? 0.605 : 0.355));
+    const ruleX = nw;
+    ruleEl.style.left = (ruleX - 2) + 'px';
+
+    plate.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    film.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    plate.textContent = ''; film.textContent = '';
+
+    const railH = M ? 30 : 42;
+    const horizonY = Math.round(H * (M ? 0.805 : 0.792));
+    const topY = railH + H * (M ? 0.055 : 0.052);
+    const yOf = (deg) => horizonY - (deg / 60) * (horizonY - topY);
+
+    const pad = M ? 10 : 18;
+    const ax = W - (M ? 26 : 44);        /* the axis: the column's right margin */
+    L = { W, H, M, nw, ruleX, railH, horizonY, topY, yOf, pad, ax };
+
+    /* ---- two lines of type, rotated, sized to the narrow column ---- */
+    const mL = Math.round(W * (M ? 0.03 : 0.042));
+    const gap = M ? 10 : 32;
+    const cap = (nw - mL - gap - (M ? 16 : 88)) / 2;
+    let F = cap / capRatio;
+    L.F = F; L.cap = cap; L.mL = mL;
+    const b1 = mL + cap, b2 = b1 + cap + gap;
+    L.b1 = b1; L.b2 = b2;
+
+    const setF = () => { c2.font = `700 ${F}px ${FONT}`; };
+    setF();
+    const wMOON = c2.measureText('MOON').width, wRISE = c2.measureText('RISE').width;
+    const ls = -F * 0.012;
+
+    /* ground: the type inverts where the horizon cuts it */
+    el('rect', { x: 0, y: horizonY, width: ruleX, height: H - horizonY, fill: INK }, plate);
+    const defs = el('defs', {}, plate);
+    const gWord = el('g', { id: 'words' }, defs);
+
+    const yRISE = horizonY + (M ? 10 : 14);
+    const yMOON = H * (M ? 1.06 : 1.155);
+
+    const line = (bx, yStart, s, len) => {
+      txt({
+        transform: `translate(${bx} ${yStart.toFixed(1)}) rotate(-90)`,
+        'font-size': F, 'font-weight': 700, 'letter-spacing': ls.toFixed(2), fill: 'currentColor'
+      }, s, gWord);
+      el('path', { d: `M${bx} ${yStart.toFixed(1)} V${(yStart - len).toFixed(1)}`, stroke: 'currentColor', 'stroke-width': M ? 2 : 2.5 }, gWord);
+    };
+    line(b2, yRISE, 'RISE', wRISE);
+    line(b1, yMOON, 'MOON', wMOON);
+
+    const cpA = el('clipPath', { id: 'aboveH' }, defs);
+    el('rect', { x: 0, y: 0, width: W, height: horizonY }, cpA);
+    const cpB = el('clipPath', { id: 'belowH' }, defs);
+    el('rect', { x: 0, y: horizonY, width: W, height: H - horizonY }, cpB);
+
+    const u1 = el('use', { href: '#words', color: INK }, plate);
+    u1.setAttribute('clip-path', 'url(#aboveH)');
+    const u2 = el('use', { href: '#words', color: PAPER }, plate);
+    u2.setAttribute('clip-path', 'url(#belowH)');
+
+    /* gold marks on each letter's baseline */
+    const gTies = el('g', {}, plate);
+    const ties = (bx, yStart, s) => {
+      let run = 0;
+      for (const ch of Array.from(s)) {
+        el('rect', { x: bx, y: (yStart - run - 5).toFixed(1), width: M ? 5 : 8, height: 2, fill: GOLD }, gTies);
+        run += c2.measureText(ch).width + ls;
+      }
+    };
+    ties(b2, yRISE, 'RISE');
+    ties(b1, yMOON, 'MOON');
+
+    el('path', { d: `M0 ${horizonY} H${W}`, stroke: INK, 'stroke-width': 2 }, plate);
+
+    /* the folio, at the head of the type column */
+    const fF = Math.round(W * (M ? 0.075 : 0.048));
+    txt({ x: mL + 2, y: H * (M ? 0.075 : 0.128), 'font-size': fF, 'font-weight': 700, fill: INK }, '017', plate);
+    el('path', { d: `M${mL + 2} ${(H * (M ? 0.075 : 0.128) + 12).toFixed(1)} H${(b2).toFixed(1)}`, stroke: INK, 'stroke-width': 1, opacity: .4 }, plate);
+
+    /* where MOON leaves the page */
+    el('rect', { x: b1 - cap, y: H - (M ? 4 : 6), width: cap, height: M ? 4 : 6, fill: GOLD }, plate);
+
+    /* ---- the rail: the wide column cased in ink ---- */
+    const gRail = el('g', {}, plate);
+    el('rect', { x: ruleX, y: 0, width: W - ruleX, height: railH, fill: INK }, gRail);
+    el('rect', { x: ruleX, y: railH - 3, width: W - ruleX, height: 3, fill: GOLD }, gRail);
+    const lbl = (x, y, s, anchor) => caps({
+      x, y, 'font-size': M ? 7.5 : 9, 'letter-spacing': M ? 1.5 : 2.3, fill: PAPER,
+      'text-anchor': anchor || 'start'
+    }, s, gRail);
+    lbl(ruleX + pad, railH * 0.62, 'The Hundred');
+    lbl(W - pad, railH * 0.62, M ? 'Bauhaus' : 'Bauhaus · Moonrise', 'end');
+
+    /* ---- the sky, belted in tens ---- */
+    const gBelt = el('g', {}, plate);
+    for (let d = 0; d < 60; d += 10) {
+      const a = 0.028 + 0.088 * ((d + 5) / 60);
+      el('rect', {
+        x: ruleX + 1, y: yOf(d + 10).toFixed(1), width: W - ruleX - 1,
+        height: (yOf(d) - yOf(d + 10)).toFixed(1),
+        fill: d === 0 ? 'rgba(160,140,34,.10)' : `rgba(20,127,184,${(a * 1.5).toFixed(3)})`
+      }, gBelt);
+    }
+
+    /* the ground plane, carried at low value across the wide column */
+    el('rect', { x: ruleX, y: horizonY, width: W - ruleX, height: H - horizonY, fill: 'rgba(25,52,67,.10)' }, plate);
+
+    /* ---- the altitude axis ---- */
+    const gGrid = el('g', {}, plate);
+    el('path', { d: `M${ax} ${railH} V${horizonY}`, stroke: INK, 'stroke-width': 1, opacity: .32 }, gGrid);
+    for (let d = 10; d <= 60; d += 10) {
+      const y = yOf(d);
+      el('path', { d: `M${ruleX} ${y.toFixed(1)} H${W}`, stroke: INK, 'stroke-width': 1, opacity: .17 }, gGrid);
+      el('path', { d: `M${ruleX + 1} ${y.toFixed(1)} h${M ? 6 : 11}`, stroke: GOLD, 'stroke-width': 3 }, gGrid);
+      el('path', { d: `M${ax - (M ? 5 : 8)} ${y.toFixed(1)} h${M ? 10 : 16}`, stroke: GOLD, 'stroke-width': 3 }, gGrid);
+      txt({
+        x: W - (M ? 6 : 10), y: y + (M ? 2.6 : 5), 'text-anchor': 'end', 'font-size': M ? 9 : 15,
+        'font-weight': 500, fill: INK, 'letter-spacing': '-.01em'
+      }, String(d), gGrid);
+    }
+    for (let d = 2; d <= 58; d += 2) {
+      if (d % 10 === 0) continue;
+      el('path', { d: `M${ruleX + 1} ${yOf(d).toFixed(1)} h${M ? 4 : 7}`, stroke: GOLD, 'stroke-width': 1.4 }, gGrid);
+      el('path', { d: `M${W - (M ? 3 : 5)} ${yOf(d).toFixed(1)} h${M ? 3 : 5}`, stroke: INK, 'stroke-width': 1, opacity: .45 }, gGrid);
+    }
+
+    /* the horizon's datum and its label */
+    el('path', { d: `M${ax - (M ? 6 : 10)} ${horizonY} h${M ? 14 : 24}`, stroke: GOLD, 'stroke-width': 5 }, gGrid);
+    caps({
+      x: ruleX + pad, y: horizonY + (M ? 19 : 25), 'font-size': M ? 7 : 8.5,
+      'letter-spacing': M ? 1.6 : 2.6, fill: INK
+    }, 'Horizon', gGrid);
+    caps({
+      x: W - pad, y: horizonY + (M ? 19 : 25), 'text-anchor': 'end', 'font-size': M ? 7 : 8.5,
+      'letter-spacing': M ? 1.6 : 2.6, fill: INK
+    }, M ? 'Alt' : 'Altitude', gGrid);
+
+    moon.r = M ? 13 : 26;
+  }
+
+  /* ---- the live mark ---- */
+  function buildFilm() {
+    film.textContent = '';
+    const { W, M, ruleX, horizonY } = L;
+    const defs = el('defs', {}, film);
+    const cp = el('clipPath', { id: 'up' }, defs);
+    el('rect', { x: 0, y: 0, width: W, height: horizonY }, cp);
+
+    const g = el('g', { 'clip-path': 'url(#up)' }, film);
+    const gauge = el('rect', { x: L.ax - (M ? 1 : 2), y: horizonY, width: M ? 3 : 5, height: 0, fill: GOLD }, g);
+    const lead = el('path', { stroke: BLUE, 'stroke-width': 1.2, fill: 'none' }, g);
+    const disc = el('circle', { r: moon.r, fill: BLUE, stroke: INK, 'stroke-width': 1.2 }, g);
+    const ring = el('circle', { r: moon.r + 7, fill: 'none', stroke: BLUE, 'stroke-width': 1, opacity: .45 }, g);
+    const read = el('text', {
+      'font-family': FONT, 'font-size': M ? 26 : 46, 'font-weight': 700, fill: BLUE,
+      'text-anchor': 'end', 'paint-order': 'stroke', stroke: PAPER, 'stroke-width': M ? 5 : 7,
+      'stroke-linejoin': 'round', 'letter-spacing': '-.02em'
+    }, film);
+    moon.g = { gauge, lead, disc, ring, read };
+  }
+
+  function draw() {
+    const { W, H, M, ruleX, yOf, horizonY } = L;
+    const alt = Math.max(1.2, Math.min(58.8, lift));
+    const y = yOf(alt);
+    const { gauge, lead, disc, ring, read } = moon.g;
+    disc.setAttribute('cx', ruleX); disc.setAttribute('cy', y.toFixed(1));
+    ring.setAttribute('cx', ruleX); ring.setAttribute('cy', y.toFixed(1));
+    lead.setAttribute('d', `M${ruleX + moon.r + 7} ${y.toFixed(1)} H${L.ax}`);
+    gauge.setAttribute('height', Math.max(0, horizonY - y).toFixed(1));
+    read.setAttribute('x', L.ax - (M ? 8 : 14));
+    read.setAttribute('y', (H * (M ? 0.335 : 0.30)).toFixed(1));
+    read.textContent = alt.toFixed(1) + '\u00b0';
+    void W;
+  }
+
+  let prev = 0;
+  function frame(t) {
+    const dt = Math.min(60, t - prev || 16); prev = t;
+    const held = performance.now() - pointerT < 2600;
+    if (held) {
+      const target = 60 * (L.horizonY - pointerY) / (L.horizonY - L.topY);
+      lift += (Math.max(0.6, Math.min(59.4, target)) - lift) * 0.12;
+    } else if (!reduce.matches) {
+      phase += dt / 1000;
+      const k = (Math.sin(phase * 0.1 - Math.PI / 2) + 1) / 2;
+      lift = 1.2 + k * 57.6;
+    } else if (!lift) {
+      lift = 24;
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  page.addEventListener('pointermove', (e) => { pointerY = e.clientY; pointerT = performance.now(); }, { passive: true });
+
+  const boot = () => { layout(); buildFilm(); draw(); };
+  boot();
+  addEventListener('resize', boot);
+  document.fonts.ready.then(boot);
+  if (reduce.matches) lift = 24;
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
