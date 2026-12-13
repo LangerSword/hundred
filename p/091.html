@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>091 — Interval</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#f6f4f6;
+    --ink:#271528;
+    --mag:#af1eb8;
+    --plum:#8b234c;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Instrument Sans",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  #stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  text{font-family:"Space Grotesk",sans-serif;font-weight:500}
+  .cap{font-size:9px;letter-spacing:.24em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<main>
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+  <h1 class="sr">Interval — a tidal chart, the sea climbing its contours</h1>
+</main>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const TAU = Math.PI * 2, D2R = Math.PI / 180;
+  const INK = '#271528', PAPER = '#f6f4f6', MAG = '#af1eb8', PLUM = '#8b234c';
+  const stage = document.getElementById('stage');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const mk = (t, a) => { const e = document.createElementNS(NS, t); for (const k in (a || {})) e.setAttribute(k, a[k]); return e; };
+  const put = (p, t, a) => { const e = mk(t, a); p.appendChild(e); return e; };
+  const txt = (p, s, a) => { const e = put(p, 'text', a); e.textContent = s; return e; };
+  const sh = (a, dx, dy) => { const c = Math.cos(-a * D2R), s = Math.sin(-a * D2R); return [dx * c - dy * s, dx * s + dy * c]; };
+  const P2 = (p) => p.map((q, i) => (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('');
+
+  let W = 0, H = 0, M = false, L = {};
+  let water = null, seaEdge = null, wetPath = null, dot = null, readout = null;
+  let phase = 0.95, s0 = 0, sWet = 0, ptrU = null, ptrT = -1e9, prevT = 0;
+
+  /* the shore line the sea is cut against: one diagonal across the sheet */
+  function shore(t) {
+    return {
+      x: L.shoreA.x + (L.shoreB.x - L.shoreA.x) * t,
+      y: L.shoreA.y + (L.shoreB.y - L.shoreA.y) * t
+    };
+  }
+  function seaPath(push) {
+    const N = 90, d = [];
+    for (let i = 0; i <= N; i++) {
+      const t = -0.22 + (i / N) * 1.44;
+      const p = shore(t);
+      const nx = L.nx, ny = L.ny;
+      const wob = (Math.sin(t * 4.1 + 0.5) * 1.7 + Math.sin(t * 11 + 2.1) * 0.85 + Math.sin(t * 27 + 4.4) * 0.32 + Math.sin(t * 71) * 0.12) * L.deck;
+      d.push({ x: p.x + nx * (push + wob), y: p.y + ny * (push + wob) });
+    }
+    return P2(d) + 'L-320 ' + (H + 320) + 'L-320 ' + (-320) + 'Z';
+  }
+
+  /* ---------------------------------------------------------------- layout */
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W <= 760;
+    stage.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    stage.innerHTML = '';
+
+    const aBand = -2.2, aSea = 0.7, aSlip = -2.9;
+    const shoreA = { x: W * (M ? 0.02 : 0.005), y: -H * (M ? 0.10 : 0.15) };
+    const shoreB = { x: W * (M ? 0.56 : 0.485), y: H * 1.12 };
+    const dx = shoreB.x - shoreA.x, dy = shoreB.y - shoreA.y, dl = Math.hypot(dx, dy);
+    L = { W, H, M, shoreA, shoreB, nx: -dy / dl, ny: dx / dl, deck: M ? 16 : 34, slide: M ? 26 : 78 };
+    L.nx = Math.abs(L.nx); /* normal points into the land */
+
+    const bank = { x: W * (M ? 0.665 : 0.735), y: H * (M ? 0.225 : 0.375), r: W * (M ? 0.285 : 0.245) };
+    L.bank = bank;
+    const P = (a, b) => ({ x: a * W, y: b * H });
+
+    const defs = put(stage, 'defs');
+    const gField = put(stage, 'g');
+
+    /* ---- the sheet ---- */
+    const pat = put(defs, 'pattern', { id: 'g48', width: 48, height: 48, patternUnits: 'userSpaceOnUse' });
+    put(pat, 'path', { d: 'M48 0H0V48', fill: 'none', stroke: INK, 'stroke-width': 1, opacity: .075 });
+    const pat2 = put(defs, 'pattern', { id: 'g240', width: 240, height: 240, patternUnits: 'userSpaceOnUse' });
+    put(pat2, 'rect', { width: 240, height: 240, fill: 'url(#g48)' });
+    put(pat2, 'path', { d: 'M240 0H0V240', fill: 'none', stroke: INK, 'stroke-width': 1, opacity: .11 });
+    put(gField, 'rect', { x: 0, y: 0, width: W, height: H, fill: 'url(#g240)' });
+
+    /* neat line, inset */
+    const inset = M ? 12 : 22;
+    put(gField, 'rect', { x: inset, y: inset, width: W - inset * 2, height: H - inset * 2, fill: 'none', stroke: INK, 'stroke-width': 1, opacity: .45 });
+
+    /* ---- the contour field: soundings fall away from this shore ---- */
+    const sp = (M ? 0.072 : 0.052) * W;
+    const lines = M ? 8 : 11;
+    let ticks = '';
+    const runs = [];
+    for (let k = -6; k < lines; k++) {
+      const off = k * sp * (k > 0 ? 1 + k * 0.26 : 1.25);
+      const pts = [];
+      for (let i = 0; i <= 46; i++) {
+        const t = -0.25 + (i / 46) * 1.5;
+        const p = shore(t);
+        let x = p.x + L.nx * (off + 26) + Math.sin(t * 5.2 + k * 1.6) * (M ? 8 : 15);
+        let y = p.y + L.ny * (off + 26);
+        const vx = x - bank.x, vy = y - bank.y, d = Math.hypot(vx * 1.3, vy) || 1;
+        const f = bank.r * 0.95 * Math.exp(-Math.pow(d / (bank.r * 1.15), 2));
+        x += (vx * 1.3 / d) * f;
+        y += (vy / d) * f;
+        pts.push({ x, y });
+      }
+      const w = k === 0 ? 3 : (k % 2 === 0 ? 2 : 1.2);
+      const op = k === 0 ? .96 : (k % 2 === 0 ? .82 : .5);
+      put(gField, 'path', { d: P2(pts), fill: 'none', stroke: INK, 'stroke-width': w, opacity: op });
+      if (k >= 0) runs.push(pts);
+      for (let i = 3; i < pts.length - 3; i += 4) {
+        const a = pts[i - 1], b = pts[i + 1];
+        const tx = -(b.y - a.y), ty = b.x - a.x, tl = Math.hypot(tx, ty) || 1;
+        ticks += `M${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}l${(tx / tl * 7).toFixed(1)} ${(ty / tl * 7).toFixed(1)}`;
+      }
+    }
+    put(gField, 'path', { d: ticks, stroke: INK, 'stroke-width': 1, opacity: .55 });
+
+    /* sand stipple along the shore, drying above the waterline */
+    let stip = '';
+    for (let i = 0; i < 260; i++) {
+      const t = i / 260 * 1.5 - 0.2;
+      const p = shore(t);
+      const edge = (Math.sin(t * 9 + 0.7) * 1.5 + Math.sin(t * 23 + 2.1) * 0.9 + Math.sin(t * 51 + 4.4) * 0.36) * L.deck * 0.62;
+      for (let j = 0; j < 3; j++) {
+        const d = 22 + j * 15 + (i % 5) * 2.5;
+        const q = { x: p.x + L.nx * (d + edge), y: p.y + L.ny * (d + edge) };
+        stip += `M${q.x.toFixed(1)} ${q.y.toFixed(1)}h1.6`;
+      }
+    }
+    put(gField, 'path', { d: stip, stroke: INK, 'stroke-width': 1.2, opacity: .36, 'stroke-linecap': 'round' });
+
+    /* contour labels, set into the lines */
+    const clabel = (pts, idx, s2) => {
+      const p = pts[idx], a = pts[idx - 1], b = pts[idx + 1];
+      const ang = Math.atan2(b.y - a.y, b.x - a.x) / D2R;
+      const t2 = txt(gField, s2, {
+        x: p.x.toFixed(1), y: (p.y + 4).toFixed(1), fill: INK, 'font-size': M ? 9.5 : 12.5,
+        'text-anchor': 'middle', stroke: PAPER, 'stroke-width': 8, 'paint-order': 'stroke', opacity: .95
+      });
+      t2.setAttribute('transform', `rotate(${ang.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+    };
+    if (runs.length > 4) {
+      clabel(runs[1], 12, '2');
+      clabel(runs[3], 30, '4');
+      clabel(runs[5], 20, '6');
+    }
+
+    /* ---- the shoal: closed contours and a dry crest ---- */
+    const gBank = put(stage, 'g');
+    const shp = (sc, seed) => {
+      const pts = [];
+      for (let i = 0; i < 110; i++) {
+        const a = i / 110 * TAU;
+        const w = 1
+          + 0.20 * Math.sin(a * 1 + seed)
+          + 0.13 * Math.sin(a * 2 - seed * 1.4)
+          + 0.06 * Math.sin(a * 3 + seed * 0.8);
+        const ex = Math.cos(a) * bank.r * sc * w;
+        const ey = Math.sin(a) * bank.r * sc * w * 0.62;
+        const rot = -0.42;
+        pts.push({
+          x: bank.x + ex * Math.cos(rot) - ey * Math.sin(rot),
+          y: bank.y + ex * Math.sin(rot) + ey * Math.cos(rot)
+        });
+      }
+      return pts;
+    };
+    put(gBank, 'path', { d: P2(shp(1.46, 1.1)) + 'Z', fill: 'none', stroke: INK, 'stroke-width': 1.1, opacity: .4 });
+    put(gBank, 'path', { d: P2(shp(1.16, 2.4)) + 'Z', fill: 'none', stroke: INK, 'stroke-width': 2, opacity: .8 });
+    put(gBank, 'path', { d: P2(shp(0.86, 0.4)) + 'Z', fill: 'none', stroke: INK, 'stroke-width': 1.4, opacity: .6 });
+    const crest = shp(0.20, 2.9);
+    put(gBank, 'path', { d: P2(crest) + 'Z', fill: INK });
+    /* drying sand: ripple lines, not a sprinkle */
+    let bh = '';
+    for (let q = 0.26; q < 0.86; q += 0.038) {
+      const ring = shp(q, 2.4);
+      for (let i = 0; i < 58; i += 2) {
+        const a = ring[i], b = ring[(i + 1) % 58];
+        if ((i + Math.round(q * 100)) % 3) continue;
+        bh += `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+      }
+    }
+    put(gBank, 'path', { d: bh, stroke: INK, 'stroke-width': 1.2, opacity: .4, 'stroke-linecap': 'round' });
+
+    {
+      const ring = shp(1.46, 1.1);
+      const p = ring[Math.round(ring.length * 0.10)];
+      txt(gBank, '0', {
+        x: p.x.toFixed(1), y: p.y.toFixed(1), fill: INK, 'font-size': M ? 10 : 13,
+        'text-anchor': 'middle', stroke: PAPER, 'stroke-width': 8, 'paint-order': 'stroke'
+      });
+    }
+
+    /* soundings */
+    const snd = (x, y, s, big) => {
+      const p = { x: x * W, y: y * H };
+      txt(gField, s, {
+        x: p.x, y: p.y, fill: INK, 'font-size': big ? (M ? 12 : 17) : (M ? 9 : 11.5),
+        opacity: .88, 'text-anchor': 'middle', stroke: PAPER, 'stroke-width': big ? 7 : 4.5, 'paint-order': 'stroke'
+      });
+    };
+    snd(0.30, 0.50, '8', true);
+    snd(0.40, 0.72, '5', true);
+    snd(0.395, 0.185, '6');
+    snd(0.595, 0.605, '4');
+    snd(0.245, 0.815, '9');
+    snd(0.745, 0.655, '2');
+    snd(0.905, 0.845, '1');
+    snd(0.965, 0.66, '3');
+    snd(bank.x / W - 0.005, bank.y / H + 0.105, '3');
+
+    /* compass rose */
+    const cmp = P(M ? 0.545 : 0.375, M ? 0.475 : 0.265);
+    const cr = M ? 21 : 42;
+    const gc = put(gField, 'g', { transform: `translate(${cmp.x.toFixed(1)} ${cmp.y.toFixed(1)})` });
+    put(gc, 'circle', { r: cr, fill: 'none', stroke: INK, 'stroke-width': 1 });
+    put(gc, 'circle', { r: cr * 0.62, fill: 'none', stroke: INK, 'stroke-width': .8, opacity: .5 });
+    let tkg = '';
+    for (let i = 0; i < 60; i++) {
+      const a = i / 60 * TAU, l = i % 5 === 0 ? cr * 0.19 : cr * 0.085;
+      tkg += `M${(Math.cos(a) * cr).toFixed(1)} ${(Math.sin(a) * cr).toFixed(1)}L${(Math.cos(a) * (cr - l)).toFixed(1)} ${(Math.sin(a) * (cr - l)).toFixed(1)}`;
+    }
+    put(gc, 'path', { d: tkg, stroke: INK, 'stroke-width': .8, opacity: .55 });
+    put(gc, 'path', { d: `M0 ${-cr * 0.7}L${cr * 0.12} 0L0 ${cr * 0.27}L${-cr * 0.12} 0Z`, fill: INK });
+    put(gc, 'path', { d: `M0 ${cr * 0.7}L${cr * 0.12} 0L0 ${-cr * 0.27}L${-cr * 0.12} 0Z`, fill: 'none', stroke: INK, 'stroke-width': 1 });
+    put(gc, 'path', { d: `M${-cr * 0.92} 0H${cr * 0.92}`, stroke: INK, 'stroke-width': .9, opacity: .6 });
+
+    /* scale bar */
+    const scx = M ? 0.52 : 0.445, scy = M ? 0.945 : 0.945;
+    const seg = M ? 9 : 21;
+    const gs = put(gField, 'g', { transform: `translate(${(scx * W).toFixed(1)} ${(scy * H).toFixed(1)})`, opacity: M ? 0 : 1 });
+    for (let i = 0; i < 5; i++) put(gs, 'rect', { x: i * seg, y: 0, width: seg, height: 7, fill: i % 2 ? 'none' : INK, stroke: INK, 'stroke-width': .9 });
+    txt(gs, '1 km', { x: 5 * seg + 9, y: 7, 'font-size': M ? 8 : 9, fill: INK, class: 'cap', opacity: .8 });
+
+    /* ---- the sea: a cut sheet with the datum stencilled out of it ---- */
+    const msk = put(defs, 'mask', { id: 'sm', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H });
+    put(msk, 'rect', { x: -20, y: -20, width: W + 40, height: H + 40, fill: '#fff' });
+    const hs = M ? 196 : 340;
+    const hole = { x: W * (M ? 0.028 : 0.085), y: H * (M ? 0.855 : 0.920) };
+    const gt0 = {
+      x: hole.x.toFixed(1), y: hole.y.toFixed(1), 'font-family': 'Space Grotesk', 'font-weight': 700,
+      'font-size': hs, 'letter-spacing': '-0.045em'
+    };
+    txt(msk, '0', Object.assign({}, gt0, { fill: '#000' }));
+
+    const gSea = put(stage, 'g', { mask: 'url(#sm)' });
+    L.seaShadow = put(gSea, 'path', { fill: INK, opacity: .2 });
+    wetPath = put(gSea, 'path', { fill: PLUM });
+    water = put(gSea, 'path', { fill: MAG });
+    const scp = put(defs, 'clipPath', { id: 'sc' });
+    L.seaClip = put(scp, 'path');
+    const through = put(gSea, 'g', { 'clip-path': 'url(#sc)' });
+    put(through, 'rect', { x: 0, y: 0, width: W, height: H, fill: 'url(#g240)', opacity: .55 });
+    L.seaEdge = put(gSea, 'path', { fill: 'none', stroke: INK, 'stroke-width': 1.4, opacity: .7 });
+    L.seaCore = put(gSea, 'path', { fill: 'none', stroke: PAPER, 'stroke-width': 1.6, opacity: .5 });
+
+    /* ---- the record strip, laid across the top ---- */
+    const band = M
+      ? { x: -W * 0.05, y: H * 0.008, w: W * 1.1, h: H * 0.132 }
+      : { x: -W * 0.035, y: H * 0.012, w: W * 1.07, h: H * 0.148 };
+    const gBand = put(stage, 'g', { transform: `rotate(${aBand} ${W * 0.5} ${(band.y + band.h / 2).toFixed(1)})` });
+    const [bsx, bsy] = sh(aBand, 12, 14);
+    put(gBand, 'rect', { x: band.x + bsx, y: band.y + bsy, width: band.w, height: band.h, fill: INK, opacity: .24 });
+    put(gBand, 'rect', { x: band.x, y: band.y, width: band.w, height: band.h, fill: PLUM });
+
+    const bcy = band.y + band.h * 0.60, bamp = band.h * 0.30;
+    const wave = (s) => bcy + Math.sin(s * TAU * 2.15 - Math.PI * 0.5) * bamp;
+    let wd = '';
+    for (let k = 0; k <= 240; k++) {
+      const s = k / 240;
+      wd += (k ? 'L' : 'M') + (band.x + s * band.w).toFixed(1) + ' ' + wave(s).toFixed(1);
+    }
+    put(gBand, 'path', { d: wd, fill: 'none', stroke: PAPER, 'stroke-width': M ? 1.4 : 1.9, opacity: .92 });
+    put(gBand, 'path', { d: `M${band.x} ${bcy}H${band.x + band.w}`, stroke: PAPER, 'stroke-width': .9, opacity: .26, 'stroke-dasharray': '2 7' });
+    let bt = '';
+    for (let k = 0; k <= 54; k++) {
+      const xx = band.x + (k / 54) * band.w, l = k % 4 === 0 ? 10 : 5;
+      bt += `M${xx.toFixed(1)} ${(band.y + 2).toFixed(1)}v${l}M${xx.toFixed(1)} ${(band.y + band.h - 2).toFixed(1)}v${-l}`;
+    }
+    put(gBand, 'path', { d: bt, stroke: PAPER, 'stroke-width': .9, opacity: .32 });
+    dot = put(gBand, 'g');
+    put(dot, 'circle', { r: M ? 4.5 : 5.5, fill: PLUM, stroke: PAPER, 'stroke-width': 1.8 });
+    L.wave = { band, wave };
+
+    txt(gBand, '091', { x: M ? 20 : 36, y: band.y + (M ? 32 : 48), 'font-size': M ? 26 : 40, fill: PAPER, 'letter-spacing': '-0.03em' });
+    txt(gBand, 'The Hundred', { x: M ? 20 : 36, y: band.y + (M ? 45 : 63), 'font-size': 9, class: 'cap', fill: PAPER, opacity: .88 });
+    txt(gBand, 'Cartographic', { x: M ? 20 : 36, y: band.y + (M ? 56 : 77), 'font-size': 9, class: 'cap', fill: PAPER, opacity: .78 });
+
+    /* ---- the slip ---- */
+    const sl = M
+      ? { x: W * 0.375, y: H * 0.795, w: W * 0.61, h: H * 0.135 }
+      : { x: W * 0.615, y: H * 0.755, w: W * 0.222, h: H * 0.172 };
+    const gSlip = put(stage, 'g', { transform: `rotate(${aSlip} ${(sl.x + sl.w / 2).toFixed(1)} ${(sl.y + sl.h / 2).toFixed(1)})` });
+    const [lsx, lsy] = sh(aSlip, 11, 13);
+    put(gSlip, 'rect', { x: sl.x + lsx, y: sl.y + lsy, width: sl.w, height: sl.h, fill: INK, opacity: .22 });
+    put(gSlip, 'rect', { x: sl.x, y: sl.y, width: sl.w, height: sl.h, fill: PAPER, stroke: INK, 'stroke-width': 1.4 });
+    const pad = M ? 12 : 16;
+    txt(gSlip, 'Interval', { x: sl.x + pad, y: sl.y + pad + (M ? 16 : 22), 'font-size': M ? 18 : 25, fill: INK, 'font-family': 'Instrument Serif', 'font-weight': 400 });
+    put(gSlip, 'path', { d: `M${sl.x + pad} ${sl.y + pad + (M ? 24 : 31)}H${sl.x + sl.w - pad}`, stroke: INK, 'stroke-width': 1 });
+    const ly0 = sl.y + pad + (M ? 36 : 48), step = M ? 11 : 15, sy0 = sl.x + pad;
+    const key = (i, kind, label) => {
+      const yy = ly0 + i * step;
+      if (kind === 'line') put(gSlip, 'path', { d: `M${sy0} ${yy}H${sy0 + 22}`, stroke: INK, 'stroke-width': 1.4 });
+      if (kind === 'block') put(gSlip, 'rect', { x: sy0, y: yy - 4, width: 22, height: 8, fill: PLUM });
+      txt(gSlip, label, { x: sy0 + 30, y: yy + 3, 'font-size': 8, class: 'cap', fill: INK, opacity: .78 });
+    };
+    key(0, 'line', 'depth');
+    key(1, 'block', 'trace');
+    readout = txt(gSlip, '0·0 m', { x: sl.x + sl.w - pad, y: sl.y + sl.h - (M ? 11 : 16), 'font-size': M ? 17 : 26, fill: INK, 'text-anchor': 'end' });
+
+    /* ---- a tide staff, standing in the water ---- */
+    const staff = M
+      ? { x: W * 0.062, y: H * 0.235, h: H * 0.31 }
+      : { x: W * 0.165, y: H * 0.245, h: H * 0.40 };
+    const gStaff = put(stage, 'g');
+    put(gStaff, 'rect', { x: staff.x, y: staff.y, width: 5, height: staff.h, fill: PAPER, opacity: .92 });
+    let stk = '';
+    for (let i = 0; i <= 16; i++) {
+      const yy = staff.y + staff.h * (1 - i / 16), l = i % 4 === 0 ? 18 : 8;
+      stk += `M${staff.x - 1} ${yy.toFixed(1)}h${-l}`;
+    }
+    put(gStaff, 'path', { d: stk, stroke: PAPER, 'stroke-width': 1.1, opacity: .8 });
+    L.mark = put(gStaff, 'g');
+    put(L.mark, 'path', { d: 'M-12 -6.5L0 0L-12 6.5Z', fill: PAPER, transform: `translate(${(staff.x - 4).toFixed(1)} 0)` });
+    put(L.mark, 'path', { d: `M${staff.x - 4} 0h${30}`, stroke: PAPER, 'stroke-width': 1.6, opacity: .95 });
+    L.staff = staff;
+
+    /* ---- the two waterlines, marked and joined ---- */
+    const dm = put(stage, 'g');
+    const mid = shore(0.55);
+    const lo = { x: mid.x - L.nx * L.slide, y: mid.y - L.ny * L.slide };
+    const hi = { x: mid.x + L.nx * L.slide, y: mid.y + L.ny * L.slide };
+    const tx2 = -L.ny, ty2 = L.nx;
+    [lo, hi].forEach((q) => put(dm, 'path', {
+      d: `M${(q.x - tx2 * 34).toFixed(1)} ${(q.y - ty2 * 34).toFixed(1)}L${(q.x + tx2 * 34).toFixed(1)} ${(q.y + ty2 * 34).toFixed(1)}`,
+      stroke: PAPER, 'stroke-width': 1.4, opacity: .55
+    }));
+
+
+    /* registration crosses */
+    const cmg = put(stage, 'g', { stroke: INK, 'stroke-width': 1, opacity: .4 });
+    const cm = M ? 8 : 13, off = M ? 13 : 30;
+    [[off, off], [W - off, off], [off, H - off], [W - off, H - off]].forEach(([px, py]) => {
+      put(cmg, 'path', { d: `M${px - cm} ${py}h${cm * 2}M${px} ${py - cm}v${cm * 2}` });
+    });
+
+    paint(s0, sWet);
+  }
+
+  /* ---------------------------------------------------------------- live */
+  function paint(a, b) {
+    const d = seaPath(a);
+    water.setAttribute('d', d);
+    L.seaClip.setAttribute('d', d);
+    wetPath.setAttribute('d', seaPath(b));
+    L.seaShadow.setAttribute('d', seaPath(a + 14));
+    L.seaEdge.setAttribute('d', seaPath(Math.min(a, b)));
+    L.seaCore.setAttribute('d', seaPath(Math.min(a, b) - 5));
+
+    const f = (a + L.slide) / (2 * L.slide);
+    if (readout) readout.textContent = (0.1 + f * 2.8).toFixed(1).replace('.', '·') + ' m';
+    if (L.mark && L.staff) {
+      const yy = L.staff.y + L.staff.h * (1 - Math.max(0.02, Math.min(0.98, f)));
+      L.mark.setAttribute('transform', `translate(0 ${yy.toFixed(1)})`);
+    }
+    if (dot && L.wave) {
+      const s = 0.05 + Math.max(0, Math.min(1, f)) * 0.9;
+      dot.setAttribute('transform', `translate(${(L.wave.band.x + s * L.wave.band.w).toFixed(1)} ${L.wave.wave(s).toFixed(1)})`);
+    }
+  }
+
+  function frame(now) {
+    const dt = Math.min(64, now - prevT); prevT = now;
+    const held = ptrU !== null && now - ptrT < 1500;
+    if (held) {
+      s0 += (-L.slide + 2 * L.slide * ptrU - s0) * 0.09;
+      phase = Math.acos(Math.max(-1, Math.min(1, 1 - 2 * ((s0 + L.slide) / (2 * L.slide)))));
+    } else {
+      if (!reduce) phase += dt * TAU / 17000;
+      s0 = -L.slide + L.slide * (1 - Math.cos(phase));
+    }
+    sWet += (s0 - sWet) * (s0 > sWet ? 0.4 : 0.05);
+    paint(s0, sWet);
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', (e) => {
+    ptrU = Math.max(0, Math.min(1, 1 - e.clientY / H));
+    ptrT = performance.now();
+  }, { passive: true });
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(() => layout());
+  requestAnimationFrame((t) => { prevT = t; frame(t); });
+})();
+</script>
+</body>
+</html>
