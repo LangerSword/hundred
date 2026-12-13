@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>050 — Tracker</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --field:#1a190f;
+    --ink:#f2f1ee;
+    --wind:#efea39;
+    --seal:#3337cc;
+    --micro:9px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--field);color:var(--ink)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;font-weight:400;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--field)}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .lab{
+    position:absolute;font-size:var(--micro);line-height:1;letter-spacing:.26em;
+    text-transform:uppercase;white-space:nowrap;pointer-events:none;
+  }
+  .mast{display:flex;flex-direction:column;gap:9px;align-items:flex-start}
+  .mast .a{color:rgba(242,241,238,.52);font-size:8px;letter-spacing:.34em}
+  .mast .b{color:rgba(242,241,238,.86);letter-spacing:.2em}
+  .mast .c{font-family:"Instrument Serif",Georgia,serif;font-style:italic;text-transform:none;
+    font-size:22px;letter-spacing:.012em;color:var(--ink);margin-top:3px}
+
+  /* the pull, set at plate scale, standing on the line it measures */
+  .length{
+    position:absolute;left:0;top:0;
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+    line-height:1;letter-spacing:-.014em;
+    color:transparent;-webkit-text-stroke:.8px rgba(242,241,238,.18);
+    white-space:nowrap;pointer-events:none;user-select:none;
+  }
+  .unit{position:absolute;font-size:8px;letter-spacing:.26em;color:rgba(242,241,238,.5);
+    text-transform:uppercase;pointer-events:none}
+
+  .folio{color:rgba(242,241,238,.5);text-align:left;letter-spacing:.3em}
+  .folio b{color:var(--ink);font-weight:500;letter-spacing:.16em}
+
+  /* two words behind one matte: the letters travel when the pallet answers */
+  .slot{position:absolute;overflow:hidden;height:11px;pointer-events:none}
+  .slot i{display:block;height:11px;line-height:11px;font-style:normal;font-size:9px;
+    letter-spacing:.28em;transition:transform .42s cubic-bezier(.36,0,.08,1);will-change:transform}
+  .slot i:first-child{color:rgba(242,241,238,.55)}
+  .slot i:last-child{color:var(--wind)}
+  .slot.open i{transform:translateY(-11px)}
+
+  #keyLab,#chestLab{color:rgba(242,241,238,.6)}
+  .deg{position:absolute;font-size:8px;letter-spacing:.1em;color:rgba(242,241,238,.58);
+    white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+
+  @media (max-width:700px){
+    :root{--micro:8px}
+    .mast .c{font-size:17px}
+    .unit{font-size:7px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page" aria-label="Tracker — a pipe organ action">
+  <h1 class="sr">Tracker: a pipe organ action</h1>
+
+  <div class="length" id="length" aria-hidden="true">1240</div>
+  <div class="unit" id="unit">mm</div>
+
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g id="gDatum"></g>
+    <line id="plumb" stroke="var(--ink)" stroke-opacity=".24" stroke-width="1" vector-effect="non-scaling-stroke"/>
+
+    <g id="gArt">
+      <!-- a rank of three: mouths at their own cut-ups, feet in the chest -->
+      <g id="gPipes" fill="none" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke">
+        <path d="M97 70v230M123 70v230M97 70h26" stroke-opacity=".9"/>
+        <path d="M131 44v262M161 44v262M131 44h30" stroke-opacity=".9"/>
+        <path d="M169 120v174M191 120v174M169 120h22" stroke-opacity=".9"/>
+        <path d="M95 300h30M95 318h30" stroke-opacity=".94"/>
+        <path d="M129 306h34M129 324h34" stroke-opacity=".94"/>
+        <path d="M167 294h26M167 312h26" stroke-opacity=".94"/>
+        <path d="M97 318L100 336M123 318L120 336" stroke-opacity=".5"/>
+        <path d="M131 324L134 336M161 324L158 336" stroke-opacity=".5"/>
+        <path d="M169 312L172 336M191 312L188 336" stroke-opacity=".5"/>
+        <path d="M100 312h20M134 318h24M172 306h16" stroke-opacity=".24"/>
+      </g>
+
+      <!-- the windchest -->
+      <g id="gChest" fill="none" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke">
+        <rect x="64" y="336" width="236" height="72" stroke-opacity=".9"/>
+        <rect id="charge" x="65" y="337" width="234" height="70" fill="var(--wind)" stroke="none" opacity="0"/>
+        <path d="M64 348h236" stroke-opacity=".3"/>
+        <g id="grid" stroke-opacity=".22"><path d=""/></g>
+      </g>
+
+      <g id="gWind" fill="none" stroke="var(--wind)">
+        <rect id="sheet" x="133" y="324" width="26" height="0"/>
+        <path id="thread" d="M146 404V324" stroke-width="1" vector-effect="non-scaling-stroke" stroke-opacity=".75"/>
+      </g>
+
+      <path id="wedge" fill="var(--wind)" d=""/>
+
+      <!-- the gasket: the seat the pallet closes on, and the travel it gives back -->
+      <g id="gSeal" fill="none" stroke="var(--seal)">
+        <path d="M64 408h236" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-opacity=".95"/>
+        <path id="arc" d="" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-opacity=".75"/>
+        <path id="radial" d="" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-opacity=".75"/>
+      </g>
+
+      <g id="gPallet" fill="none" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke">
+        <path d="M44 408h256v5H44z" fill="var(--field)" stroke-opacity=".94"/>
+      </g>
+
+      <g id="gHinge" fill="none" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke">
+        <circle cx="300" cy="412" r="6.5" stroke-opacity=".9"/>
+        <path d="M300 404v16M292 412h16" stroke-opacity=".26"/>
+      </g>
+    </g>
+
+    <g id="gCollar">
+      <rect id="collar" x="0" y="-4" width="10" height="8" fill="var(--field)" stroke="var(--ink)" stroke-opacity=".82" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      <line id="stem" x1="5" y1="-4" x2="5" y2="-17" stroke="var(--ink)" stroke-opacity=".42" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      <rect id="pip" x="3.6" y="-20" width="2.8" height="2.8" fill="var(--wind)" stroke="none"/>
+    </g>
+  </svg>
+
+  <div class="lab mast" id="mast" style="left:24px;top:26px">
+    <span class="a">The Hundred</span>
+    <span class="b">Pipe organ action</span>
+    <span class="c">Tracker</span>
+  </div>
+
+  <div class="lab" id="keyLab">Key</div>
+  <div class="lab" id="chestLab">Chest</div>
+  <div class="slot" id="slot"><i>SHUT</i><i>OPEN</i></div>
+  <div class="deg" id="deg">0&#176;</div>
+
+  <div class="lab folio" id="folio"><b>050</b> / 100</div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const HX = 300, HY = 412;
+  const THETA = 7.5 * Math.PI / 180;
+  const SPAN = HX - 44;
+  const W = () => innerWidth, H = () => innerHeight;
+
+  const gArt = $('gArt'), gDatum = $('gDatum');
+  const wedge = $('wedge'), thread = $('thread'), sheet = $('sheet'), charge = $('charge');
+  const pallet = $('gPallet'), arc = $('arc'), radial = $('radial');
+  const collar = $('gCollar'), pip = $('pip'), slot = $('slot'), deg = $('deg');
+  const plumb = $('plumb'), lengthEl = $('length'), unit = $('unit');
+
+  let L = {};
+
+  const el = (t, a) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in a) e.setAttribute(k, a[k]);
+    return e;
+  };
+
+  function layout() {
+    const w = W(), h = H(), m = w <= 700;
+    const hairY = Math.round(h * (m ? 0.56 : 0.655));
+    const hingeX = Math.round(w * (m ? 0.74 : 0.688));
+    const u = w * (m ? 0.80 : 0.262);
+    const s = u / 400;
+
+    $('stage').setAttribute('viewBox', `0 0 ${w} ${h}`);
+    gArt.setAttribute('transform',
+      `translate(${hingeX} ${hairY}) scale(${s}) translate(${-HX} ${-408})`);
+    L = { w, h, m, hairY, hingeX, s, u };
+
+    /* ---------- the length, at plate scale ---------- */
+    const fs = Math.round(w * (m ? 0.44 : 0.163));
+    const c2 = document.createElement('canvas').getContext('2d');
+    c2.font = `italic ${fs}px "Instrument Serif"`;
+    const met = c2.measureText('1240');
+    const nx = Math.round(-fs * (m ? 0.075 : 0.098));
+    lengthEl.style.fontSize = fs + 'px';
+    lengthEl.style.left = nx + 'px';
+    lengthEl.style.top = m
+      ? Math.round(h * 0.925 - met.actualBoundingBoxAscent) + 'px'
+      : Math.round(hairY - met.actualBoundingBoxAscent) + 'px';
+    unit.style.left = Math.round(nx + met.width + 10) + 'px';
+    unit.style.top = m ? Math.round(h * 0.925 - 11) + 'px' : Math.round(hairY - 11) + 'px';
+
+    /* ---------- one hairline: a scale that opens out with distance ---------- */
+    const zone0 = m ? Math.round(w * 0.042) : Math.round(nx + met.width + 44);
+    L.zone0 = zone0;
+    const stop = hingeX - 256 * s;
+    let ticks = '';
+    const n = m ? 7 : 30;
+    for (let i = 0; i <= n; i++) {
+      const g = i / n;
+      const x = stop - (stop - zone0) * Math.pow(1 - g, 1.7);
+      ticks += `M${x.toFixed(1)} ${hairY}v${-(i === n || i === 0 ? 12 : [4, 4, 4, 9][i % 4])}`;
+    }
+    gDatum.textContent = '';
+    gDatum.appendChild(el('path', {
+      d: `M${m ? 0 : zone0} ${hairY}H${w}`, stroke: 'var(--ink)', 'stroke-opacity': .34,
+      'stroke-width': 1, 'vector-effect': 'non-scaling-stroke'
+    }));
+    gDatum.appendChild(el('path', {
+      d: ticks, stroke: 'var(--ink)', 'stroke-opacity': .42,
+      'stroke-width': 1, 'vector-effect': 'non-scaling-stroke'
+    }));
+
+    /* ---------- chest: the pallet holes ---------- */
+    let gd = '';
+    for (let x = 78; x < 296; x += 16) gd += `M${x} 390V408`;
+    $('grid').setAttribute('d', gd);
+
+    /* ---------- travel, measured in blue ---------- */
+    const r = 244, r2 = 220;
+    const ex = HX - r * Math.cos(THETA), ey = HY + r * Math.sin(THETA);
+    arc.setAttribute('d', `M${HX - r} ${HY - 4}A${r} ${r} 0 0 0 ${ex.toFixed(1)} ${(ey - 4).toFixed(1)}`);
+    radial.setAttribute('d',
+      `M${(HX - r2 * Math.cos(THETA)).toFixed(1)} ${(HY - 4 + r2 * Math.sin(THETA)).toFixed(1)}` +
+      `L${(HX - 262 * Math.cos(THETA)).toFixed(1)} ${(HY - 4 + 262 * Math.sin(THETA)).toFixed(1)}`);
+
+    /* ---------- plumb from the pivot to the foot of the sheet ---------- */
+    plumb.setAttribute('x1', hingeX); plumb.setAttribute('x2', hingeX);
+    plumb.setAttribute('y1', hairY + 12); plumb.setAttribute('y2', h);
+    L.px = hingeX - (HX - 44) * s;
+
+    /* ---------- furniture ---------- */
+    $('mast').style.left = (m ? 18 : 26) + 'px';
+    $('mast').style.top = (m ? 22 : 28) + 'px';
+
+    $('keyLab').style.display = m ? 'none' : 'block';
+    $('chestLab').style.display = m ? 'none' : 'block';
+    $('keyLab').style.left = zone0 + 'px';
+    $('keyLab').style.top = (hairY - 26) + 'px';
+    $('chestLab').style.left = (stop + 2) + 'px';
+    $('chestLab').style.transform = 'translateX(-100%)';
+    $('chestLab').style.top = (hairY - 26) + 'px';
+
+    const dg = $('deg');
+    dg.style.left = (hingeX + 15) + 'px';
+    dg.style.top = (hairY + 30) + 'px';
+
+    slot.style.left = (L.px + 6) + 'px';
+    slot.style.top = (hairY + (m ? 46 : 56)) + 'px';
+
+    const fol = $('folio');
+    if (m) {
+      fol.style.left = 'auto'; fol.style.right = '18px'; fol.style.bottom = '22px';
+    } else {
+      fol.style.right = 'auto'; fol.style.left = (hingeX + 14) + 'px'; fol.style.bottom = '26px';
+    }
+
+    place(0);
+  }
+
+  function place(p) {
+    const th = THETA * p;
+    pallet.setAttribute('transform', `rotate(${(-th * 180 / Math.PI).toFixed(3)} ${HX} ${HY})`);
+
+    wedge.setAttribute('d', `M${HX} ${HY - 4}H64L64 ${(HY - 4 + SPAN * Math.sin(th)).toFixed(2)}Z`);
+
+    const on = p > .05;
+    const lift = on ? Math.round(p * 18 * 10) / 10 : 0;
+    sheet.setAttribute('y', (324 - lift).toFixed(1));
+    sheet.setAttribute('height', lift.toFixed(1));
+    thread.setAttribute('d', `M146 404V${(404 - p * 80).toFixed(1)}`);
+    thread.setAttribute('opacity', on ? .75 : 0);
+
+    const cx = L.zone0 + (L.px - L.zone0) * p;
+    collar.setAttribute('transform', `translate(${cx.toFixed(1)} ${L.hairY})`);
+    pip.setAttribute('opacity', p > .45 ? 1 : 0);
+
+    charge.setAttribute('opacity', (p * 0.13).toFixed(4));
+    lengthEl.style.letterSpacing = (0.05 - 0.085 * p).toFixed(4) + 'em';
+
+    slot.classList.toggle('open', p > .4);
+    deg.textContent = Math.round(th * 180 / Math.PI) + '\u00b0';
+  }
+
+  let target = .3, p = .3, pointerX = null, lastMove = -1e9, osc = .5;
+
+  addEventListener('pointermove', (e) => {
+    pointerX = Math.max(0, Math.min(1, e.clientX / W()));
+    lastMove = performance.now();
+  }, { passive: true });
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(48, now - prev); prev = now;
+    const held = pointerX !== null && now - lastMove < 1700;
+
+    if (reduce) target = .42;
+    else if (held) target = .04 + pointerX * .96;
+    else {
+      if (pointerX !== null) { osc = Math.acos(Math.max(-1, Math.min(1, target * 2 - 1))); pointerX = null; }
+      osc += dt / 4200;
+      target = .5 + .46 * Math.cos(osc);
+    }
+    p += (target - p) * (held ? .2 : .045);
+    place(p);
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
