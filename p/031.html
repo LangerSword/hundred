@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>031 — Lowering</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --paper:#f6f4f5;
+  --ink:#281520;
+  --mag:#b81e76;
+  --rust:#8b2d23;
+  --micro:10px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.page{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;
+  transform:rotate(-1.1deg) scale(1.03);transform-origin:50% 50%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.micro{position:absolute;z-index:6;font-size:var(--micro);font-weight:500;
+  letter-spacing:.24em;text-transform:uppercase;line-height:1.42;white-space:nowrap;pointer-events:none}
+.micro i{font-style:normal;opacity:.55}
+.folio{font-weight:700;letter-spacing:.1em}
+
+.word{position:absolute;left:0;z-index:1;
+  font-family:"Space Grotesk",Helvetica,Arial,sans-serif;font-weight:700;
+  font-size:24vw;line-height:1;letter-spacing:-.055em;white-space:nowrap;
+  color:transparent;-webkit-text-stroke:2.4px rgba(40,21,32,.46);
+  pointer-events:none}
+
+@media (max-width:720px){
+  :root{--micro:9px}
+  .word{-webkit-text-stroke:1.6px rgba(40,21,32,.55)}
+}
+</style>
+</head>
+<body>
+<main class="page" aria-label="Lowering — a grave in section">
+  <h1 class="sr">Lowering</h1>
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+
+  <div class="micro" id="folio"><span class="folio">031 / 100</span></div>
+  <div class="micro" id="ttl"><i>The Hundred</i></div>
+  <div class="micro" id="mov"><i>Metabolism</i></div>
+  <div class="micro" id="sec">Section&#8201;A&#8202;&#8212;&#8202;A</div>
+  <div class="micro" id="title">Lowering</div>
+
+  <div class="word" id="word" aria-hidden="true">LOWERING</div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('stage');
+  const mk = (t, a) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in a) e.setAttribute(k, a[k]);
+    return e;
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const PAPER = '#f6f4f5', INK = '#281520', MAG = '#b81e76', RUST = '#8b2d23';
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => {
+    const A = hex(a), B = hex(b);
+    return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`;
+  };
+  const shade = (a) => `rgba(40,21,32,${a})`;
+
+  const BEDS = [0.30, 0.13, 0.245, 0.15, 0.29];
+  const TONE = [0.055, 0.16, 0.095, 0.30, 0.68];
+
+  let G = {}, refs = {};
+  let d = 0, target = null, start = null;
+
+  function layout() {
+    const W = innerWidth, H = innerHeight, M = W < 720;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.textContent = '';
+
+    const gy = H * (M ? 0.255 : 0.372);
+    const sb = H * (M ? 0.815 : 0.828);
+    const shaft = M ? { x0: W * 0.190, x1: W * 0.605 } : { x0: W * 0.338, x1: W * 0.668 };
+    const step = M ? 5 : 10;
+    const N = 5;
+    Object.assign(G, { W, H, M, gy, sb, shaft, step, N });
+
+    const defs = mk('defs');
+    const pat = mk('pattern', { id: 'hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+    pat.appendChild(mk('path', { d: 'M0 0 V6', stroke: mix(INK, RUST, 0.28), 'stroke-width': 1.15 }));
+    defs.appendChild(pat);
+    const grain = mk('pattern', { id: 'grain', width: 7, height: 7, patternUnits: 'userSpaceOnUse' });
+    grain.appendChild(mk('circle', { cx: 3.5, cy: 3.5, r: 1.05, fill: PAPER, opacity: 0.09 }));
+    defs.appendChild(grain);
+    svg.appendChild(defs);
+
+    const root = mk('g');
+    root.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: PAPER }));
+
+    /* ---------- the wall the cut opens onto ---------- */
+    root.appendChild(mk('rect', {
+      x: shaft.x0 - step * N - 5, y: gy, width: (shaft.x1 - shaft.x0) + step * N * 2 + 10, height: sb - gy,
+      fill: mix(RUST, INK, 0.80)
+    }));
+    root.appendChild(mk('rect', {
+      x: shaft.x0 - step * N, y: gy, width: (shaft.x1 - shaft.x0) + step * N * 2, height: sb - gy, fill: 'url(#grain)'
+    }));
+    for (let i = 1; i < N + 2; i++) {
+      root.appendChild(mk('path', {
+        d: `M${shaft.x0 - 26} ${(gy + (sb - gy) * (i / (N + 2))).toFixed(1)} H${shaft.x1 + 26}`,
+        stroke: PAPER, 'stroke-width': 1, opacity: 0.028
+      }));
+    }
+
+    /* ---------- the ground, in sheets ---------- */
+    const total = BEDS.reduce((a, b) => a + b, 0);
+    const levels = [gy];
+    const bed = H * (M ? 1.03 : 1.04);
+    let y = gy;
+    const tops = [], bots = [];
+    for (let i = 0; i < N; i++) {
+      const top = y, hgt = (BEDS[i] / total) * (bed - gy);
+      y += hgt;
+      tops.push(top); bots.push(y);
+      levels.push(y);
+    }
+
+    for (let i = 0; i < N; i++) {
+      const top = tops[i], bot = bots[i], hgt = bot - top;
+      const nx0 = shaft.x0 - step * (N - 1 - i), nx1 = shaft.x1 + step * (N - 1 - i);
+      const below = top >= sb - 2;
+      const tone = mix(PAPER, RUST, TONE[i]);
+      const ink = mix(tone, INK, 0.52);
+      const ang = (i - (N - 1) / 2) * (M ? 0.3 : 0.4);
+      const xe = W * ((M ? 1.06 : 0.845) + i * (M ? 0.03 : 0.034));
+
+      const g = mk('g', { transform: `rotate(${ang.toFixed(3)} ${W * 0.4} ${(top + hgt / 2).toFixed(1)})` });
+      const outer = `M${-W * 0.08} ${top.toFixed(1)} H${xe.toFixed(1)} V${bot.toFixed(1)} H${-W * 0.08} Z`;
+      const notch = below ? '' : ` M${nx0.toFixed(1)} ${(top - 3).toFixed(1)} H${nx1.toFixed(1)} V${(Math.min(sb, bot) + 3).toFixed(1)} H${nx0.toFixed(1)} Z`;
+      g.appendChild(mk('path', { d: outer + notch, 'fill-rule': 'evenodd', fill: tone }));
+
+      const xL = -W * 0.08, xR = xe;
+      const band = (yy, hh, fill) => {
+        g.appendChild(mk('rect', { x: xL, y: yy, width: Math.max(0, nx0 - xL), height: hh, fill }));
+        if (!below) g.appendChild(mk('rect', { x: nx1, y: yy, width: Math.max(0, xR - nx1), height: hh, fill }));
+      };
+      const lane = (yy, stroke, w, op) => {
+        g.appendChild(mk('path', {
+          d: below ? `M${xL} ${yy.toFixed(1)} H${xR}` : `M${xL} ${yy.toFixed(1)} H${nx0.toFixed(1)} M${nx1.toFixed(1)} ${yy.toFixed(1)} H${xR}`,
+          stroke, 'stroke-width': w, opacity: op === undefined ? 1 : op
+        }));
+      };
+
+      /* the cut faces of the section, hatched at both walls */
+      if (!below) {
+        const fw = M ? 11 : 17;
+        for (const [xa, xb] of [[nx0 - fw, nx0], [nx1, nx1 + fw]]) {
+          g.appendChild(mk('rect', { x: xa, y: top, width: xb - xa, height: Math.min(hgt, sb - top), fill: 'url(#hatch)' }));
+          g.appendChild(mk('rect', {
+            x: xa, y: top, width: xb - xa, height: Math.min(hgt, sb - top),
+            fill: 'none', stroke: shade(0.36), 'stroke-width': 0.8
+          }));
+        }
+      }
+
+      /* the shadow the sheet above lays along this one */
+      band(top, M ? 6 : 9, shade(0.2));
+      lane(top, ink, 2);
+      lane(top + (M ? 6 : 9), PAPER, 1.8, 0.5);
+
+      /* its own cut end, and the shadow thrown past it */
+      lane(bot, ink, 1.4);
+      band(bot, M ? 5 : 7, shade(0.16));
+      g.appendChild(mk('path', { d: `M${xe} ${top.toFixed(1)} V${bot.toFixed(1)}`, stroke: mix(tone, INK, 0.6), 'stroke-width': 1.8 }));
+      g.appendChild(mk('rect', { x: xe + 1, y: top + 10, width: M ? 8 : 15, height: hgt, fill: shade(0.2) }));
+
+      root.appendChild(g);
+
+      /* the walls: their shade, and the lit lip of the cut */
+      if (!below) {
+        for (const [nx, sgn] of [[nx0, 1], [nx1, -1]]) {
+          root.appendChild(mk('rect', {
+            x: sgn > 0 ? nx : nx - (M ? 6 : 9), y: top, width: M ? 6 : 9, height: Math.min(hgt, sb - top), fill: shade(0.3)
+          }));
+          root.appendChild(mk('path', {
+            d: `M${nx} ${top.toFixed(1)} V${(Math.min(sb, bot)).toFixed(1)}`, stroke: PAPER, 'stroke-width': 2.2, opacity: 0.5
+          }));
+        }
+      }
+    }
+    G.levels = levels;
+
+    /* the floor of the cut */
+    root.appendChild(mk('path', {
+      d: `M${shaft.x0 - step * N} ${sb} H${shaft.x1 + step * N}`, stroke: PAPER, 'stroke-width': 1.6, opacity: 0.55
+    }));
+
+    /* ---------- the ground line ---------- */
+    root.appendChild(mk('path', { d: `M0 ${gy} H${W}`, stroke: INK, 'stroke-width': 1.2, opacity: 0.45 }));
+
+    /* ---------- the heel, turned out in sheets ---------- */
+    const heelY = gy + H * (M ? 0.030 : 0.052);
+    [
+      { w: M ? 0.46 : 0.455, up: H * (M ? 0.046 : 0.150), tilt: -1.7, tone: mix(RUST, INK, 0.10), rake: 0.30 },
+      { w: M ? 0.28 : 0.255, up: H * (M ? 0.066 : 0.210), tilt: 1.1, tone: mix(RUST, INK, 0.40), rake: 0.55 }
+    ].forEach((p) => {
+      const g = mk('g', { transform: `rotate(${p.tilt} -40 ${heelY.toFixed(1)})` });
+      const x0 = -W * 0.12, x1 = x0 + W * p.w;
+      const dHeel = `M${x0} ${heelY}
+        L${x0} ${(heelY - p.up).toFixed(1)}
+        L${(x1 - W * p.w * p.rake).toFixed(1)} ${(heelY - p.up).toFixed(1)}
+        L${x1.toFixed(1)} ${(heelY - p.up * (1 - p.rake)).toFixed(1)}
+        L${x1.toFixed(1)} ${heelY} Z`;
+      g.appendChild(mk('path', { d: dHeel, fill: shade(0.26), transform: 'translate(14 18)' }));
+      g.appendChild(mk('path', { d: dHeel, fill: p.tone, stroke: INK, 'stroke-width': 1.4 }));
+      g.appendChild(mk('path', {
+        d: `M${x0} ${(heelY - p.up).toFixed(1)} L${(x1 - W * p.w * p.rake).toFixed(1)} ${(heelY - p.up).toFixed(1)}`,
+        stroke: PAPER, 'stroke-width': 1.3, opacity: 0.55
+      }));
+      root.appendChild(g);
+    });
+
+    /* the levels, numbered down the margin */
+    levels.slice(1, N).forEach((yy, i) => {
+      root.appendChild(mk('path', {
+        d: `M${M ? 12 : 20} ${yy.toFixed(1)} h${M ? 10 : 15}`, stroke: INK, 'stroke-width': 1, opacity: 0.45
+      }));
+      const t = mk('text', {
+        x: M ? 12 : 20, y: (yy - 5).toFixed(1), fill: INK,
+        'font-family': '"Space Grotesk"', 'font-size': M ? 8 : 8.8, 'font-weight': 500,
+        'letter-spacing': '1.2', opacity: 0.72
+      });
+      t.textContent = 'L0' + (i + 2);
+      root.appendChild(t);
+    });
+
+    /* ---------- the frame over the cut ---------- */
+    const beamY = gy - H * 0.026;
+    const bw0 = shaft.x0 - W * 0.021, bw1 = shaft.x1 + W * 0.021;
+    const beamD = `M${bw0} ${beamY} L${bw1} ${beamY - 8} L${bw1} ${beamY + 9} L${bw0} ${beamY + 17} Z`;
+    root.appendChild(mk('path', { d: beamD, fill: shade(0.28), transform: 'translate(16 22)' }));
+    root.appendChild(mk('path', { d: beamD, fill: mix(RUST, INK, 0.32), stroke: INK, 'stroke-width': 1.2 }));
+    root.appendChild(mk('path', {
+      d: `M${bw0 + 7} ${beamY + 6} L${bw1 - 7} ${beamY - 2}`, stroke: PAPER, 'stroke-width': 1, opacity: 0.24
+    }));
+
+    /* ---------- the bier ---------- */
+    const sw = shaft.x1 - shaft.x0;
+    const bh = Math.max(18, H * 0.028);
+    const bw = sw * 0.60;
+    const topY = gy + (sb - gy) * 0.09, botY = sb - bh * 1.1;
+    Object.assign(G, { bw, bh, topY, botY, beamY });
+    const skew = bh * 0.32;
+    const bierD = `M${-bw / 2} ${-bh / 2 + skew} L${bw / 2} ${-bh / 2} L${bw / 2} ${bh / 2} L${-bw / 2} ${bh / 2 - skew} Z`;
+    refs.bier = mk('g');
+    refs.bier.appendChild(mk('path', { d: bierD, fill: shade(0.65), transform: 'translate(15 18)' }));
+    const body = mk('g');
+    body.appendChild(mk('path', { d: bierD, fill: PAPER, stroke: INK, 'stroke-width': 2 }));
+    body.appendChild(mk('path', {
+      d: `M${-bw / 2 + 6} ${bh / 2 - skew - 6.5} L${bw / 2 - 6} ${bh / 2 - 6.5}`,
+      stroke: INK, 'stroke-width': 1, opacity: 0.45
+    }));
+    body.appendChild(mk('circle', { cx: 0, cy: 0, r: 3.8, fill: MAG }));
+    refs.bier.appendChild(body);
+
+    const voidClip = mk('clipPath', { id: 'well' });
+    voidClip.appendChild(mk('rect', {
+      x: shaft.x0 + 1, y: gy - 1, width: (shaft.x1 - shaft.x0) - 2, height: sb - gy + 1
+    }));
+    defs.appendChild(voidClip);
+    refs.well = mk('g', { 'clip-path': 'url(#well)' });
+    root.appendChild(refs.well);
+    refs.well.appendChild(refs.bier);
+
+    /* ---------- the ropes ---------- */
+    refs.ropes = [-1, 1].map((sgn) => {
+      const el = mk('path', { d: '', fill: 'none', stroke: PAPER, 'stroke-width': 1.6, opacity: 0.55 });
+      refs.well.appendChild(el);
+      return { el, sgn };
+    });
+
+    /* ---------- the measure ---------- */
+    const dimX = shaft.x1 + W * (M ? 0.045 : 0.052);
+    const gd = mk('g');
+    gd.appendChild(mk('path', { d: `M${dimX} ${gy} V${sb}`, stroke: INK, 'stroke-width': 1, opacity: 0.5 }));
+    gd.appendChild(mk('path', { d: `M${dimX} ${gy} V${sb}`, stroke: MAG, 'stroke-width': 0.7, opacity: 0.35 }));
+    for (const yy of [gy, sb]) {
+      gd.appendChild(mk('path', { d: `M${dimX - 5} ${yy + 3} L${dimX + 5} ${yy - 3}`, stroke: INK, 'stroke-width': 1.7 }));
+    }
+    refs.ticks = [];
+    levels.slice(1).forEach((yy, i) => {
+      const t = mk('path', {
+        d: `M${dimX} ${yy.toFixed(1)} L${dimX + (i % 2 ? 5 : 10)} ${yy.toFixed(1)}`,
+        stroke: INK, 'stroke-width': 1, opacity: 0.55
+      });
+      refs.ticks.push(t);
+      gd.appendChild(t);
+    });
+    const t0 = mk('text', {
+      x: (dimX + 13).toFixed(1), y: gy + 3.6, 'text-anchor': 'start', fill: INK,
+      'font-family': '"Space Grotesk"', 'font-size': 9.2, 'font-weight': 500, 'letter-spacing': '1.4', opacity: 0.78
+    });
+    t0.textContent = '0·00';
+    gd.appendChild(t0);
+    const tb = mk('text', {
+      x: (dimX + 13).toFixed(1), y: sb - 2, 'text-anchor': 'start', fill: INK,
+      'font-family': '"Space Grotesk"', 'font-size': 9.2, 'font-weight': 500, 'letter-spacing': '1.4', opacity: 0.78
+    });
+    tb.textContent = '1·80';
+    gd.appendChild(tb);
+    refs.line = mk('path', { d: '', stroke: MAG, 'stroke-width': 1.2, fill: 'none' });
+    gd.appendChild(refs.line);
+    refs.read = mk('text', {
+      x: (dimX + 13).toFixed(1), y: 0, 'text-anchor': 'start', fill: MAG,
+      'font-family': '"Space Grotesk"', 'font-size': 11.5, 'font-weight': 700, 'letter-spacing': '0.2'
+    });
+    refs.read.textContent = '0·00 m';
+    gd.appendChild(refs.read);
+    root.appendChild(gd);
+
+    /* ---------- the label that walks with it ---------- */
+    refs.lead = mk('path', { d: '', stroke: PAPER, 'stroke-width': 1, opacity: 0.4, fill: 'none' });
+    root.appendChild(refs.lead);
+    refs.lab = mk('text', {
+      x: (shaft.x0 + 9).toFixed(1), y: 0, fill: PAPER,
+      'font-family': '"Space Grotesk"', 'font-size': 9.4, 'font-weight': 700, 'letter-spacing': '2.4'
+    });
+    refs.lab.textContent = 'BIER';
+    root.appendChild(refs.lab);
+
+    /* ---------- crop marks ---------- */
+    const inset = M ? 11 : 15, len = M ? 11 : 16;
+    [[inset, inset, 1, 1], [W - inset, inset, -1, 1], [inset, H - inset, 1, -1], [W - inset, H - inset, -1, -1]]
+      .forEach(([x, y2, sx, sy], k) => {
+        root.appendChild(mk('path', {
+          d: `M${x} ${y2 + sy * len} L${x} ${y2} L${x + sx * len} ${y2}`,
+          stroke: shade(0.45), fill: 'none', 'stroke-width': 1
+        }));
+      });
+
+    svg.appendChild(root);
+
+    const tol = M ? 15 : 26;
+    const put = (id, l, tp) => {
+      const e = document.getElementById(id);
+      if (l !== null) e.style.left = l;
+      if (tp !== null) e.style.top = tp;
+    };
+    put('folio', tol + 'px', tol + 'px');
+    put('ttl', tol + 'px', (tol + 17) + 'px');
+    put('mov', tol + 'px', (tol + 32) + 'px');
+    document.getElementById('sec').style.right = tol + 'px';
+    document.getElementById('sec').style.top = tol + 'px';
+    const title = document.getElementById('title');
+    title.style.left = tol + 'px';
+    title.style.bottom = 'auto';
+    title.style.top = (tol + 62) + 'px';
+    title.style.fontSize = M ? '11px' : '12.5px';
+    title.style.fontWeight = '700';
+    title.style.letterSpacing = '.28em';
+
+    const word = document.getElementById('word');
+    word.style.fontSize = (M ? 32 : 22.4) + 'vw';
+    word.style.left = (M ? -W * 0.12 : -W * 0.045) + 'px';
+    word.style.top = (gy - (M ? 0.70 : 0.73) * (M ? W * 0.30 : W * 0.224)) + 'px';
+
+    paint();
+  }
+
+  const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+
+  function paint() {
+    if (!refs.bier) return;
+    const { gy, sb, shaft, bw, bh, topY, botY, beamY, W, levels, M } = G;
+    const y = topY + d * (botY - topY);
+    const cx = (shaft.x0 + shaft.x1) / 2 + d * W * 0.004;
+
+    refs.bier.setAttribute('transform', `translate(${cx.toFixed(1)} ${y.toFixed(1)}) rotate(${(-0.7 + d * 0.4).toFixed(2)})`);
+
+    refs.ropes.forEach((r) => {
+      const x = cx + r.sgn * bw * 0.43;
+      r.el.setAttribute('d', `M${x.toFixed(1)} ${(beamY + 14).toFixed(1)} L${x.toFixed(1)} ${(y - bh * 0.24).toFixed(1)}`);
+    });
+
+    const depth = ((y - topY) / (botY - topY)) * 1.8;
+    const dimX = shaft.x1 + W * (M ? 0.045 : 0.052);
+    refs.line.setAttribute('d', `M${dimX} ${y.toFixed(1)} L${(dimX + 11).toFixed(1)} ${y.toFixed(1)}`);
+    refs.read.setAttribute('y', (y + 3.8).toFixed(1));
+    const txt = depth.toFixed(2).replace('.', '·') + '\u00a0m';
+    if (refs.read.textContent !== txt) refs.read.textContent = txt;
+
+    refs.ticks.forEach((t, i) => {
+      const on = y >= (levels[i + 1] || sb);
+      t.setAttribute('stroke', on ? MAG : INK);
+      t.setAttribute('stroke-width', on ? 2 : 1);
+      t.setAttribute('opacity', on ? 1 : 0.5);
+    });
+
+    refs.lab.setAttribute('y', (y + bh * 0.16).toFixed(1));
+    refs.lead.setAttribute('d', `M${(shaft.x0 + 9).toFixed(1)} ${(y + bh * 0.02).toFixed(1)} L${(cx - bw * 0.5 - 7).toFixed(1)} ${(y + bh * 0.02).toFixed(1)}`);
+  }
+
+  addEventListener('pointermove', (e) => {
+    if (reduce.matches) return;
+    target = Math.max(0, Math.min(1, (e.clientY / innerHeight - 0.24) / 0.56));
+  }, { passive: true });
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(64, now - prev); prev = now;
+    if (reduce.matches) {
+      if (d !== 0.55) { d = 0.55; paint(); }
+    } else if (target !== null) {
+      d += (target - d) * Math.min(1, dt * 0.006);
+      paint();
+    } else {
+      if (start === null) start = now;
+      d = ease(Math.min(1, (now - start) / 9000));
+      paint();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((t0) => { prev = t0; frame(t0); });
+})();
+</script>
+</body>
+</html>
