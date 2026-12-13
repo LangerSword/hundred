@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>090 — Action</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --field:#2a3c36;
+    --ink:#e7efec;
+    --acc:#6249f3;
+    --p2:#93da6c;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--field);color:var(--ink)}
+  body{
+    font-family:"Space Grotesk",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .sheet{position:fixed;inset:0;overflow:hidden}
+  .chart{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+  .artefact{position:absolute;left:0;top:0;z-index:3}
+  .artefact svg{display:block;width:100%;height:auto;overflow:visible}
+
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* ---------- cartridge ---------- */
+  .cartridge{position:absolute;left:46px;top:42px;z-index:5}
+  .cartridge .folio{font-size:9px;letter-spacing:.3em;color:var(--acc)}
+  .cartridge .folio i{font-style:normal;color:var(--ink);opacity:.62}
+  .cartridge h1{
+    font-family:"Instrument Serif",Georgia,serif;font-weight:400;
+    font-size:35px;line-height:1;letter-spacing:-.012em;margin-top:13px;
+  }
+  .cartridge .rule{width:58px;height:1px;background:var(--ink);opacity:.42;margin:13px 0 11px}
+  .cartridge .sub{font-size:8.4px;letter-spacing:.27em;text-transform:uppercase;opacity:.82;line-height:1.7}
+  .cartridge .mv{font-size:8.4px;letter-spacing:.27em;text-transform:uppercase;opacity:.62;line-height:1.7}
+
+  /* ---------- legend ---------- */
+  .legend{
+    position:absolute;left:46px;bottom:46px;width:158px;z-index:5;
+    border:1px solid rgba(231,239,236,.19);padding:10px 11px 11px;
+  }
+  .legend .hd{
+    font-size:7px;letter-spacing:.34em;text-transform:uppercase;opacity:.66;
+    padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid rgba(231,239,236,.16);
+  }
+  .legend .row{display:flex;align-items:center;gap:9px;font-size:7.6px;letter-spacing:.24em;text-transform:uppercase}
+  .legend .row+.row{margin-top:6px}
+  .legend .sw{width:8px;height:8px;flex:none;background:var(--p2)}
+  .legend .dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--acc)}
+  .legend .ln{width:13px;height:1px;background:currentColor;opacity:.75;flex:none}
+  .legend .nm{opacity:.9}
+
+  /* ---------- maker mark ---------- */
+  .mark{
+    position:absolute;right:46px;top:44px;z-index:5;text-align:right;
+    font-size:7.4px;letter-spacing:.3em;text-transform:uppercase;opacity:.6;line-height:2;
+  }
+
+  @media (max-width:760px){
+    .cartridge{left:16px;top:20px}
+    .cartridge .folio{font-size:8px}
+    .cartridge h1{font-size:26px;margin-top:10px}
+    .cartridge .rule{width:44px;margin:10px 0 9px}
+    .cartridge .sub,.cartridge .mv{font-size:7.4px;letter-spacing:.24em}
+    .legend{left:16px;bottom:38px;width:132px;padding:8px 9px 9px}
+    .legend .hd{font-size:6.4px;padding-bottom:6px;margin-bottom:7px}
+    .legend .row{font-size:6.9px;gap:7px;letter-spacing:.2em}
+    .legend .row+.row{margin-top:5px}
+    .mark{right:16px;top:22px;font-size:6.6px;letter-spacing:.24em}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+  <svg class="chart" id="chart" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+
+  <figure class="artefact" id="artefact" aria-hidden="true">
+    <svg id="obj" viewBox="0 0 252 196">
+      <defs>
+        <clipPath id="cpCav"><path d="M140 118 H236 V144 H140 Z"/></clipPath>
+        <clipPath id="cpWall" clip-rule="evenodd">
+          <path clip-rule="evenodd" d="M134 106 H242 V150 H134 Z M140 118 H236 V144 H140 Z"/>
+        </clipPath>
+      </defs>
+
+      <g fill="none" stroke="var(--ink)" stroke-width=".6" id="terrain"></g>
+
+      <g fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round">
+        <!-- windchest, cut through: chamber under pressure, walls hatched -->
+        <path d="M140 118 H236 V144 H140 Z" fill="var(--p2)" opacity=".06"/>
+        <g id="cavHatch" clip-path="url(#cpCav)"></g>
+        <g id="wallHatch" clip-path="url(#cpWall)"></g>
+        <path d="M134 106 H242 V150 H134 Z" stroke-width="1.25"/>
+        <path d="M140 118 H236 V144 H140 Z" stroke-width=".8" opacity=".7"/>
+
+
+        <!-- pallet: the lid of the wind supply, held open by the backfall -->
+        <path d="M141 140.2 L167 136.2 L167 140 L141 144 Z" fill="rgba(231,239,236,.24)" stroke-width="1"/>
+        <path d="M141 138.2 V146" stroke-width=".8" opacity=".8"/>
+        <circle cx="141" cy="142.1" r="1.8" stroke-width=".85"/>
+
+        <!-- backfall, through the slot in the chest floor -->
+        <rect x="163.6" y="139.6" width="7.2" height="10.4" fill="var(--field)" stroke="none"/>
+        <path d="M165.6 164 V138.2 H168.4 V164" stroke-width=".95"/>
+
+        <!-- roller -->
+        <path d="M92 162.4 H167 V165.6 H92 Z" fill="rgba(231,239,236,.1)" stroke-width="1"/>
+        <path d="M99 164 H160" stroke-width=".55" opacity=".5" stroke-dasharray="1.7 3.6"/>
+        <circle cx="92" cy="164" r="3.3" stroke-width="1"/>
+        <circle cx="167" cy="164" r="3.3" stroke-width="1"/>
+        <circle cx="92" cy="164" r=".8" fill="var(--ink)" stroke="none"/>
+        <circle cx="167" cy="164" r=".8" fill="var(--ink)" stroke="none"/>
+
+        <!-- square, turning the pull upward -->
+        <path d="M86.6 177.4 L91.4 166.4" stroke-width=".9"/>
+
+        <!-- key lever -->
+        <path d="M10 176.2 L86 179 L86 184 L10 181.2 Z" fill="rgba(231,239,236,.16)" stroke-width="1"/>
+        <path d="M10 176.2 V184.2" stroke-width="1.1"/>
+        <circle cx="10" cy="180.2" r="2.7" stroke-width="1"/>
+        <circle cx="10" cy="180.2" r=".8" fill="var(--ink)" stroke="none"/>
+        <path d="M4.2 175.4 V185" stroke-width=".8"/>
+
+        <!-- pipes, on the soundboard -->
+        <g stroke-width="1.05" id="pipes"></g>
+        <g id="mouths"></g>
+      </g>
+
+      <g fill="var(--p2)" id="wind" opacity=".34"></g>
+
+      <g id="stn" fill="none" stroke="var(--ink)"></g>
+
+      <g id="lbl" fill="var(--ink)" opacity=".72"
+         font-family="Space Grotesk, sans-serif" font-size="6.2" letter-spacing=".11em">
+        <text transform="translate(44 194)" text-anchor="middle">KEY</text>
+        <text transform="translate(86 157.4)" text-anchor="end">ROLLER</text>
+        <text transform="translate(249 62) rotate(-90)" text-anchor="middle">PIPES</text>
+      </g>
+
+      <path id="route" d="M10 180.2 L86 179 L92 164 L167 164 L167 139 L190 128 L190 20"
+        fill="none" stroke="none"/>
+      <path id="trail" d="M10 180.2 L86 179 L92 164 L167 164 L167 139 L190 128 L190 20"
+        pathLength="1000" fill="none" stroke="var(--acc)" stroke-width="1.3" opacity=".55"
+        stroke-dasharray="95 1000" stroke-dashoffset="95"/>
+
+      <g id="pulse" opacity="0">
+        <circle r="7" fill="none" stroke="var(--acc)" stroke-width=".6" opacity=".5"/>
+        <path d="M-6.2 0 H6.2 M0 -6.2 V6.2" stroke="var(--acc)" stroke-width=".5" opacity=".45"/>
+        <circle r="2.6" fill="var(--acc)"/>
+      </g>
+    </svg>
+  </figure>
+
+  <header class="cartridge">
+    <div class="folio">090 <i>/ 100</i></div>
+    <h1>Action</h1>
+    <div class="rule"></div>
+    <div class="sub">Pipe organ action</div>
+    <div class="mv">Cartographic</div>
+  </header>
+
+  <aside class="legend">
+    <div class="hd">Legend</div>
+    <div class="row"><span class="dot"></span><span class="nm">Wind</span></div>
+    <div class="row"><span class="sw"></span><span class="nm">Pressure</span></div>
+    <div class="row"><span class="ln"></span><span class="nm">Tracker</span></div>
+  </aside>
+
+  <div class="mark">The Hundred</div>
+</main>
+
+<script>
+(() => {
+  const chart = document.getElementById('chart');
+  const art = document.getElementById('artefact');
+  const route = document.getElementById('route');
+  const trail = document.getElementById('trail');
+  const pulse = document.getElementById('pulse');
+  const stnG = document.getElementById('stn');
+  const windG = document.getElementById('wind');
+  const terrain = document.getElementById('terrain');
+  const wallHatch = document.getElementById('wallHatch');
+
+  const OBJ_W = 252, OBJ_H = 196;
+  const AX_PIPE = 190 / OBJ_W, AY_SB = 106 / OBJ_H;
+  const CHEST = { cx: 188, cy: 128 };
+
+  const PIPES = [[146, 156, 46], [159, 169, 26], [172, 182, 58], [185, 195, 16], [198, 208, 38], [211, 221, 66], [224, 234, 30]];
+
+  let seed = 9001;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const f1 = (n) => n.toFixed(1);
+
+  function smooth(pts) {
+    const n = pts.length;
+    let d = 'M' + f1(pts[0][0]) + ' ' + f1(pts[0][1]);
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C' + f1(c1x) + ' ' + f1(c1y) + ' ' + f1(c2x) + ' ' + f1(c2y) + ' ' + f1(p2[0]) + ' ' + f1(p2[1]);
+    }
+    return d + 'Z';
+  }
+
+  /* a plateau contour: the chest section offset outward and surveyed */
+  function ringPts(o, n, ph) {
+    const a = 54 + o, b = 22 + o * 0.7;
+    const pts = [];
+    for (let i = 0; i < 54; i++) {
+      const th = (i / 54) * Math.PI * 2;
+      const c = Math.cos(th), sn = Math.sin(th);
+      const k = Math.pow(Math.pow(Math.abs(c), n) + Math.pow(Math.abs(sn), n), -1 / n);
+      const wob = 1 + 0.05 * Math.sin(th * 3 + ph) + 0.032 * Math.sin(th * 7 + ph * 2.3) + 0.021 * Math.sin(th * 2 + ph * 0.7);
+      pts.push([CHEST.cx + c * k * a * wob, CHEST.cy + sn * k * b * wob]);
+    }
+    return pts;
+  }
+
+  function contour(o, n, ph) { return smooth(ringPts(o, n, ph)); }
+
+  (function buildObject() {
+    // section hatching across the cut walls
+    let h = '';
+    for (let t = -40; t < 300; t += 2) {
+      h += 'M' + f1(t) + ' 200 L' + f1(t + 180) + ' 20';
+    }
+    wallHatch.innerHTML = '<path d="' + h + '" stroke="#e7efec" stroke-width=".5" opacity=".42" fill="none"/>';
+
+    let ch = '';
+    for (let y = 119.6; y < 144; y += 2.4) ch += 'M139 ' + f1(y) + 'H237';
+    document.getElementById('cavHatch').innerHTML =
+      '<path d="' + ch + '" stroke="#93da6c" stroke-width=".5" opacity=".42" fill="none"/>';
+
+    const rings = [[5, 5, .16, 0.7, '#93da6c', .6], [12, 4.2, .12, 2.4, '#93da6c', .6],
+                   [24, 3.5, .11, -1.1, '#e7efec', 1], [46, 2.9, .075, 1.7, '#e7efec', .65],
+                   [78, 2.55, .055, 3.6, '#e7efec', .65], [126, 2.3, .038, -0.4, '#e7efec', .65]];
+    terrain.innerHTML = rings.map(([o, n, op, ph, col, wd]) =>
+      '<path d="' + contour(o, n, ph) + '" stroke="' + col + '" stroke-width="' + wd + '" opacity="' + op + '"/>').join('');
+
+    document.getElementById('pipes').innerHTML = PIPES.map(([x0, x1, top]) => {
+      const cx = (x0 + x1) / 2;
+      return '<path d="M' + (cx - 3) + ' 106 L' + x0 + ' 98 V' + top + ' H' + x1 + ' V98 L' + (cx + 3) + ' 106"/>';
+    }).join('');
+    document.getElementById('mouths').innerHTML = PIPES.map(([x0, x1]) => {
+      const cx = (x0 + x1) / 2;
+      return '<path d="M' + x0 + ' 92 H' + x1 + '" stroke-width=".95"/>' +
+        '<path d="M' + x0 + ' 98 H' + x1 + '" stroke-width=".6" opacity=".6"/>' +
+        '<path d="M' + cx + ' 92 V88.4" stroke-width=".5" opacity=".4"/>';
+    }).join('');
+
+    windG.innerHTML = PIPES.map(([x0, x1], i) =>
+      '<rect data-i="' + i + '" x="' + (x0 + 1) + '" y="106" width="' + (x1 - x0 - 2) + '" height="0"/>').join('');
+
+    const st = [[10, 180.2], [86, 179], [92, 164], [167, 164], [167, 139], [190, 106]];
+    stnG.innerHTML = st.map(([x, y]) =>
+      '<circle cx="' + x + '" cy="' + y + '" r="2.3" stroke-width=".7" opacity=".85"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r=".6" fill="#e7efec" stroke="none"/>').join('');
+  })();
+
+  let W = 0, H = 0, geo = {};
+
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    const desk = W > 760;
+    const inset = desk ? 22 : 14;
+    const aw = desk
+      ? Math.round(Math.min(424, Math.max(330, W * 0.286)))
+      : Math.round(Math.min(286, W * 0.73));
+    const ah = aw * OBJ_H / OBJ_W;
+    const merX = desk ? W * 0.618 : W * 0.702;
+    const datY = desk ? H * 0.478 : H * 0.445;
+    const left = merX - aw * AX_PIPE;
+    const top = datY - ah * AY_SB;
+
+    art.style.left = f1(left) + 'px';
+    art.style.top = f1(top) + 'px';
+    art.style.width = aw + 'px';
+
+    geo = { desk, inset, aw, left, top, merX, datY };
+    drawChart();
+  }
+
+  function drawChart() {
+    const { desk, inset, merX, datY } = geo;
+    const l = inset, t = inset, r = W - inset, b = H - inset;
+    const out = [];
+
+    const cols = desk ? 12 : 6, rows = desk ? 8 : 9;
+    let g = '';
+    for (let i = 1; i < cols; i++) { const x = l + (r - l) * i / cols; g += 'M' + f1(x) + ' ' + t + 'V' + b; }
+    for (let j = 1; j < rows; j++) { const y = t + (b - t) * j / rows; g += 'M' + l + ' ' + f1(y) + 'H' + r; }
+    out.push('<path d="' + g + '" stroke="#e7efec" stroke-width=".6" opacity=".07" fill="none"/>');
+
+    out.push('<rect x="' + l + '" y="' + t + '" width="' + (r - l) + '" height="' + (b - t) +
+      '" fill="none" stroke="#e7efec" stroke-width=".8" opacity=".3"/>');
+
+    const step = desk ? 11 : 9;
+    let minor = '', major = '';
+    for (let x = l; x <= r - step * 0.5; x += step) {
+      const q = Math.round((x - l) / step);
+      const len = (q % 5 === 0) ? (desk ? 9 : 6.5) : (desk ? 4 : 3);
+      const seg = 'M' + f1(x) + ' ' + t + 'V' + f1(t + len) + 'M' + f1(x) + ' ' + b + 'V' + f1(b - len);
+      if (q % 5 === 0) major += seg; else minor += seg;
+    }
+    for (let y = t; y <= b - step * 0.5; y += step) {
+      const q = Math.round((y - t) / step);
+      const len = (q % 5 === 0) ? (desk ? 9 : 6.5) : (desk ? 4 : 3);
+      const seg = 'M' + l + ' ' + f1(y) + 'H' + f1(l + len) + 'M' + r + ' ' + f1(y) + 'H' + f1(r - len);
+      if (q % 5 === 0) major += seg; else minor += seg;
+    }
+    out.push('<path d="' + minor + '" stroke="#e7efec" stroke-width=".65" opacity=".16" fill="none"/>');
+    out.push('<path d="' + major + '" stroke="#e7efec" stroke-width=".75" opacity=".4" fill="none"/>');
+
+    // soundboard hairline to the sheet edges, and the pipe axis
+    out.push('<path d="M' + l + ' ' + f1(datY) + 'H' + r + '" stroke="#e7efec" stroke-width="1.3" opacity=".62" fill="none"/>');
+    out.push('<path d="M' + f1(merX) + ' ' + t + 'V' + b + '" stroke="#e7efec" stroke-width="1" opacity=".36" fill="none"/>');
+    out.push('<path d="M' + f1(r - 1) + ' ' + f1(datY) + 'l-9 -3.6v7.2Z" fill="#e7efec" opacity=".58"/>');
+
+    let ch = '';
+    const objL = geo.left - 8, objR = geo.left + geo.aw + 8;
+    for (let x = l + step * 5; x < r - 6; x += step * 5) {
+      if (x > objL && x < objR) continue;
+      ch += 'M' + f1(x) + ' ' + f1(datY) + 'v4';
+    }
+    out.push('<path d="' + ch + '" stroke="#e7efec" stroke-width=".8" opacity=".45" fill="none"/>');
+
+    const ccx = desk ? r - 40 : r - 30, ccy = desk ? datY - 62 : b - 138, cr = desk ? 11 : 9;
+    out.push('<circle cx="' + f1(ccx) + '" cy="' + f1(ccy) + '" r="' + cr + '" stroke="#e7efec" stroke-width=".7" opacity=".28" fill="none"/>');
+    let cg = '';
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4 - Math.PI / 2;
+      const r0 = cr - (i % 2 ? 2 : 3.6);
+      cg += 'M' + f1(ccx + Math.cos(a) * r0) + ' ' + f1(ccy + Math.sin(a) * r0) +
+        'L' + f1(ccx + Math.cos(a) * cr) + ' ' + f1(ccy + Math.sin(a) * cr);
+    }
+    out.push('<path d="' + cg + '" stroke="#e7efec" stroke-width=".6" opacity=".28" fill="none"/>');
+    out.push('<path d="M' + f1(ccx) + ' ' + f1(ccy - cr + 1) + 'l-2.3 4.4h4.6Z" fill="#e7efec" opacity=".75"/>');
+    out.push('<path d="M' + f1(ccx) + ' ' + f1(ccy + cr - 3) + 'V' + f1(ccy + 1) + '" stroke="#e7efec" stroke-width=".8" opacity=".28" fill="none"/>');
+    out.push('<text x="' + f1(ccx) + '" y="' + f1(ccy - cr - 5) + '" fill="#e7efec" opacity=".6" font-size="' +
+      (desk ? 6.4 : 5.6) + '" font-family="Space Grotesk,sans-serif" letter-spacing=".16em" text-anchor="middle">N</text>');
+
+    const sbW = desk ? 74 : 58, sby = b - (desk ? 32 : 26);
+    const sbx = merX - sbW / 2;
+    out.push('<path d="M' + f1(sbx) + ' ' + f1(sby) + 'H' + f1(sbx + sbW) + '" stroke="#e7efec" stroke-width=".8" opacity=".48" fill="none"/>');
+    let sb = '';
+    for (let i = 0; i <= 4; i++) {
+      const x = sbx + (sbW * i) / 4;
+      sb += 'M' + f1(x) + ' ' + f1(sby) + 'V' + f1(sby - (i % 2 ? 3 : 5));
+    }
+    out.push('<path d="' + sb + '" stroke="#e7efec" stroke-width=".7" opacity=".42" fill="none"/>');
+    out.push('<rect x="' + f1(sbx) + '" y="' + f1(sby) + '" width="' + f1(sbW / 4) + '" height="2" fill="#e7efec" opacity=".3"/>');
+    out.push('<rect x="' + f1(sbx + sbW / 2) + '" y="' + f1(sby) + '" width="' + f1(sbW / 4) + '" height="2" fill="#e7efec" opacity=".3"/>');
+    if (desk) {
+      out.push('<text x="' + f1(sbx) + '" y="' + f1(sby + 11) + '" fill="#e7efec" opacity=".6" font-size="6.2" font-family="Space Grotesk,sans-serif" letter-spacing=".12em" text-anchor="middle">0</text>');
+      out.push('<text x="' + f1(sbx + sbW) + '" y="' + f1(sby + 11) + '" fill="#e7efec" opacity=".6" font-size="6.2" font-family="Space Grotesk,sans-serif" letter-spacing=".12em" text-anchor="middle">50</text>');
+    }
+
+    chart.innerHTML = out.join('');
+  }
+
+  const total = route.getTotalLength();
+  const samples = [];
+  for (let s = 0; s <= total; s += 1.2) samples.push(route.getPointAtLength(s));
+
+  function lengthAt(x, y) {
+    let best = 0, bd = Infinity;
+    samples.forEach((p, i) => {
+      const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+      if (d < bd) { bd = d; best = i * 1.2; }
+    });
+    return best / total;
+  }
+
+  const nodes = [[10, 180.2], [86, 179], [92, 164], [167, 164], [167, 139], [190, 106], [190, 20]];
+  const nodeL = nodes.map(([x, y]) => lengthAt(x, y));
+  const tPallet = nodeL[4];
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = 0.3, dir = 1, lastMove = -1e9, scrub = null, prev = performance.now();
+
+  addEventListener('pointermove', (e) => {
+    scrub = Math.max(0.02, Math.min(0.996, ((e.clientX - geo.left) / geo.aw - 0.04) * 0.92));
+    lastMove = performance.now();
+  }, { passive: true });
+
+  const circles = Array.from(stnG.querySelectorAll('circle')).filter((_, i) => i % 2 === 0);
+  const winds = Array.from(windG.querySelectorAll('rect'));
+
+  function frame(now) {
+    const dt = Math.min(64, now - prev); prev = now;
+    const held = scrub !== null && now - lastMove < 2200;
+
+    if (held) { t += (scrub - t) * 0.16; }
+    else if (!reduce) {
+      scrub = null;
+      t += dt / 7200 * dir;
+      if (t > 0.997) { t = 0.997; dir = -1; }
+      if (t < 0.02) { t = 0.02; dir = 1; }
+    }
+
+    const p = route.getPointAtLength(t * total);
+    pulse.setAttribute('transform', 'translate(' + f1(p.x) + ' ' + f1(p.y) + ')');
+    pulse.setAttribute('opacity', '1');
+    trail.setAttribute('stroke-dashoffset', (95 - t * 1000).toFixed(1));
+
+    circles.forEach((c, i) => {
+      if (i >= nodeL.length) return;
+      const d = Math.abs(t - nodeL[i]);
+      const kk = Math.max(0, 1 - d / 0.04);
+      c.setAttribute('r', (2.3 + kk * 2.2).toFixed(2));
+      c.setAttribute('opacity', (0.85 - kk * 0.45).toFixed(2));
+    });
+
+    const f = Math.max(0, Math.min(1, (t - tPallet) / 0.14));
+    winds.forEach((w, i) => {
+      const top = PIPES[i][2];
+      const hgt = (106 - top - 5) * f;
+      w.setAttribute('height', hgt.toFixed(1));
+      w.setAttribute('y', (106 - hgt).toFixed(1));
+    });
+
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((n) => { prev = n; frame(n); });
+})();
+</script>
+</body>
+</html>
