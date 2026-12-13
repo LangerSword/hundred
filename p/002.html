@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>002 — Shed</title>
+<meta name="description" content="The Hundred, page 002. International Typographic Style.">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{--paper:#F1EFE7;--ink:#131517;--red:#B02A1B;--mid:#4A4D4B}
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+    font-weight:500;-webkit-font-smoothing:antialiased;overflow:hidden;cursor:crosshair}
+  canvas{position:fixed;inset:0;display:block;width:100%;height:100%}
+  .frame{position:fixed;inset:0;pointer-events:none}
+  .k{position:absolute;font-size:10px;line-height:1;letter-spacing:.155em;text-transform:uppercase;
+    color:var(--mid);white-space:nowrap;font-feature-settings:"tnum" 1}
+  .k--folio{color:var(--ink);letter-spacing:.06em}
+  .k--loom{color:var(--ink)}
+  .k--weft{color:var(--red);letter-spacing:.22em}
+  .k--warp{transform-origin:0 0;transform:rotate(-90deg);letter-spacing:.28em;color:var(--paper)}
+  .k--hooks{color:var(--ink);letter-spacing:.11em}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div class="frame">
+  <p class="k k--mv">International Typographic Style</p>
+  <p class="k k--folio">002</p>
+  <p class="k k--loom">Loom 1804</p>
+  <p class="k k--warp">Warp</p>
+  <p class="k k--weft">Weft</p>
+  <p class="k k--hooks">1,200 hooks</p>
+</div>
+<script>
+(() => {
+  const cvs = document.getElementById('c');
+  const ctx = cvs.getContext('2d');
+  const wl = document.createElement('canvas');
+  const wctx = wl.getContext('2d');
+
+  const PAPER = '#F1EFE7', INK = '#131517', RED = '#B02A1B';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = { weft: 0, phase: 0, started: false };
+  let capH = 0.71;
+
+  const el = {
+    mv: document.querySelector('.k--mv'), folio: document.querySelector('.k--folio'),
+    loom: document.querySelector('.k--loom'), warp: document.querySelector('.k--warp'),
+    weft: document.querySelector('.k--weft'), hooks: document.querySelector('.k--hooks'),
+  };
+  const ptr = { x: -1, y: -1, on: false, last: -1e9 };
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+  function measureCap() {
+    if (!document.fonts || !document.fonts.check('500 100px "Instrument Sans"')) return;
+    wctx.font = '500 200px "Instrument Sans"';
+    const a = wctx.measureText('H').actualBoundingBoxAscent;
+    if (a > 40) capH = a / 200;
+  }
+
+  const TRACK = -0.042;
+  function wordWidth(lines, F) {
+    wctx.font = `500 ${F}px "Instrument Sans", Helvetica, Arial, sans-serif`;
+    const tr = TRACK * F;
+    let m = 0;
+    for (const line of lines) {
+      let x = 0;
+      for (const ch of line) x += wctx.measureText(ch).width + tr;
+      m = Math.max(m, x - tr);
+    }
+    return m;
+  }
+
+  function layout() {
+    const W = innerWidth, H = innerHeight;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    S.W = W; S.H = H; S.dpr = dpr;
+    cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
+    wl.width = cvs.width; wl.height = cvs.height;
+
+    S.wide = W >= 760;
+    S.M = S.wide ? clamp(W * 0.032, 30, 48) : 18;
+    S.top = S.wide ? 30 : 22;
+    S.ruleY = S.top + 26;
+    S.colW = (W - 2 * S.M) / 12;
+    S.fieldX = S.wide ? S.M + S.colW * 7 : W * 0.70;
+    S.lines = S.wide ? ['JACQUARD'] : ['JACQ', 'UARD'];
+
+    let lo = 40, hi = 1600;
+    for (let i = 0; i < 26; i++) {
+      const mid = (lo + hi) / 2;
+      const goal = S.wide ? (W - S.M + 0.34 * mid) : (W - S.M) * 0.995;
+      if (wordWidth(S.lines, mid) < goal) lo = mid; else hi = mid;
+    }
+    const F = lo;
+    S.F = F;
+    S.lead = F * 0.845;
+    S.wordRight = S.M + wordWidth(S.lines, F);
+    S.base0 = S.wide ? H * 0.55 : S.ruleY + 12 + capH * F;
+    S.capTop = S.base0 - capH * F;
+    S.blockTop = S.capTop;
+    S.blockBot = S.wide ? H * 0.78 : H;
+
+    const cw = S.wide ? W * 0.118 : W * 0.30;
+    S.card = { x: S.M, w: cw, h: cw * (S.wide ? 0.235 : 0.235) };
+    S.leaderY = H - (S.wide ? 50 : 40);
+    S.pitch = Math.max(7, Math.round(W / 170));
+    if (S.weft === 0) S.weft = H * 0.60;
+
+    const put = (n, x, y, right) => {
+      n.style.top = y + 'px';
+      if (right) { n.style.right = (W - x) + 'px'; n.style.left = 'auto'; }
+      else { n.style.left = x + 'px'; n.style.right = 'auto'; }
+    };
+    put(el.mv, S.M, S.top);
+    put(el.folio, W - S.M, S.top, true);
+    put(el.loom, S.M, S.wide ? S.capTop - 22 : S.base0 + S.lead + 26);
+    put(el.hooks, S.M + 6, S.leaderY - 17);
+    el.warp.style.left = (S.fieldX + 13) + 'px';
+    el.warp.style.top = (S.wide ? S.blockBot - 26 : S.leaderY - 40) + 'px';
+
+    draw(S.weft);
+    if (!reduce && !S.started) { S.started = true; requestAnimationFrame(loop); }
+  }
+
+  function paintWord(g, color, clipRight) {
+    const tr = TRACK * S.F;
+    g.save();
+    if (clipRight) {
+      g.beginPath();
+      g.rect(S.fieldX, 0, S.W - S.fieldX, S.H);
+      g.clip();
+    }
+    g.fillStyle = color;
+    g.textBaseline = 'alphabetic';
+    g.font = `500 ${S.F}px "Instrument Sans", Helvetica, Arial, sans-serif`;
+    S.lines.forEach((line, i) => {
+      let x = S.M;
+      const y = S.base0 + i * S.lead;
+      for (const ch of line) { g.fillText(ch, x, y); x += g.measureText(ch).width + tr; }
+    });
+    g.restore();
+  }
+
+  function cloth(wY) {
+    const { W, H, fieldX, blockTop, blockBot, pitch } = S;
+    const off = (S.phase / 8) * pitch;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(fieldX, blockTop, W - fieldX, blockBot - blockTop);
+    ctx.clip();
+    ctx.fillStyle = '#15171A';
+    ctx.fillRect(fieldX, blockTop, W - fieldX, blockBot - blockTop);
+
+    const amp = S.wide ? 16 : 9;
+    for (let r = 0, y = blockTop; y < blockBot; r++, y += pitch * 1.6) {
+      ctx.strokeStyle = r % 5 === 0 ? 'rgba(241,239,231,.26)' : 'rgba(241,239,231,.12)';
+      ctx.lineWidth = r % 5 === 0 ? 1.6 : 1;
+      ctx.setLineDash([pitch * 2.4, pitch * 1.2]);
+      ctx.lineDashOffset = r * pitch * 0.55;
+      ctx.beginPath(); ctx.moveTo(fieldX, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    for (let i = 0, x = fieldX - pitch + off; x < W + pitch; i++, x += pitch) {
+      const d = (i % 2 ? 1 : -1) * amp;
+      const heavy = i % 6 === 0;
+      ctx.strokeStyle = heavy ? 'rgba(241,239,231,.9)' : 'rgba(241,239,231,.42)';
+      ctx.lineWidth = heavy ? 2.4 : 1.4;
+      ctx.setLineDash([pitch * 2.4, pitch * 0.9]);
+      ctx.lineDashOffset = -i * pitch * 0.55;
+      ctx.beginPath();
+      if (wY > blockTop + 10 && wY < blockBot) {
+        const a = Math.max(blockTop, wY - 26), b = Math.min(blockBot, wY + 26);
+        ctx.moveTo(x, blockTop); ctx.lineTo(x, a);
+        ctx.quadraticCurveTo(x, wY - 8, x + d, wY);
+        ctx.quadraticCurveTo(x, wY + 8, x, b);
+        ctx.lineTo(x, blockBot);
+      } else { ctx.moveTo(x, blockTop); ctx.lineTo(x, blockBot); }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(241,239,231,.5)';
+    ctx.fillRect(fieldX, blockTop, W - fieldX, 1);
+    ctx.restore();
+  }
+
+  function shedBand(wY, half, x0, x1) {
+    const g = ctx.createLinearGradient(0, wY - half, 0, wY + half);
+    g.addColorStop(0, 'rgba(241,239,231,0)');
+    g.addColorStop(0.34, 'rgba(241,239,231,.96)');
+    g.addColorStop(0.66, 'rgba(241,239,231,.96)');
+    g.addColorStop(1, 'rgba(241,239,231,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, wY - half, x1 - x0, half * 2);
+  }
+
+  function draw(wY) {
+    const { W, H, M, fieldX, blockTop, ruleY } = S;
+    ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, W, H);
+
+    cloth(wY);
+    paintWord(ctx, INK, false);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(fieldX, blockTop, W - fieldX, S.blockBot - blockTop);
+    ctx.clip();
+    paintWord(ctx, PAPER, true);
+    shedBand(wY, S.wide ? 13 : 10, fieldX, W);
+    ctx.restore();
+
+    if (wY > blockTop) {
+      ctx.fillStyle = RED;
+      ctx.fillRect(M, wY - 1, W - M, 2);
+      ctx.fillStyle = 'rgba(176,42,27,.6)';
+      for (let x = fieldX + 6; x < W - 8; x += 14) ctx.fillRect(x, wY - 1, 4, 2);
+      ctx.fillStyle = RED;
+      ctx.fillRect(M, wY - 7, 1.6, 14);
+    }
+
+    const c = S.card;
+    const n = S.wide ? 4 : 3;
+    const gap = S.wide ? 13 : 9;
+    const chainH = n * c.h + (n - 1) * gap;
+    const cy = clamp(wY + 24, S.base0 + 40, S.leaderY - chainH - 36);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    [0.34, 0.66].forEach((f) => {
+      ctx.beginPath();
+      ctx.moveTo(c.x + c.w * f, wY + 1);
+      ctx.lineTo(c.x + c.w * f, cy);
+      ctx.stroke();
+    });
+    for (let k = 0; k < n; k++) {
+      const y = cy + k * (c.h + gap);
+      if (k) {
+        ctx.fillStyle = INK;
+        [0.34, 0.66].forEach((f) => ctx.fillRect(c.x + c.w * f - 0.5, y - gap, 1, gap));
+      }
+      ctx.fillStyle = RED;
+      ctx.fillRect(c.x, y, c.w, c.h);
+      ctx.fillStyle = PAPER;
+      const cols = 9, rows = 2, pw = c.w / (cols + 1), ph = c.h / (rows + 1);
+      const hs = Math.min(pw, ph) * 0.44;
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+        if (((i + k * 5 + j * 3 + Math.round(S.phase)) % 7) > 3) continue;
+        ctx.fillRect(c.x + pw * (i + 1) - hs / 2, y + ph * (j + 1) - hs / 2, hs, hs);
+      }
+    }
+
+    ctx.fillStyle = INK;
+    ctx.fillRect(M, ruleY, W - M, 1);
+    for (let i = 0; i <= 12; i++) ctx.fillRect(Math.round(M + i * S.colW), ruleY - 6, 1, 6);
+    ctx.fillStyle = 'rgba(19,21,23,.45)';
+    ctx.fillRect(M - 14, ruleY + 8, 1, H - ruleY - S.top - 74);
+    ctx.fillRect(fieldX, ruleY, 1, Math.max(0, blockTop - ruleY));
+
+    const ly = S.leaderY;
+    const over = ly < S.blockBot;
+    ctx.fillStyle = INK;
+    ctx.fillRect(M, ly, over ? fieldX - M : W - M, 1);
+    ctx.fillRect(M, ly - 4, 1, 9);
+    if (over) { ctx.fillStyle = 'rgba(241,239,231,.75)'; ctx.fillRect(fieldX, ly, W - fieldX - M, 1); }
+    ctx.fillStyle = over ? 'rgba(241,239,231,.85)' : INK;
+    ctx.fillRect(W - M - 1, ly - 4, 1, 9);
+    ctx.beginPath(); ctx.arc(W - M - 13, ly + 0.5, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(241,239,231,.5)'; ctx.fillRect(fieldX, S.blockBot - 1, W - fieldX, 1);
+    ctx.fillStyle = 'rgba(19,21,23,.6)';
+    ctx.fillRect(fieldX - 14, S.blockBot - 1, 12, 1);
+    ctx.fillRect(fieldX - 2, S.blockBot + 1, 1, 12);
+    ctx.fillStyle = 'rgba(241,239,231,.45)';
+    for (let i = 7; i <= 12; i++) {
+      const x = Math.round(M + i * S.colW);
+      if (x < W - 1) ctx.fillRect(x, S.blockBot - 6, 1, 6);
+    }
+    ctx.fillStyle = INK; ctx.fillRect(M, ly - 4, 1, 9);
+    ctx.fillStyle = 'rgba(241,239,231,.7)'; ctx.fillRect(W - M - 1, ly - 4, 1, 9);
+    ctx.beginPath(); ctx.arc(W - M - 12, ly + 0.5, 2.2, 0, Math.PI * 2); ctx.fill();
+
+    el.weft.style.top = (wY - 12) + 'px';
+    el.weft.style.left = (M + 2) + 'px';
+  }
+
+  function loop(t) {
+    const H = S.H;
+    const moving = ptr.on && performance.now() - ptr.last < 3500;
+    const target = moving
+      ? clamp(ptr.y, S.base0 + 40, S.blockBot - 30)
+      : S.base0 + (S.blockBot - S.base0) * 0.34 + Math.sin(t * 0.00033) * (S.blockBot - S.base0) * 0.24;
+    S.weft += (target - S.weft) * 0.13;
+    const ph = ptr.on ? clamp((ptr.x - S.fieldX) / (S.W - S.fieldX), 0, 1) : 0.25;
+    S.phase += (ph * 8 - S.phase) * 0.07;
+    draw(S.weft);
+    requestAnimationFrame(loop);
+  }
+
+  addEventListener('pointermove', (e) => {
+    ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true;
+    ptr.last = performance.now();
+    if (reduce) {
+      S.weft = clamp(ptr.y, S.base0 + 40, S.blockBot - 30);
+      S.phase = clamp((ptr.x - S.fieldX) / (S.W - S.fieldX), 0, 1) * 8;
+      draw(S.weft);
+    }
+  }, { passive: true });
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 80); });
+
+  const boot = () => {
+    if (document.fonts) {
+      document.fonts.load('500 100px "Instrument Sans"').catch(() => {}).then(() => {
+        measureCap(); S.weft = 0; layout();
+      });
+      return;
+    }
+    measureCap(); layout();
+  };
+  boot();
+})();
+</script>
+</body>
+</html>
