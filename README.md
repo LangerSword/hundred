@@ -1,16 +1,14 @@
 # The Hundred
 
-One hundred designed pages. Each is a plate: a kicker, a title, a standfirst, a paragraph worth
-reading, a live figure, and a caption beneath it. The figure is one element of the composition —
-not the whole page.
+One hundred pages. One hundred designers. Each page is designed from scratch against a different
+design movement — constructivist, blueprint, riso, terminal, specimen, darkroom, isometric — with no
+shared layout, no shared components, and nothing in common except that someone designed it on purpose.
 
 **Live: https://langersword.github.io/hundred/**
 
-Nine layout archetypes (`l-split`, `l-bleed`, `l-plate`, `l-band`, `l-margin`, `l-numeral`,
-`l-quad`, `l-diagonal`, `l-vertical`) and eight editions (ink, paper, oxblood, petrol, ember,
-frost, moss, bone). Set in Gloock, Archivo and IBM Plex Mono.
-
 ```bash
-npm i && node src/build.mjs     # src/pages/*.mjs -> p/*.html + index.html
-node src/verify.mjs             # headless check + thumbnails
+node src/build.mjs                     # collect m/*.json into index.html
+CHROME_PATH=~/.local/bin/chromium node src/verify.mjs   # headless check + thumbnails
 ```
+
+`p/NNN.html` is one page. `m/NNN.json` is its catalogue entry. `BRIEF.md` is the contract.

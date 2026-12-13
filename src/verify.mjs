@@ -1,72 +1,50 @@
 import { chromium } from 'playwright-core';
-import { existsSync } from 'node:fs';
 import { readdir, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import path from 'node:path';
+const run = promisify(execFile);
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const only = process.argv[2] ? Number(process.argv[2]) : null;
-
-const files = (await readdir(path.join(ROOT, 'p')))
-  .filter((f) => f.endsWith('.html'))
-  .sort()
-  .filter((f) => !only || Number(f.slice(0, 3)) === only);
-
+const only = process.argv[2] ? String(process.argv[2]).padStart(3, '0') : null;
+const files = (await readdir(path.join(ROOT, 'p')).catch(() => [])).filter((f) => f.endsWith('.html')).sort()
+  .filter((f) => !only || f.startsWith(only));
 await mkdir(path.join(ROOT, 'thumbs'), { recursive: true });
 
-const CANDIDATES = [process.env.CHROME_PATH, '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', `${process.env.HOME}/.local/bin/chromium`].filter(Boolean);
-const exe = CANDIDATES.find((p) => existsSync(p));
-const browser = await chromium.launch(exe ? {
-  executablePath: exe,
-  args: ['--hide-scrollbars', '--force-color-profile=srgb', '--enable-unsafe-swiftshader'],
-} : { args: ['--hide-scrollbars', '--enable-unsafe-swiftshader'] });
+const CAND = [process.env.CHROME_PATH, '/usr/bin/chromium', '/usr/bin/google-chrome', `${process.env.HOME}/.local/bin/chromium`].filter(Boolean);
+const exe = CAND.find((p) => existsSync(p));
+const browser = await chromium.launch(exe ? { executablePath: exe, args: ['--hide-scrollbars', '--enable-unsafe-swiftshader'] } : { args: ['--hide-scrollbars', '--enable-unsafe-swiftshader'] });
 
-const report = [];
+const rows = [];
+let bad = 0;
 for (const f of files) {
-  const n = Number(f.slice(0, 3));
-  const page = await browser.newPage({ viewport: { width: 800, height: 500 }, deviceScaleFactor: 1 });
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  const fails = [];
+  page.on('requestfailed', (r) => fails.push(r.url()));
   await page.goto('file://' + path.join(ROOT, 'p', f), { waitUntil: 'load' });
-  await page.waitForTimeout(3200);
-
-  // let the scene settle, then poke it
-  await page.mouse.move(200, 180);
-  await page.mouse.move(560, 320, { steps: 12 });
-  await page.mouse.down();
-  await page.mouse.move(300, 240, { steps: 10 });
-  await page.mouse.up();
-  await page.mouse.click(430, 260);
-  await page.waitForTimeout(900);
-
-  const stats = await page.evaluate(() => {
-    const cv = document.getElementById('c');
-    if (!cv) return { err: 'no canvas' };
-    const s = document.createElement('canvas');
-    s.width = 64; s.height = 40;
-    const c = s.getContext('2d');
-    try { c.drawImage(cv, 0, 0, 64, 40); } catch (e) { return { err: String(e) }; }
-    const d = c.getImageData(0, 0, 64, 40).data;
-    let sum = 0, sum2 = 0, n = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
-      sum += v; sum2 += v * v; n++;
-    }
-    const mean = sum / n;
-    return { mean: +mean.toFixed(1), sd: +Math.sqrt(Math.max(0, sum2 / n - mean * mean)).toFixed(2) };
-  });
-
-  await page.screenshot({ path: path.join(ROOT, 'thumbs', `${String(n).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 84 });
+  await page.mouse.move(820, 420);
+  await page.mouse.move(1040, 560, { steps: 10 });
+  await page.mouse.down(); await page.mouse.up();
+  await page.waitForTimeout(2200);
+  const shot = path.join(ROOT, 'thumbs', f.replace('.html', '.png'));
+  await page.screenshot({ path: shot });
   await page.close();
 
-  const blank = stats.err || stats.sd < 0.8;
-  report.push({ n, file: f, sd: stats.sd, mean: stats.mean, errors: errors.length, blank, msg: (errors[0] || '').slice(0, 70) });
+  // any-tech blank check: decode the screenshot small and count pixels that differ from the field colour
+  const { stdout } = await run('ffmpeg', ['-v', 'error', '-i', shot, '-vf', 'scale=160:100', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 26, encoding: 'buffer' });
+  const d = stdout;
+  let sum = 0; for (let i = 0; i < d.length; i++) sum += d[i];
+  const mean = sum / d.length;
+  let content = 0; for (let i = 0; i < d.length; i++) if (Math.abs(d[i] - mean) > 8) content++;
+  const blank = content < 200;
+  if (errs.length || blank) bad++;
+  rows.push({ n: f.slice(0, 3), content, err: errs.length, blank, msg: (errs[0] || '').slice(0, 60) });
 }
-
 await browser.close();
-
-const bad = report.filter((r) => r.errors || r.blank);
-for (const r of report) console.log(`${String(r.n).padStart(3, '0')}  sd=${String(r.sd).padEnd(6)} mean=${String(r.mean).padEnd(6)} err=${r.errors} ${r.blank ? 'BLANK ' : ''}${r.msg}`);
-console.log(`\n${report.length} checked, ${bad.length} problem(s)`);
-if (bad.length) process.exit(1);
+for (const r of rows) console.log(`${r.n}  content=${String(r.content).padStart(5)}  err=${r.err} ${r.blank ? 'BLANK' : ''} ${r.msg}`);
+console.log(`\n${rows.length} checked, ${bad} problem(s)`);
+if (bad) process.exit(1);
