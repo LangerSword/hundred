@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>004 — Nautilus Pump</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{--paper:#E8E4D9;--ink:#141412;--red:#C9281B;--line:#8E897C;--field:#D6D1C2}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--paper);overflow:hidden}
+  body{-webkit-font-smoothing:antialiased}
+  svg{display:block;width:100vw;height:100dvh;touch-action:none;fill:var(--ink)}
+  text{font-family:'Instrument Sans',system-ui,sans-serif}
+  .hair{stroke:var(--ink);stroke-width:.9;fill:none;shape-rendering:crispEdges}
+  .fine{stroke:var(--line);stroke-width:.7;fill:none}
+  .ray{stroke:var(--line);stroke-width:.7;fill:none;stroke-opacity:.55}
+</style>
+</head>
+<body>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg" aria-label="Page 004, International Typographic Style — a nautilus pump"></svg>
+<script>
+(() => {
+  const PAPER='#E8E4D9', INK='#141412', RED='#C9281B', LINE='#8E897C', FIELD='#D6D1C2';
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.getElementById('scene');
+  const FONT="'Instrument Sans'";
+  const TAU=Math.PI*2;
+  const el=(tag,attrs={},parent=svg)=>{
+    const n=document.createElementNS(NS,tag);
+    for(const k in attrs) n.setAttribute(k,attrs[k]);
+    parent.appendChild(n); return n;
+  };
+
+  let P, geo=null, chambers=[], reduce=false, refs={};
+  const cur={f:0.60, touched:false};
+  const t0=performance.now();
+
+  function params(){
+    const W=window.innerWidth, H=window.innerHeight, mob=W<700;
+    if(mob){
+      const m=18, cols=6, gut=12;
+      return {W,H,m,cols,gut,mob,S:9.5,colW:(W-m*2-gut*(cols-1))/cols,
+        base:0.90*H, eye:{x:W*0.72,y:H*0.19}, Rout:W*0.84, G:1.52,
+        ch:34, ruleY:52, footY:H-52, rayEvery:3};
+    }
+    const m=36, cols=12, gut=18;
+    return {W,H,m,cols,gut,mob,S:11,colW:(W-m*2-gut*(cols-1))/cols,
+      base:0.855*H, eye:{x:W*1.10,y:H*0.555}, Rout:H*0.86, G:1.55,
+      ch:34, ruleY:36, footY:H-72, rayEvery:4};
+  }
+  const colX=i=>P.m+i*(P.colW+P.gut);
+
+  function build(){
+    P=params(); svg.innerHTML=''; chambers=[]; refs={};
+    svg.setAttribute('viewBox',`0 0 ${P.W} ${P.H}`);
+    svg.setAttribute('width',P.W); svg.setAttribute('height',P.H);
+    const defs=el('defs');
+
+    /* ---------- structural rules ---------- */
+    const gGrid=el('g',{id:'grid'});
+    const knockLines=[];
+    const rule=(a)=>{el('line',{...a,class:'hair'},gGrid); knockLines.push(a);};
+    rule({x1:P.m,y1:0,x2:P.m,y2:P.H});
+    rule({x1:0,y1:P.ruleY,x2:P.W,y2:P.ruleY});
+    for(let i=0;i<=P.cols;i++){
+      const x=colX(i);
+      rule({x1:x,y1:P.ruleY,x2:x,y2:P.ruleY+7,'stroke-width':.7});
+    }
+    const by=P.footY;
+    rule({x1:P.m,y1:by,x2:P.W-P.m,y2:by});
+    for(let i=0;i<=P.cols*4;i++){
+      const x=P.m+(P.W-P.m*2)*i/(P.cols*4), big=i%4===0;
+      rule({x1:x,y1:by,x2:x,y2:by+(big?9:4),'stroke-width':big?.9:.55});
+    }
+    [[0,0,1,1],[P.W,0,-1,1],[0,P.H,1,-1],[P.W,P.H,-1,-1]].forEach(([x,y,dx,dy])=>{
+      const o=10,c=15;
+      el('line',{x1:x+dx*o,y1:y+dy*o,x2:x+dx*(o+c),y2:y+dy*o,class:'fine'},gGrid);
+      el('line',{x1:x+dx*o,y1:y+dy*o,x2:x+dx*o,y2:y+dy*(o+c),class:'fine'},gGrid);
+    });
+
+    /* ---------- shell ---------- */
+    const e=P.eye, G=P.G, k=Math.log(G)/TAU;
+    const Rout=P.Rout, Rin=Rout/G;
+    const rO=t=>Rout*Math.exp(k*t);
+    const rI=t=>rO(t)/G;
+    const pO=(t,r)=>[e.x+r*Math.cos(t), e.y+r*Math.sin(t)];
+    const N=P.ch, dth=TAU/N;
+    const tStart=Math.PI-1.9;           // begins below-left, runs clockwise round the eye
+    geo={e,N,dth,tStart,rO,rI,Rout,Rin,k};
+
+    const bandBottom=x=>{
+      const dx=Math.abs(x-e.x);
+      return e.y+(dx<Rout?Math.sqrt(Rout*Rout-dx*dx):0);
+    };
+    const arc=(t0_,t1_,r,step=0.012)=>{
+      const n=Math.max(2,Math.ceil(Math.abs(t1_-t0_)/step));
+      let d='';
+      for(let i=0;i<=n;i++){const t=t0_+(t1_-t0_)*i/n;const p=pO(t,r(t));d+=(i?'L':'M')+p[0].toFixed(2)+' '+p[1].toFixed(2);}
+      return d;
+    };
+
+    // knockout mask
+    const msk=el('mask',{id:'knock','maskUnits':'userSpaceOnUse',x:0,y:0,width:P.W,height:P.H},defs);
+    el('rect',{x:0,y:0,width:P.W,height:P.H,fill:'#000'},msk);
+    const gMaskCh=el('g',{},msk);
+
+    /* radiating septa extended across the sheet as the page grid */
+    const gRay=el('g',{id:'rays'});
+    for(let i=0;i<N;i++){
+      const t=tStart+i*dth;
+      if(i%P.rayEvery) continue;
+      // exit point of the ray from the sheet
+      const dx=Math.cos(t), dy=Math.sin(t);
+      let s=1e5;
+      if(dx>1e-6) s=Math.min(s,(P.W-e.x)/dx); else if(dx<-1e-6) s=Math.min(s,(0-e.x)/dx);
+      if(dy>1e-6) s=Math.min(s,(P.H-e.y)/dy); else if(dy<-1e-6) s=Math.min(s,(0-e.y)/dy);
+      const p1=pO(t,Rin*1.04), p2=[e.x+dx*s,e.y+dy*s];
+      el('line',{x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1],class:'ray'},gRay);
+    }
+
+    /* chamber fills */
+    const gFill=el('g',{id:'fill'});
+    const gLine=el('g',{id:'line'});
+    for(let i=0;i<N;i++){
+      const ta=tStart+i*dth, tb=ta+dth;
+      const d=arc(ta,tb,rO)+'L'+pO(tb,rI(tb)).join(' ')+arc(tb,ta,rI).replace(/^M/,'L')+'Z';
+      const fill=el('path',{d,fill:FIELD,opacity:1},gFill);
+      const mch=el('path',{d,fill:'#fff',opacity:0},gMaskCh);
+      chambers.push({fill,mch,ta,tb});
+    }
+    // septa inside the band
+    refs.septa=[];
+    for(let i=0;i<N;i++){
+      const t=tStart+i*dth;
+      const a=pO(t,rO(t)), b=pO(t,rI(t));
+      refs.septa.push(el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:INK,'stroke-width':.8},gLine));
+    }
+    el('path',{d:arc(tStart,tStart+TAU,rO),stroke:INK,'stroke-width':2.1,fill:'none'},gLine);
+    el('path',{d:arc(tStart,tStart+TAU,rI),stroke:INK,'stroke-width':1.05,fill:'none'},gLine);
+    // tally ticks outside the outer wall
+    for(let i=0;i<N*4;i++){
+      const t=tStart+i*TAU/(N*4);
+      const a=pO(t,rO(t)+5), b=pO(t,rO(t)+(i%4===0?18:11));
+      el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:INK,'stroke-width':i%4===0?.9:.5},gLine);
+    }
+    // eye: crosshair + dimension datum
+    el('circle',{cx:e.x,cy:e.y,r:Rin*0.999,stroke:INK,'stroke-width':1.1,fill:'none'},gLine);
+    el('line',{x1:e.x-26,y1:e.y,x2:e.x+26,y2:e.y,stroke:INK,'stroke-width':.8},gLine);
+    el('line',{x1:e.x,y1:e.y-26,x2:e.x,y2:e.y+26,stroke:INK,'stroke-width':.8},gLine);
+    el('circle',{cx:e.x,cy:e.y,r:2.6,fill:INK},gLine);
+    // rotor: concentric fines and four spokes inside the eye
+    [0.34,0.66].forEach(f=>el('circle',{cx:e.x,cy:e.y,r:Rin*f,class:'fine'},gLine));
+    for(let i=0;i<4;i++){
+      const t=tStart+Math.PI/2*i;
+      const a=pO(t,Rin*0.999);
+      el('line',{x1:e.x,y1:e.y,x2:a[0],y2:a[1],class:'fine','stroke-width':.6},gLine);
+    }
+
+    // tally block: thirty-four chambers, struck off in fives
+    const mobBase=P.mob?Math.max(...[P.m,P.m+120,P.m+240].map(bandBottom))+54:0;
+    const ty=P.mob?mobBase+22:P.ruleY+56;
+    const th=P.mob?22:28, sp=P.mob?7.6:8.6, gw=sp*5+13;
+    for(let i=0;i<P.ch;i++){
+      const g=Math.floor(i/5), r=i%5, x0=P.m+g*gw;
+      if(r<4){
+        const x=x0+r*sp;
+        el('line',{x1:x,y1:ty,x2:x,y2:ty+th,class:'hair','stroke-width':.9},gGrid);
+      } else {
+        el('line',{x1:x0-2,y1:ty+th+3,x2:x0+3*sp+2,y2:ty-3,class:'hair','stroke-width':.9},gGrid);
+      }
+    }
+
+    /* ---------- type ---------- */
+    const gT=el('g',{id:'type'});
+    const probe=el('text',{x:0,y:0,'font-size':100,'font-family':FONT,'font-weight':500,'letter-spacing':-3.5,opacity:0},gT);
+    probe.textContent='nautilus';
+    const w100=probe.getBBox().width||560;
+    probe.remove();
+    const BIG=(P.W*(P.mob?1.20:1.07))/(w100/100);
+    const wa=()=>({x:P.m,y:P.base,'font-size':BIG,'font-family':FONT,'font-weight':500,'letter-spacing':-0.035*BIG});
+    const cx2=document.createElement('canvas').getContext('2d');
+    cx2.font=`500 200px ${FONT}`;
+    const asc200=cx2.measureText('nautilus').actualBoundingBoxAscent;
+    const capY=P.base-asc200*BIG/200-BIG*0.035;
+    const ruleMsk=el('mask',{id:'knockRule','maskUnits':'userSpaceOnUse',x:0,y:0,width:P.W,height:P.H},defs);
+    el('rect',{x:0,y:0,width:P.W,height:P.H,fill:'#000'},ruleMsk);
+    const gRuleMask=el('g',{},ruleMsk);
+    const gCap=el('g',{id:'caplines'},gT);
+    [capY,P.base].forEach(y=>el('line',{x1:0,y1:y,x2:P.W,y2:y,stroke:LINE,'stroke-width':.7},gCap));
+    const gCapPaper=el('g',{mask:'url(#knockRule)'},gT);
+    [capY,P.base].forEach(y=>el('line',{x1:0,y1:y,x2:P.W,y2:y,stroke:PAPER,'stroke-width':.7},gCapPaper));
+    // reuse the chamber mask content for the rules
+    chambers.forEach(c=>el('path',{d:c.fill.getAttribute('d'),fill:'#fff'},gRuleMask));
+    refs.ruleMask=[...gRuleMask.children];
+    el('text',{...wa(),fill:INK,stroke:PAPER,'stroke-width':BIG*0.022,'paint-order':'stroke'},gT).textContent='nautilus';
+    el('g',{mask:'url(#knock)'},gT).appendChild((()=>{const t=document.createElementNS(NS,'text');for(const kk in wa())t.setAttribute(kk,wa()[kk]);t.setAttribute('fill',PAPER);t.textContent='nautilus';return t;})());
+
+    /* ---------- red: the pressure front ---------- */
+    refs.front=el('line',{x1:0,y1:0,x2:0,y2:0,stroke:RED,'stroke-width':2.6,opacity:0});
+    refs.cursor=el('g',{id:'cursor'});
+    el('line',{x1:0,y1:P.footY-13,x2:0,y2:P.footY+9,stroke:RED,'stroke-width':1.6},refs.cursor);
+    el('rect',{x:-3.5,y:P.footY-13,width:7,height:7,fill:RED},refs.cursor);
+
+    /* rules knocked out of the printed mass */
+    const gKnock=el('g',{mask:'url(#knock)'});
+    knockLines.forEach(a=>el('line',{...a,stroke:PAPER,fill:'none'},gKnock));
+
+    /* ---------- labels ---------- */
+    const gL=el('g',{id:'labels'});
+    const lab=(x,y,txt,o={})=>{
+      const fs=o.fs||P.S;
+      const t=el('text',{x,y,'font-size':fs,'letter-spacing':fs*(o.track??0.16),fill:o.fill||INK,'text-anchor':o.anchor||'start',...(o.rot?{transform:`rotate(${o.rot} ${x} ${y})`}:{})},gL);
+      t.textContent=txt; return t;
+    };
+    lab(P.m,P.ruleY-12,'004');
+    lab(P.W-P.m,P.ruleY-12,'nautilus pump',{anchor:'end'});
+    const cy=P.mob?mobBase:P.ruleY+26;
+    lab(P.m,cy,'34 chambers');
+    lab(P.m+(P.mob?96:0),P.mob?cy:P.ruleY+104,'φ 1·618');
+    lab(P.m,P.footY+24,'International Typographic Style');
+    lab(P.W-P.m,P.mob?P.footY+22:P.H-14,'100',{anchor:'end'});
+
+    requestAnimationFrame(frame);
+    if(reduce) frame(performance.now());
+  }
+
+  function frame(now){
+    if(geo){
+      const t=(now-t0)/1000;
+      let f=cur.f;
+      if(!reduce && !cur.touched) f=0.5-0.5*Math.cos(t*0.40);
+      refs.cursor.setAttribute('transform',`translate(${(P.m+(P.W-P.m*2)*f).toFixed(1)} 0)`);
+      const front=Math.round(f*geo.N);
+      chambers.forEach((c,i)=>{
+        const on=i<front;
+        c.fill.setAttribute('fill',on?(i===front-1?RED:INK):FIELD);
+        c.mch.setAttribute('opacity',on?1:0);
+        if(refs.ruleMask[i]) refs.ruleMask[i].setAttribute('opacity',on?1:0);
+        if(refs.septa[i]){
+          const near=(i<front)||(i-1<front);
+          refs.septa[i].setAttribute('stroke',near?PAPER:INK);
+          refs.septa[i].setAttribute('stroke-width',near?1:0.8);
+        }
+      });
+      const c=chambers[Math.min(geo.N-1,Math.max(0,front-1))];
+      if(c){
+        const a=geo.rO(c.ta), b=geo.rI(c.ta);
+        const p1=[geo.e.x+a*Math.cos(c.ta),geo.e.y+a*Math.sin(c.ta)];
+        const p2=[geo.e.x+b*Math.cos(c.ta),geo.e.y+b*Math.sin(c.ta)];
+        refs.front.setAttribute('x1',p1[0]);refs.front.setAttribute('y1',p1[1]);
+        refs.front.setAttribute('x2',p2[0]);refs.front.setAttribute('y2',p2[1]);
+        refs.front.setAttribute('opacity',1);
+      }
+    }
+    if(!reduce) requestAnimationFrame(frame);
+  }
+
+  function pointer(ev){
+    if(!geo) return;
+    const r=svg.getBoundingClientRect();
+    const x=ev.clientX-r.left;
+    cur.f=Math.min(0.96,Math.max(0.04,(x-P.m)/(P.W-P.m*2)));
+    cur.touched=true;
+    if(reduce) frame(performance.now());
+  }
+  window.addEventListener('pointermove',pointer,{passive:true});
+  window.addEventListener('pointerdown',pointer,{passive:true});
+
+  const mq=window.matchMedia('(prefers-reduced-motion: reduce)');
+  reduce=mq.matches;
+  mq.addEventListener('change',ev=>{reduce=ev.matches; if(!reduce) requestAnimationFrame(frame); else frame(performance.now());});
+
+  let rt;
+  window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{cur.touched=false;build();},120);});
+
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(build);
+})();
+</script>
+</body>
+</html>
