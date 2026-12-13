@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>048 — Field Plate</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#2a3c31;
+    --ink:#e7efea;
+    --blue:#495cf3;
+    --lime:#afda6c;
+    --micro:10px;
+    --m:40px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"Instrument Sans",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .plate{position:fixed;inset:0;overflow:hidden}
+
+  #field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+  #asm{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;z-index:1}
+  #front{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2}
+  #lead{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;z-index:3;pointer-events:none}
+
+  .frame{position:absolute;inset:22px;border:1px solid rgba(231,239,234,.15);pointer-events:none;z-index:5}
+
+  .plate-no{
+    position:absolute;left:-1.6vw;top:2.6vh;z-index:-1;pointer-events:none;
+    font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:26vw;line-height:1;
+    letter-spacing:-.055em;color:transparent;-webkit-text-stroke:1.6px rgba(231,239,234,.28);
+    white-space:nowrap;
+  }
+
+  .micro{
+    font-size:var(--micro);line-height:1.4;letter-spacing:.22em;
+    text-transform:uppercase;font-weight:400;
+  }
+
+  .head{position:absolute;left:var(--m);top:calc(var(--m) - 6px);display:flex;gap:16px;align-items:flex-start;z-index:6}
+  .head .n{
+    font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:30px;
+    line-height:.86;letter-spacing:-.03em;
+  }
+  .head .n i{font-style:normal;font-size:12px;letter-spacing:.1em;opacity:.55;margin-left:2px}
+  .head .hx{
+    border-left:1px solid rgba(231,239,234,.3);padding-left:14px;
+    display:flex;flex-direction:column;gap:2px;margin-top:2px;
+  }
+  .head .hx span:last-child{opacity:.6}
+
+  .tripod{position:absolute;right:calc(var(--m) - 6px);top:calc(var(--m) - 12px);width:138px;height:108px;z-index:6}
+  .tripod text{font-family:"Space Grotesk",sans-serif;font-size:9px;letter-spacing:.12em;fill:var(--ink);opacity:.6}
+
+  .cal{
+    position:absolute;display:flex;align-items:baseline;gap:7px;z-index:6;
+    white-space:nowrap;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
+    transform:translateY(-50%);
+    background:var(--bg);padding:4px 6px;margin-left:-6px;
+  }
+  .cal.l{margin-left:0;margin-right:-6px;padding-right:6px}
+  .cal.l{flex-direction:row-reverse}
+  .cal b{
+    font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:10.5px;
+    letter-spacing:.04em;color:var(--ink);
+  }
+  .cal span{color:rgba(231,239,234,.72)}
+  .cal em{font-style:normal;color:var(--lime);letter-spacing:.06em;font-family:"Space Grotesk",sans-serif;font-weight:500}
+
+  .cap{
+    position:absolute;left:var(--m);bottom:var(--m);z-index:6;
+    background:var(--ink);color:var(--bg);
+    padding:13px 15px 14px;width:300px;
+  }
+  .cap .k{
+    display:flex;justify-content:space-between;
+    font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;opacity:.6;
+  }
+  .cap .t{
+    font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:26px;
+    letter-spacing:-.015em;line-height:1;margin:10px 0 9px;
+  }
+  .cap .r{
+    display:flex;gap:8px;align-items:center;
+    border-top:1px solid rgba(42,60,49,.26);padding-top:8px;
+    font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+  }
+  .cap .r i{display:block;width:9px;height:9px;background:var(--lime);flex:none}
+  .cap .r span{opacity:.82}
+
+  .scale{position:absolute;right:var(--m);bottom:calc(var(--m) + 2px);text-align:right;z-index:6}
+  .scale .ticks{
+    display:flex;justify-content:space-between;
+    font-size:9.5px;letter-spacing:.14em;margin-bottom:5px;opacity:.65;
+  }
+  .scale .bar{display:flex;height:13px}
+  .scale .bar i{display:block;width:72px;border:1px solid var(--ink)}
+  .scale .bar i:nth-child(odd){background:var(--ink)}
+  .scale .bar i+i{border-left:none}
+  .scale .sub{font-size:9px;letter-spacing:.2em;text-transform:uppercase;margin-top:7px;opacity:.6}
+
+  @media (max-width:720px){
+    :root{--micro:9px;--m:20px}
+    .head{top:calc(var(--m) - 2px);gap:11px}
+    .head .n{font-size:22px}
+    .head .n i{font-size:10px}
+    .head .hx{padding-left:10px;gap:1px}
+    .frame{inset:11px}
+    .plate-no{font-size:40vw;top:13vh;left:-3vw;-webkit-text-stroke:1px rgba(231,239,234,.16)}
+    .tripod{width:88px;height:70px;right:calc(var(--m) - 10px);top:calc(var(--m) - 8px)}
+    .cal{font-size:8.6px;letter-spacing:.16em;gap:5px}
+    .cal b{font-size:9px}
+    .cap{left:var(--m);right:var(--m);bottom:var(--m);width:auto;padding:10px 12px 11px}
+    .cap .t{font-size:20px;margin:7px 0 6px}
+    .cap .r{font-size:8.6px;letter-spacing:.13em;padding-top:6px}
+    .scale{right:var(--m);bottom:calc(var(--m) + 104px)}
+    .scale .bar i{width:36px;height:9px}
+    .scale .ticks,.scale .sub{font-size:8px}
+  }
+</style>
+</head>
+<body>
+<main class="plate" id="plate">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <svg id="asm" aria-hidden="true">
+    <g id="gDatum"></g>
+    <g id="gHoop"></g>
+    <g id="gInner"></g>
+  </svg>
+  <canvas id="front" aria-hidden="true"></canvas>
+  <svg id="lead" aria-hidden="true"></svg>
+  <div class="frame" aria-hidden="true"></div>
+
+  <div class="plate-no" aria-hidden="true">48</div>
+
+  <h1 class="micro" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Gyroscope, field.</h1>
+
+  <header class="head">
+    <div class="n">048<i>/100</i></div>
+    <div class="hx micro"><span>Isometric Diagram</span><span>The Hundred</span></div>
+  </header>
+
+  <svg class="tripod" viewBox="0 0 138 108" aria-hidden="true">
+    <g fill="none" stroke="rgba(231,239,234,.5)" stroke-width="1">
+      <path d="M48 64 L48 16"/>
+      <path d="M48 64 L104 96"/>
+      <path d="M48 64 L0 96"/>
+      <path d="M28 62 A22 22 0 0 0 68 62" stroke="rgba(231,239,234,.22)"/>
+    </g>
+    <g fill="rgba(231,239,234,.6)">
+      <circle cx="48" cy="16" r="1.6"/><circle cx="104" cy="96" r="1.6"/><circle cx="0" cy="96" r="1.6"/>
+    </g>
+    <text x="53" y="14">z</text>
+    <text x="108" y="101">x</text>
+    <text x="3" y="103">y</text>
+  </svg>
+
+  <div class="cap">
+    <div class="k"><span>Fig. 48</span><span>1:2</span></div>
+    <div class="t">Gyroscope</div>
+    <div class="r"><i></i><span>rotor · hoop · gimbal · field</span></div>
+  </div>
+
+  <div class="scale">
+    <div class="ticks"><span>0</span><span>50</span><span>100</span><span>mm</span></div>
+    <div class="bar"><i></i><i></i><i></i></div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const cvs = $('#field'), ctx = cvs.getContext('2d');
+  const fcv = $('#front'), fctx = fcv.getContext('2d');
+  const asm = $('#asm'), lead = $('#lead');
+  const NS = 'http://www.w3.org/2000/svg';
+  const TAU = Math.PI * 2, D = Math.PI / 180;
+
+  const INK = '#e7efea', LIME = '#afda6c', BLUE = '#495cf3', BG = '#2a3c31';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let W = 0, H = 0, DPR = 1, MOB = false;
+  const L = {};
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const hash = (x, y) => {
+    const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+
+  /* ---------------- isometric projection ---------------- */
+  const C30 = 0.8660254;
+  const proj = (v) => [
+    L.cx + (v[0] - v[1]) * C30 * L.k,
+    L.cy + ((v[0] + v[1]) * 0.5 - v[2]) * L.k
+  ];
+  const projM = (v) => [
+    L.mx + (v[0] - v[1]) * C30 * L.k,
+    L.my + ((v[0] + v[1]) * 0.5 - v[2]) * L.k
+  ];
+  const rotY = (v, a) => {
+    const c = Math.cos(a), s = Math.sin(a);
+    return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
+  };
+
+  const R_OUT = 290, R_GIM = 186, R_ROT = 122, R_HUB = 16;
+  const T_OUT = 26, T_GIM = 20, T_ROT = 44;
+  const GZ = -R_OUT - 128;
+
+  const ringPts = (r, axis, off, rot, n = 96) => {
+    const out = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n * TAU, c = Math.cos(t) * r, s = Math.sin(t) * r;
+      let v = axis === 'X' ? [0, c, s] : [c, 0, s];
+      if (rot) v = rot(v);
+      out.push(proj([v[0] + off[0], v[1] + off[1], v[2] + off[2]]));
+    }
+    return out;
+  };
+  const toD = (pts, close) =>
+    pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + (close ? ' Z' : '');
+
+  const mk = (host, tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    host.appendChild(e);
+    return e;
+  };
+
+  /* ---------------- parts ---------------- */
+  const A = {};
+  function buildParts() {
+    const gD = $('#gDatum'), gH = $('#gHoop'), gI = $('#gInner');
+    [gD, gH, gI].forEach((g) => { g.textContent = ''; });
+
+    A.contourA = mk(gD, 'path', { fill: 'none', stroke: INK, 'stroke-width': 1, 'stroke-dasharray': '4 7', opacity: .22 });
+    A.contourB = mk(gD, 'path', { fill: 'none', stroke: INK, 'stroke-width': 1, 'stroke-dasharray': '4 7', opacity: .14 });
+    A.datum = mk(gD, 'path', { fill: 'none', stroke: INK, 'stroke-width': 1, 'stroke-dasharray': '2 4', opacity: .40 });
+    A.arc = mk(gD, 'path', { fill: 'none', stroke: BLUE, 'stroke-width': 1.4, opacity: .9 });
+    A.arcTick = mk(gD, 'path', { fill: 'none', stroke: BLUE, 'stroke-width': 1.4 });
+
+
+    A.ghost = mk(gH, 'path', { fill: 'none', stroke: INK, 'stroke-width': 1, 'stroke-dasharray': '1 4.5', opacity: .55 });
+    A.guide = mk(gH, 'path', { fill: 'none', stroke: INK, 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: .3 });
+    A.hoop = mk(gH, 'path', { fill: '#3b5145', 'fill-rule': 'evenodd', stroke: INK, 'stroke-width': 1.3 });
+
+    A.gim = mk(gI, 'path', { fill: '#3b5145', 'fill-rule': 'evenodd', stroke: INK, 'stroke-width': 1.15 });
+    A.rot = mk(gI, 'path', { fill: LIME, 'fill-rule': 'evenodd', stroke: INK, 'stroke-width': 1.2 });
+    A.teeth = mk(gI, 'path', { fill: 'none', stroke: LIME, 'stroke-width': 1.2 });
+    A.spokes = mk(gI, 'path', { fill: 'none', stroke: BG, 'stroke-width': 1.2, opacity: .75 });
+    A.hub = mk(gI, 'path', { fill: BG, stroke: INK, 'stroke-width': 1.2 });
+    A.housings = mk(gI, 'path', { fill: 'none', stroke: INK, 'stroke-width': 1.1, opacity: .85 });
+    A.axle = mk(gI, 'path', { fill: 'none', stroke: BLUE, 'stroke-width': 2.2 });
+    A.arrow = mk(gI, 'path', { fill: BLUE });
+  }
+
+  /* iso box helper: axis-aligned box, visible edges only */
+  function boxPath(x0, y0, x1, y1, z0, z1) {
+    const P = (x, y, z) => proj([x, y, z]);
+    const a = P(x0, y0, z1), b = P(x1, y0, z1), c = P(x1, y1, z1), d = P(x0, y1, z1);
+    const d0 = P(x0, y1, z0), c0 = P(x1, y1, z0), b0 = P(x1, y0, z0);
+    return (
+      `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}` +
+      `L${c[0].toFixed(1)} ${c[1].toFixed(1)}L${d[0].toFixed(1)} ${d[1].toFixed(1)}Z` +
+      `M${c[0].toFixed(1)} ${c[1].toFixed(1)}L${c0[0].toFixed(1)} ${c0[1].toFixed(1)}` +
+      `L${d0[0].toFixed(1)} ${d0[1].toFixed(1)}L${d[0].toFixed(1)} ${d[1].toFixed(1)}` +
+      `M${c0[0].toFixed(1)} ${c0[1].toFixed(1)}L${b0[0].toFixed(1)} ${b0[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`
+    );
+  }
+
+  /* ---------------- the assembly ---------------- */
+  function drawAsm(psi, spin) {
+    const rot = (v) => rotY(v, psi);
+    A.rotI = rot;
+    const O = [0, 0, 0], EX = [0, 0, L.exp];
+
+    /* datum + guide */
+    A.datum.setAttribute('d', toD([proj([-R_GIM * 1.05, 0, 0]), proj([R_GIM * 1.32, 0, 0])]));
+    A.guide.setAttribute('d', '');
+
+    /* hoop: seated ghost, then pulled out along +x */
+    const hoop = ringPts(R_OUT, 'Y', EX, null);
+    const hoopIn = ringPts(R_OUT - T_OUT, 'Y', EX, null);
+    A.ghost.setAttribute('d', '');
+    A.hoop.setAttribute('d', toD(hoop, true) + ' ' + toD(hoopIn.slice().reverse(), true));
+
+    /* inner assembly */
+    const gim = ringPts(R_GIM, 'X', O, rot);
+    const gimIn = ringPts(R_GIM - T_GIM, 'X', O, rot);
+    const rotPts = ringPts(R_ROT, 'X', O, rot);
+    const hubPts = ringPts(R_HUB, 'X', O, rot, 40);
+    const rotIn = ringPts(R_ROT - T_ROT, 'X', O, rot, 72);
+    A.gim.setAttribute('d', toD(gim, true) + ' ' + toD(gimIn.slice().reverse(), true));
+    A.rot.setAttribute('d', toD(rotPts, true) + ' ' + toD(rotIn.slice().reverse(), true));
+    A.hub.setAttribute('d', toD(hubPts, true));
+
+    /* knurl: teeth outside the rim */
+    let tt = '';
+    for (let i = 0; i < 56; i++) {
+      const t = i / 56 * TAU + spin;
+      const p0 = proj(rot([0, Math.cos(t) * R_ROT, Math.sin(t) * R_ROT]));
+      const p1 = proj(rot([0, Math.cos(t) * R_ROT * 1.055, Math.sin(t) * R_ROT * 1.055]));
+      tt += `M${p0[0].toFixed(1)} ${p0[1].toFixed(1)}L${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`;
+    }
+    A.teeth.setAttribute('d', tt);
+
+    /* three spokes crossing the annulus, rotating with the rotor */
+    let sp = '';
+    for (let i = 0; i < 3; i++) {
+      const t = i / 3 * TAU + spin * 0.6;
+      const p0 = proj(rot([0, Math.cos(t) * R_HUB * 1.1, Math.sin(t) * R_HUB * 1.1]));
+      const p1 = proj(rot([0, Math.cos(t) * R_ROT * 1.02, Math.sin(t) * R_ROT * 1.02]));
+      sp += `M${p0[0].toFixed(1)} ${p0[1].toFixed(1)}L${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`;
+    }
+    A.spokes.setAttribute('d', sp);
+
+    /* axle + arrow */
+    const a0 = proj(rot([-R_GIM * 1.02, 0, 0])), a1 = proj(rot([R_GIM * 1.18, 0, 0]));
+    A.axle.setAttribute('d', `M${a0[0].toFixed(1)} ${a0[1].toFixed(1)}L${a1[0].toFixed(1)} ${a1[1].toFixed(1)}`);
+    const dx = a1[0] - a0[0], dy = a1[1] - a0[1], m = Math.hypot(dx, dy) || 1;
+    const ux = dx / m, uy = dy / m, aw = 9, al = 13;
+    let hh = '';
+    for (const sx of [-1, 1]) {
+      const c = rot([sx * (R_GIM - T_GIM * 0.5), 0, 0]);
+      const b = 16;
+      const corners = [[-b, -b], [b, -b], [b, b], [-b, b]];
+      const outer = corners.map((q) => proj(rot([sx * (R_GIM - T_GIM * 0.5), q[0], q[1]])));
+      const inner = corners.map((q) => proj(rot([sx * (R_GIM - T_GIM * 0.5 - 26), q[0], q[1]])));
+      hh += `${toD([outer[0], outer[1], outer[2], outer[3], outer[0]].map((p) => [p[0], p[1]]), false)}`;
+      void c; void inner;
+    }
+    A.housings.setAttribute('d', hh);
+
+    A.arrow.setAttribute('d',
+      `M${a1[0].toFixed(1)} ${a1[1].toFixed(1)}L${(a1[0] - ux * al - uy * aw * 0.5).toFixed(1)} ${(a1[1] - uy * al + ux * aw * 0.5).toFixed(1)}` +
+      `L${(a1[0] - ux * al + uy * aw * 0.5).toFixed(1)} ${(a1[1] - uy * al - ux * aw * 0.5).toFixed(1)}Z`);
+
+    /* tilt arc: datum → live axle */
+    let ar = '';
+    const steps = 30;
+    for (let i = 0; i <= steps; i++) {
+      const t = psi * (i / steps);
+      const p = proj([Math.cos(t) * R_GIM * 1.16, 0, -Math.sin(t) * R_GIM * 1.16]);
+      ar += `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+    }
+    A.arc.setAttribute('d', ar);
+    const te = proj([Math.cos(psi) * R_GIM * 1.16, 0, -Math.sin(psi) * R_GIM * 1.16]);
+    A.arcTick.setAttribute('d', `M${te[0].toFixed(1)} ${(te[1] - 5).toFixed(1)}L${te[0].toFixed(1)} ${(te[1] + 5).toFixed(1)}`);
+
+    /* contours on the field, in iso */
+    const cont = (r, ry) => {
+      const pts = [];
+      for (let i = 0; i <= 90; i++) {
+        const t = i / 90 * TAU;
+        pts.push([L.cx + Math.cos(t) * r, L.cy + Math.sin(t) * r * ry]);
+      }
+      return toD(pts, true);
+    };
+    A.contourA.setAttribute('d', cont(L.rho * 1.62, 0.42));
+    A.contourB.setAttribute('d', cont(L.rho * 2.42, 0.42));
+
+    A.psi = psi;
+    A.axleDir = [ux, uy];
+    A.hoopPts = hoop; A.gimPts = gim; A.rotPts = rotPts;
+    A.axleA = a0; A.axleB = a1;
+    A.arcEnd = te;
+  }
+
+  /* ---------------- the field: contour plate of the basin ---------------- */
+  const ZG = 0;
+  const pot = (r) => 320 * Math.exp(-Math.pow(r / 1500, 1.3)) - 820 * Math.exp(-Math.pow(r / 620, 2));
+  let wellX = 0, wellY = 0;
+
+  let sat = [{ x: 900, y: -700, a: 150, l: 1500 }, { x: -820, y: 780, a: 110, l: 1400 }];
+
+  const warp = (x, y) => {
+    let dx = 0, dy = 0;
+    for (const q of sat) {
+      const vx = x - q.x, vy = y - q.y;
+      const d = Math.hypot(vx, vy) + 1;
+      const k = q.a * Math.exp(-d / q.l) * (d / (d + 360));
+      dx += (vx / d) * k;
+      dy += (vy / d) * k;
+    }
+    return [dx, dy];
+  };
+
+  const solve = (level, a0, a1, rising) => {
+    let lo = a0, hi = a1;
+    for (let i = 0; i < 26; i++) {
+      const mid = (lo + hi) / 2;
+      const v = pot(mid);
+      if (rising ? v < level : v > level) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  };
+
+  const potR = (() => {
+    let best = 0, br = 0;
+    for (let r = 200; r < 2200; r += 2) { const v = pot(r); if (v > best && pot(r - 2) < v) { best = v; br = r; } }
+    return br;
+  })();
+  const potMin = Math.min(pot(0), pot(3200)), potMax = pot(potR);
+
+  function drawField() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const lean = Math.atan2(Math.sin(A.psi), Math.cos(A.psi));
+    const N = MOB ? 52 : 72;
+    const pale = new Path2D(), lime = new Path2D(), lidx = new Path2D();
+    const pts = [];
+    const w1 = new Path2D(), w2 = new Path2D(), w3 = new Path2D();
+
+    for (let k = 0; k <= N; k++) {
+      const lv = pot(0) + (potMax - pot(0)) * ((k + 0.6) / N) * 0.995;
+      const isIdx = k % 10 === 0;
+      const branches = [];
+      if (lv > pot(0) + 0.5 && lv < potMax - 0.5) branches.push(solve(lv, 2, potR, true));
+      if (lv > pot(3200) + 0.5 && lv < potMax - 0.5) branches.push(solve(lv, potR, 3200, false));
+
+      branches.forEach((r0, bi) => {
+
+        let d = '';
+        for (let i = 0; i <= 108; i++) {
+          const t = i / 108 * TAU;
+          const r = r0 * (1 + 0.085 * Math.cos(t - lean));
+          const x0 = wellX + Math.cos(t) * r, y0 = wellY + Math.sin(t) * r;
+          const [wx, wy] = warp(x0, y0);
+          const p = projM([x0 + wx, y0 + wy, ZG]);
+          d += `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+          if (i % 6 === 0) pts.push(p);
+        }
+        const path = new Path2D(d + 'Z');
+        const slope = Math.abs(pot(r0 + 3) - pot(r0 - 3)) / 6;
+        if (isIdx) (bi ? lime : lidx).addPath(path);
+        else if (slope > 0.55) w3.addPath(path);
+        else if (slope > 0.22) w2.addPath(path);
+        else w1.addPath(path);
+        if (r0 < 700) A.lipPts = A.lipPts || [];
+        A.lipPts.push(...[[wellX + Math.cos(0) * r0, wellY]]);
+      });
+    }
+
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(231,239,234,.17)';
+    ctx.stroke(w1);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(231,239,234,.34)';
+    ctx.stroke(w2);
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = 'rgba(231,239,234,.62)';
+    ctx.stroke(w3);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(175,218,108,.9)';
+    ctx.stroke(lime);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(175,218,108,.95)';
+    ctx.stroke(lidx);
+
+    A.contourPts = pts;
+
+    /* meridians: the graticule the plate is keyed to */
+    const mer = new Path2D();
+    for (let i = 0; i < 12; i++) {
+      const t = i / 12 * TAU + 0.13;
+      const a = projM([wellX + Math.cos(t) * 40, wellY + Math.sin(t) * 40, ZG]);
+      const bx0 = wellX + Math.cos(t) * 2050, by0 = wellY + Math.sin(t) * 2050;
+      const [bx, by] = warp(bx0, by0);
+      const b = projM([bx0 + bx, by0 + by, ZG]);
+      mer.moveTo(a[0], a[1]); mer.lineTo(b[0], b[1]);
+    }
+    ctx.strokeStyle = 'rgba(231,239,234,.10)';
+    ctx.stroke(mer);
+
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fctx.clearRect(0, 0, W, H);
+  }
+
+  /* ---------------- callouts ---------------- */
+  const CAL = [
+    { n: '01', t: 'Hoop',   k: 'hoop', p: [0.705, 0.255], mp: [0.585, 0.196], side: 'r' },
+    { n: '02', t: 'Gimbal', k: 'gim',  p: [0.455, 0.29], mp: [0.19, 0.29],  side: 'l', hideMobile: true },
+    { n: '06', t: 'Tilt',   k: 'arc',  p: [0.425, 0.445], mp: [0.10, 0.42],  side: 'l', live: true },
+    { n: '05', t: 'Field',  k: 'fld',  p: [0.295, 0.655], mp: [0.05, 0.585], side: 'l' },
+    { n: '03', t: 'Rotor',  k: 'rot',  p: [0.755, 0.605], mp: [0.55, 0.695], side: 'r' },
+    { n: '04', t: 'Axle',   k: 'axle', p: [0.815, 0.425], mp: [0.60, 0.68], side: 'r' }
+  ];
+  const calEls = [];
+
+  function buildCal() {
+    const host = $('#plate');
+    CAL.forEach((c) => {
+      const d = document.createElement('div');
+      d.className = 'cal micro ' + c.side;
+      d.innerHTML = `<b>${c.n}</b><span>${c.t}</span>` + (c.live ? '<em>0°</em>' : '');
+      host.appendChild(d);
+      calEls.push(d);
+      c.el = d;
+    });
+  }
+
+  const nearest = (pts, x, y) => {
+    let bx = pts[0][0], by = pts[0][1], bd = 1e18;
+    for (const q of pts) {
+      const d = (q[0] - x) * (q[0] - x) + (q[1] - y) * (q[1] - y);
+      if (d < bd) { bd = d; bx = q[0]; by = q[1]; }
+    }
+    return [bx, by];
+  };
+
+  function anchor(c, cx, cy) {
+    if (!A.hoopPts) return [cx, cy];
+    if (c.k === 'fld') return nearest(A.contourPts, cx, cy);
+    if (c.k === 'arc') return A.arcEnd;
+    if (c.k === 'axle') {
+      const a = A.axleA, b = A.axleB;
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const t = clamp(((cx - a[0]) * dx + (cy - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      return [a[0] + dx * t, a[1] + dy * t];
+    }
+    const pts = c.k === 'hoop' ? A.hoopPts : c.k === 'gim' ? A.gimPts : A.rotPts;
+    return nearest(pts, cx, cy);
+  }
+
+  function placeCal() {
+    CAL.forEach((c) => {
+      const p = MOB ? c.mp : c.p;
+      c.el.style.left = (p[0] * W) + 'px';
+      c.el.style.top = (p[1] * H) + 'px';
+      c.el.style.display = MOB && (c.hideMobile || c.n === '04') ? 'none' : '';
+    });
+    requestAnimationFrame(drawLeaders);
+  }
+
+  function drawLeaders() {
+    let lines = '', dots = '';
+    CAL.forEach((c) => {
+      if (c.el.style.display === 'none') return;
+      const r = c.el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const at = anchor(c, cx, cy);
+      if (!isFinite(at[0]) || !isFinite(at[1])) return;
+      const right = at[0] > cx;
+      const sx = right ? r.right + 7 : r.left - 7;
+      const ex = sx + 18 * (right ? 1 : -1);
+      lines += `M${sx.toFixed(1)} ${cy.toFixed(1)}L${ex.toFixed(1)} ${cy.toFixed(1)}L${at[0].toFixed(1)} ${at[1].toFixed(1)}`;
+      dots += `<circle cx="${at[0].toFixed(1)}" cy="${at[1].toFixed(1)}" r="2.4" fill="${INK}"/>`;
+    });
+    lead.innerHTML = `<path d="${lines}" fill="none" stroke="rgba(231,239,234,.55)" stroke-width="1"/>${dots}`;
+  }
+
+  /* ---------------- layout ---------------- */
+  function layout() {
+    W = innerWidth; H = innerHeight; MOB = W <= 720;
+    DPR = Math.min(2, devicePixelRatio || 1);
+    [cvs, fcv].forEach((c) => {
+      c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
+    });
+    asm.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    lead.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    Object.assign(L, { W, H, mob: MOB });
+    L.cx = W * (MOB ? 0.5 : 0.55);
+    L.cy = H * (MOB ? 0.50 : 0.55);
+    L.k = MOB ? W * 0.001 : Math.min(H * 0.00062, W * 0.00039);
+    L.rho = R_OUT * L.k;
+    L.mx = W * (MOB ? 0.42 : 0.345);
+    L.my = H * (MOB ? 0.735 : 0.815);
+    L.exp = 0;
+    buildParts();
+    wellX = Math.cos(psi) * 150; wellY = Math.sin(psi) * 110;
+    sat[0].x = 940 + Math.sin(psi) * 240; sat[0].y = -760 + Math.cos(psi) * 180;
+    sat[1].x = -840 - Math.sin(psi) * 150; sat[1].y = 820 - Math.cos(psi) * 130;
+    drawAsm(psi, spin);
+    drawField();
+    placeCal();
+  }
+
+  /* ---------------- motion ---------------- */
+  let psi = 0.12, target = 0.12, spin = 0;
+  let pointer = null, lastMove = -1e9, t0 = performance.now(), prev = t0;
+
+  addEventListener('pointermove', (e) => {
+    pointer = ((e.clientX / W) - 0.5) * 2.05;
+    lastMove = performance.now();
+  }, { passive: true });
+  addEventListener('pointerleave', () => { pointer = null; });
+
+  function frame(now) {
+    const dt = Math.min(50, now - prev); prev = now;
+    const t = (now - t0) / 1000;
+
+    if (pointer !== null && now - lastMove < 2600) {
+      target = clamp(pointer * 0.42, -0.46, 0.46);
+    } else if (reduce.matches) {
+      target = 0.12;
+    } else {
+      target = 0.12 + Math.sin(t * 0.42) * 0.24;
+    }
+    psi += (target - psi) * 0.08;
+
+    if (!reduce.matches) spin += dt * 0.00042;
+
+    wellX = Math.cos(psi) * 150; wellY = Math.sin(psi) * 110;
+    sat[0].x = 940 + Math.sin(psi) * 240; sat[0].y = -760 + Math.cos(psi) * 180;
+    sat[1].x = -840 - Math.sin(psi) * 150; sat[1].y = 820 - Math.cos(psi) * 130;
+    drawAsm(psi, spin);
+    drawField();
+    drawLeaders();
+
+    const read = document.querySelector('.cal em');
+    if (read) read.textContent = Math.round(psi / D * 0.62) + '°';
+
+    requestAnimationFrame(frame);
+  }
+
+  buildCal();
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((t) => { prev = t; t0 = t; frame(t); });
+})();
+</script>
+</body>
+</html>
