@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>001 — Beat</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#EFEBE0;
+    --ink:#12151A;
+    --red:#D92B1A;
+    --mid:#5F6367;
+    --field:#989286;
+    --line:rgba(18,21,26,.20);
+    --micro:10.4px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+    font-weight:400;color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .sheet{
+    position:relative;width:100vw;height:100vh;overflow:hidden;
+    --m:3.888vw;
+    --cw:calc((100vw - var(--m)*2)/12);
+    --top:5.78vh;
+    --bot:5.78vh;
+  }
+
+  /* ---------- structural rules ---------- */
+  .rule{position:absolute;left:0;right:0;height:1px;background:var(--ink);z-index:5}
+  .rule.top{top:var(--top)}
+  .rule.bot{bottom:var(--bot)}
+  .cols{position:absolute;inset:0;z-index:1;pointer-events:none}
+  .cols i{position:absolute;top:var(--top);bottom:var(--bot);width:1px;background:var(--line)}
+  .ruler{position:absolute;left:0;top:calc(var(--top) - 7px);height:7px;z-index:1}
+  .ruler i{position:absolute;bottom:0;width:8px;height:9px;background:var(--ink);
+    clip-path:polygon(0 0,100% 0,100% 100%)}
+
+  /* ---------- the word ---------- */
+  .word{
+    position:absolute;left:var(--m);bottom:var(--bot);
+    font-size:30vw;line-height:1;font-weight:500;
+    letter-spacing:-0.05em;z-index:2;white-space:nowrap;
+    transform:translateY(0.135em);
+  }
+
+  /* ---------- the mechanism ---------- */
+  .mech{
+    position:absolute;top:-13vh;left:60.8vw;width:63.3vw;height:60.8vw;
+    z-index:3;
+  }
+  .mech svg{display:block;width:100%;height:100%;overflow:visible}
+  .hair{fill:none;stroke:var(--ink);stroke-width:1.3}
+  .hair2{fill:none;stroke:var(--ink);stroke-width:.9}
+
+  /* ---------- caption blocks ---------- */
+  .micro{
+    font-size:var(--micro);line-height:1.34;
+    letter-spacing:.15em;text-transform:uppercase;
+  }
+  .head{position:absolute;right:var(--m);top:calc(100% - var(--bot) + 9px);z-index:6;text-align:right}
+  .head .folio{color:var(--mid)}
+  .head>div{line-height:1.34}
+  .head .title{font-weight:500}
+  .head .mov{color:var(--mid)}
+
+  .bar{
+    position:absolute;left:0;top:calc(47.78vh - 23px);height:46px;
+    width:calc(var(--m) + var(--cw)*6);
+    background:var(--ink);color:var(--paper);z-index:6;
+    display:flex;align-items:center;gap:0 18px;
+    padding-left:var(--m);padding-right:14px;
+  }
+  .bar .k{font-weight:500;letter-spacing:.16em;white-space:nowrap}
+  .bar .sep{width:1px;height:13px;background:rgba(239,235,224,.4);flex:none}
+  .bar dl{display:flex;gap:22px}
+  .bar dl div{display:flex;gap:9px}
+  .bar dt{color:rgba(239,235,224,.62);letter-spacing:.14em}
+  .bar dd{letter-spacing:.14em;white-space:nowrap}
+
+  .foot{position:absolute;right:var(--m);top:calc(var(--top) - 3.2em);z-index:6;color:var(--mid)}
+
+  /* ---------- specimen dimension ---------- */
+  .dim{position:absolute;left:26px;width:1px;background:var(--line);z-index:2}
+  .dim::before,.dim::after{content:"";position:absolute;left:-4px;width:9px;height:1px;background:var(--line)}
+  .dim::before{top:0}.dim::after{bottom:0}
+  .dim span{position:absolute;left:9px;top:50%;transform:translateY(-50%);
+    writing-mode:vertical-rl;rotate:180deg;color:var(--mid);
+    font-size:10px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap}
+
+  /* ---------- the beat ---------- */
+  .beat{
+    position:absolute;top:var(--top);bottom:var(--bot);width:2px;
+    background:var(--red);z-index:1;left:calc(var(--m) - 1px);
+    transition:transform .1s cubic-bezier(.15,.9,.2,1);
+    will-change:transform;
+  }
+  .beat::before{
+    content:"";position:absolute;top:-9px;left:50%;width:11px;height:11px;
+    margin-left:-5.5px;background:var(--red);
+  }
+
+  /* ---------- crop marks ---------- */
+  .marks{position:absolute;inset:0;z-index:7;pointer-events:none}
+  .marks b{position:absolute;background:var(--ink);opacity:.85}
+  .marks b.v{width:1px;height:17px}
+  .marks b.h{width:17px;height:1px}
+  .marks .c1.v{left:16px;top:16px}.marks .c1.h{left:16px;top:16px}
+  .marks .c2.v{right:16px;top:16px}.marks .c2.h{right:16px;top:16px}
+  .marks .c3.v{left:16px;bottom:16px}.marks .c3.h{left:16px;bottom:16px}
+  .marks .c4.v{right:16px;bottom:16px}.marks .c4.h{right:16px;bottom:16px}
+
+  @media (max-width:700px){
+    .sheet{--m:5.2vw;--top:5.4vh;--bot:9.5vh;--micro:9.4px}
+    .word{font-size:36vw}
+    .mech{width:160vw;height:160vw;top:-10vh;left:1.3vw}
+    .head{top:auto;bottom:13px;line-height:1.2}
+    .marks{display:none}
+    .bar{top:68vh;width:100%;height:auto;flex-wrap:wrap;gap:7px 14px;padding:11px var(--m)}
+    .bar dl{gap:16px}
+    .bar .sep{display:none}
+    .dim{display:none}
+    .cols .datum{display:none}
+
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <svg class="mech" viewBox="-120 -200 1000 960" aria-hidden="true">
+    <g id="wheel">
+      <path id="star" fill="var(--field)" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="miter"/>
+      <circle cx="400" cy="400" r="300" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.3"/>
+      <g id="spokes" fill="var(--field)" stroke="var(--ink)" stroke-width="1.1"></g>
+      <circle cx="400" cy="400" r="66" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.3"/>
+      <circle cx="400" cy="400" r="19" class="hair"/>
+      <path d="M366 400h68M400 366v68" class="hair2"/>
+    </g>
+
+    <g transform="rotate(-90 400 400)">
+      <g id="anchor">
+        <path d="M292 46 C 310 -34 348 -72 400 -76 C 452 -72 490 -34 508 46 L 487 54 C 471 -8 438 -44 400 -46 C 362 -44 329 -8 313 54 Z"
+              fill="var(--ink)"/>
+        <path d="M303 33 l15 4 7 34 -15 3z" fill="var(--red)" stroke="var(--ink)" stroke-width="1.2"/>
+        <path d="M497 33 l-15 4 -7 34 15 3z" fill="var(--red)" stroke="var(--ink)" stroke-width="1.2"/>
+        <circle cx="400" cy="-76" r="26" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+        <circle cx="400" cy="-76" r="7" fill="var(--ink)"/>
+      </g>
+    </g>
+  </svg>
+
+  <div class="cols" aria-hidden="true">
+    <i style="left:calc(var(--m) + var(--cw)*3)"></i>
+    <i style="left:calc(var(--m) + var(--cw)*6)"></i>
+    <i style="left:calc(var(--m) + var(--cw)*9)"></i>
+    <i class="datum" style="left:calc(var(--m) + var(--cw)*6);right:0;top:47.78vh;bottom:auto;height:1px;background:rgba(18,21,26,.34)"></i>
+  </div>
+
+  <div class="ruler" aria-hidden="true" id="ruler"></div>
+
+  <div class="dim" id="dim" aria-hidden="true"><span>30 vw</span></div>
+
+  <h1 class="word" aria-label="Beat">BEAT</h1>
+
+  <div class="beat" id="beat" aria-hidden="true"></div>
+
+  <div class="head micro">
+    <div class="folio">001 / 100</div>
+    <div class="title">The Hundred</div>
+    <div class="mov">International Typographic Style</div>
+  </div>
+
+  <div class="bar micro">
+    <span class="k">Escapement</span>
+    <span class="sep"></span>
+    <dl>
+      <div><dt>Anchor</dt><dd>12 teeth</dd></div>
+      <div><dt>Pitch</dt><dd>30&#176;</dd></div>
+      <div><dt>Beat</dt><dd>1 s</dd></div>
+    </dl>
+  </div>
+
+  <div class="foot micro">Club tooth</div>
+
+  <div class="rule top"></div>
+  <div class="rule bot"></div>
+
+  <div class="marks" aria-hidden="true">
+    <b class="c1 v"></b><b class="c1 h"></b>
+    <b class="c2 v"></b><b class="c2 h"></b>
+    <b class="c3 v"></b><b class="c3 h"></b>
+    <b class="c4 v"></b><b class="c4 h"></b>
+  </div>
+</main>
+
+<script>
+(() => {
+  const CX = 400, CY = 400, RT = 400, RR = 340, N = 12, PIVOT = -76;
+  const TAU = Math.PI * 2, P = TAU / N;
+  const pt = (r, a) => `${(CX + r * Math.cos(a)).toFixed(1)} ${(CY + r * Math.sin(a)).toFixed(1)}`;
+
+  let d = '';
+  for (let i = 0; i < N; i++) {
+    const a = i * P, b1 = P * 0.34, b2 = P * 0.30, tp = P * 0.285;
+    d += `${i ? ' L' : 'M'}${pt(RR, a - b1)} L${pt(RT, a + tp)} L${pt(RR, a + b2)} A ${RR} ${RR} 0 0 1 ${pt(RR, a + P - b1)}`;
+  }
+  document.getElementById('star').setAttribute('d', d + ' Z');
+
+  let sp = '';
+  for (let i = 0; i < 6; i++) {
+    const a = i * TAU / 6 + P / 2;
+    sp += `<path d="M${pt(60, a - .05)} L${pt(298, a - .085)} L${pt(298, a + .085)} L${pt(60, a + .05)} Z"/>`;
+  }
+  document.getElementById('spokes').innerHTML = sp;
+
+  const wheelG = document.getElementById('wheel');
+  const anchorG = document.getElementById('anchor');
+  const beat = document.getElementById('beat');
+  const ruler = document.getElementById('ruler');
+  const dim = document.getElementById('dim');
+  const word = document.querySelector('.word');
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const AMP = 3.2, TRIP = 2.25;
+
+  let tooth = 0, angle = 0, angTarget = 0;
+  let rock = 0, rockTarget = 0, lock = -1, osc = 0;
+  let px = null, lastMove = -1e9, m = 0, cw = 0, dimTop = null;
+
+  const place = () => {
+    beat.style.transform = `translateX(${((tooth % 12) * cw).toFixed(1)}px)`;
+  };
+
+  const advance = () => { tooth++; angTarget = tooth * 30; place(); };
+
+  const measure = () => {
+    m = innerWidth * (innerWidth > 700 ? 0.03888 : 0.052);
+    cw = (innerWidth - m * 2) / 12;
+    ruler.innerHTML = Array.from({ length: 12 }, (_, i) =>
+      `<i style="left:${(m + cw * i).toFixed(1)}px"></i>`).join('');
+    if (cw) place();
+    if (dimTop !== null) dim.style.top = dimTop + 'px';
+  };
+
+  const placeDim = () => {
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = '500 ' + getComputedStyle(word).fontSize + ' "Instrument Sans"';
+    const h = c.measureText('B').actualBoundingBoxAscent;
+    dimTop = innerHeight * (1 - 0.0578) - h;
+    dim.style.height = h.toFixed(1) + 'px';
+    dim.style.top = dimTop + 'px';
+  };
+
+  measure();
+  addEventListener('resize', measure);
+  document.fonts.ready.then(placeDim);
+  addEventListener('resize', placeDim);
+
+  addEventListener('pointermove', (e) => {
+    px = Math.max(-1, Math.min(1, (e.clientX / innerWidth) * 2 - 1)) * 5;
+    lastMove = performance.now();
+  }, { passive: true });
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(48, now - prev); prev = now;
+    const held = px !== null && now - lastMove < 1500;
+
+    if (held) {
+      rockTarget = Math.max(-AMP, Math.min(AMP, px));
+    } else if (reduce) {
+      rockTarget = 0;
+    } else {
+      if (px !== null) {
+        const a = Math.asin(Math.max(-1, Math.min(1, rock / AMP)));
+        osc = rock > 0 ? Math.PI - a : a;
+        px = null;
+      }
+      osc += dt * Math.PI / 1000;
+      rockTarget = AMP * Math.sin(osc);
+    }
+
+    rock += (rockTarget - rock) * (held ? 0.14 : 0.2);
+    if (rock > TRIP && lock === -1) { advance(); lock = 1; }
+    if (rock < -TRIP && lock === 1) { advance(); lock = -1; }
+
+    angle += (angTarget - angle) * 0.34;
+    wheelG.setAttribute('transform', `rotate(${angle.toFixed(2)} ${CX} ${CY})`);
+    anchorG.setAttribute('transform', `rotate(${rock.toFixed(2)} ${CX} ${PIVOT})`);
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
