@@ -58,3 +58,13 @@ Look again. Only then commit:
 ```bash
 git checkout -b page-NNN && git add p/NNN.html m/NNN.json && git commit -m "page NNN: <title>" && git push -u origin page-NNN
 ```
+
+## Your card (this overrides the movement)
+
+Every page is issued an art-direction card: a palette of four hex colours, a composition rule, a hero
+element, and a list of forbidden moves. The card wins; the movement is only a flavour note.
+
+- Use the four hexes exactly as the palette.
+- Follow the composition rule literally.
+- Whatever the hero is (object, typography, pattern, diagram, field), that carries the page.
+- Read the forbidden list twice.
