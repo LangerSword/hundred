@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>025 — Sort</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#f4f5f6;
+    --ink:#151b28;
+    --blue:#1e50b8;
+    --violet:#47238b;
+    --micro:10px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--paper);isolation:isolate}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .lab{position:absolute;z-index:6;white-space:nowrap;font-size:var(--micro);line-height:1.55;
+    letter-spacing:.2em;text-transform:uppercase;font-weight:500;color:var(--ink)}
+  .folio{font-weight:700;letter-spacing:-.055em;font-size:3vw;line-height:.72;text-transform:none;display:block;margin-bottom:.8em}
+  .blue{color:var(--blue)}
+  .vio{color:var(--violet)}
+  .pale{color:var(--paper)}
+
+  .crop{position:absolute;z-index:7;width:14px;height:14px;pointer-events:none}
+  .crop::before,.crop::after{content:"";position:absolute;background:var(--ink)}
+  .crop::before{width:14px;height:1px}.crop::after{width:1px;height:14px}
+  .crop.tl{left:12px;top:12px}.crop.tr{right:12px;top:12px}
+  .crop.bl{left:12px;bottom:12px}.crop.br{right:12px;bottom:12px}
+  .crop.tl::before,.crop.tl::after{left:0;top:0}
+  .crop.tr::before{right:0;top:0}.crop.tr::after{right:0;top:0}
+  .crop.bl::before{left:0;bottom:0}.crop.bl::after{left:0;bottom:0}
+  .crop.br::before{right:0;bottom:0}.crop.br::after{right:0;bottom:0}
+
+  .chips{position:absolute;z-index:6;left:3.1vw;bottom:calc(3.4vh + 2.4em);display:flex;gap:3px}
+  .chips i{width:9px;height:9px}
+  .chips i:nth-child(1){background:var(--ink)}
+  .chips i:nth-child(2){background:var(--blue)}
+  .chips i:nth-child(3){background:var(--violet)}
+  .chips i:nth-child(4){background:var(--paper);box-shadow:inset 0 0 0 1px var(--ink)}
+
+  @media (max-width:760px){
+    :root{--micro:9px}
+    .folio{font-size:11vw}
+    .crop{width:10px;height:10px}
+    .crop::before{width:10px}.crop::after{height:10px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Sort — one wooden letter, cut in reverse, standing beside its own proof</h1>
+
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <clipPath id="frame"><rect id="frameRect" x="0" y="0"/></clipPath>
+      <clipPath id="bandA"><rect id="bandARect" x="0" y="0"/></clipPath>
+      <clipPath id="bandB"><rect id="bandBRect" x="0" y="0"/></clipPath>
+    </defs>
+    <rect width="100%" height="100%" fill="var(--paper)"/>
+    <g clip-path="url(#frame)">
+      <g clip-path="url(#bandA)"><g id="big"></g></g>
+      <g clip-path="url(#bandB)"><g id="small"></g></g>
+      <g id="marks"></g>
+      <g id="proof"></g>
+      <g id="sort"></g>
+      <g id="doc"></g>
+    </g>
+  </svg>
+
+  <div class="lab" id="slug" style="left:3.1vw;top:4vh">
+    <span class="folio">025</span>
+    <span>/ 100 &nbsp;The Hundred</span><br>
+    <span>Woodcut &nbsp;·&nbsp; Folk Print</span>
+  </div>
+  <div class="lab" id="ttl" style="left:3.1vw;bottom:3.4vh">Sort <span class="blue">·</span> a letter</div>
+  <div class="lab pale" id="mir" style="display:none">Mirrored</div>
+  <div class="lab" id="two" style="display:none">Impression <span class="blue">I</span> &nbsp;plate <span class="vio">II</span></div>
+  <div class="lab" id="spec" style="right:3.1vw;bottom:3.4vh;text-align:right">Type high <span class="vio">23.3</span> mm<br>prints right-reading</div>
+
+  <div class="chips" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="crop tl"></div><div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in (a || {})) e.setAttribute(k, a[k]); return e; };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = (id) => document.getElementById(id);
+  const FONT = { fam: '"Space Grotesk", Helvetica, sans-serif', w: 700, sty: 'normal' };
+
+  const stage = $('stage'), bigEl = $('big'), smallEl = $('small'), proofEl = $('proof'),
+        sortEl = $('sort'), docEl = $('doc'), marksEl = $('marks');
+
+  let W = 1, H = 1, M = false, bigCells = [], smallCells = [], proof = null, sort = null;
+  const ptr = { x: .5, y: .42, cx: .5, cy: .42 };
+  const G = { gw: 500, gh: 440, abl: 20, aba: 430 };
+
+  const f = (n) => n.toFixed(1);
+  const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+  const mul = (p, k) => [p[0] * k, p[1] * k];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const P = (p) => `${f(p[0])},${f(p[1])}`;
+  const LAY = {};
+
+  const measure = () => {
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = `${FONT.sty} ${FONT.w} 1000px ${FONT.fam}`;
+    const m = c.measureText('a');
+    G.gw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    G.gh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    G.abl = m.actualBoundingBoxLeft;
+    G.aba = m.actualBoundingBoxAscent;
+  };
+
+  const glyph = (x, y, size, attrs) => {
+    const s = size / 1000;
+    const t = el('text', Object.assign({
+      x: f(x + G.abl * s), y: f(y + G.aba * s),
+      'font-family': FONT.fam, 'font-style': FONT.sty, 'font-weight': FONT.w, 'font-size': f(size)
+    }, attrs || {}));
+    t.textContent = 'a';
+    return t;
+  };
+
+  const runRow = (host, store, { fs, y, x0, gap, fill, rotAmp, blue }) => {
+    const gw = G.gw / 1000 * fs, gh = G.gh / 1000 * fs;
+    const pitch = gw * gap;
+    for (let x = x0, i = 0; x < W + gw * .1; i++, x += pitch) {
+      const g = el('g');
+      const paint = blue && x < W * .30 ? 'var(--blue)' : fill;
+      g.appendChild(glyph(x, y, fs, { fill: paint }));
+      const rot = ((i * 7) % 5 - 2) * rotAmp;
+      g.setAttribute('transform', `rotate(${f(rot)} ${f(x + gw / 2)} ${f(y + gh / 2)})`);
+      host.appendChild(g);
+      store.push({ g, rot, x: x + gw / 2, y: y + gh / 2, k: (i % 5) / 4 + .2, dir: i % 2 ? 1 : -1 });
+    }
+    return { gw, gh };
+  };
+
+  /* ---------------- band A: the letter at display scale, cut by the rule ---------------- */
+  const buildBig = () => {
+    bigEl.textContent = '';
+    bigCells = [];
+    const fs = (M ? .46 : .80) * H;
+    const gh = G.gh / 1000 * fs, gw = G.gw / 1000 * fs;
+    const slug = { w: (M ? .74 : .255) * W, h: (M ? .135 : .16) * H };
+    LAY.slug = slug;
+    [0.02, 0.72].forEach((r, i) => {
+      const y = LAY.yMid - gh + r * H * .58 + H * .035;
+      runRow(bigEl, bigCells, { fs, y, x0: -gw * .55 - i * gw * .3, gap: 1.12, fill: 'var(--violet)', rotAmp: .3 });
+    });
+    /* a pale quad, punched out of the forme for the index */
+    bigEl.appendChild(el('rect', { x: 0, y: 0, width: f(slug.w), height: f(slug.h), fill: 'var(--paper)' }));
+  };
+
+  /* ---------------- band B: the same letter, small, repeated to a texture ---------------- */
+  const buildSmall = () => {
+    smallEl.textContent = '';
+    smallCells = [];
+    const fs = (M ? .085 : .13) * H;
+    const gw = G.gw / 1000 * fs, gh = G.gh / 1000 * fs;
+    const rh = gh * 1.72;
+    const top = LAY.yMid + gh * .55;
+    for (let y = top, r = 0; y < LAY.yB + gh; r++, y += rh) {
+      runRow(smallEl, smallCells, {
+        fs, y, x0: -gw * .5 + (r % 2) * gw * .62, gap: 1.24, fill: 'var(--violet)', rotAmp: .18, blue: true
+      });
+    }
+  };
+
+  /* ---------------- the proof: the impression, two plates off register ---------------- */
+  const buildProof = () => {
+    proofEl.textContent = '';
+    const fs = (M ? .50 : .86) * H;
+    const gw = G.gw / 1000 * fs, gh = G.gh / 1000 * fs;
+    const x = M ? -.30 * W : -.075 * W;
+    const y = LAY.yB - gh - gh * .06;
+    const rot = M ? -6 : -3.5;
+    const cx = x + gw / 2, cy = y + gh / 2;
+    const holder = el('g', { transform: `rotate(${f(rot)} ${f(cx)} ${f(cy)})` });
+    const ghost = el('g'), plate = el('g');
+    ghost.appendChild(glyph(x, y, fs, { fill: 'var(--violet)' }));
+    plate.appendChild(glyph(x, y, fs, { fill: 'var(--blue)' }));
+    holder.appendChild(ghost); holder.appendChild(plate);
+    proofEl.appendChild(holder);
+    proof = { ghost, plate, x, y, w: gw, h: gh, cx, cy };
+  };
+
+  /* ---------------- the sort: the letter as a solid, cut in reverse ---------------- */
+  const buildSort = () => {
+    sortEl.textContent = '';
+    const lean = M ? -5 : -6;
+    const th = lean * Math.PI / 180;
+    const Wf = (M ? .46 : .355) * W;
+    const Hf = (M ? .215 : .375) * H;
+    const A0 = [Math.round((M ? .53 : .585) * W), Math.round(LAY.yB - Hf * Math.cos(th) - H * .002)];
+    const d = [-(M ? .040 : .028) * W, -(M ? .028 : .022) * H];
+
+    const u = [Math.cos(th), Math.sin(th)];
+    const v = [-Math.sin(th), Math.cos(th)];
+    const A = A0, B = add(A, mul(u, Wf)), E = add(A, mul(v, Hf)), C = add(B, mul(v, Hf));
+    const Ad = add(A, d), Bd = add(B, d), Ed = add(E, d);
+    const cx = (A[0] + C[0]) / 2, cy = (A[1] + C[1]) / 2;
+
+    const poly = (arr, fill) => el('polygon', { points: arr.map(P).join(' '), fill });
+    const inner = el('g');
+
+    /* the cut edge: a violet sliver on top, a dark one down the left */
+    inner.appendChild(poly([A, B, Bd, Ad], 'var(--violet)'));
+    inner.appendChild(poly([A, E, Ed, Ad], 'var(--ink)'));
+    for (let i = 1; i < 10; i++) {
+      const t = i / 10;
+      inner.appendChild(el('line', {
+        x1: f(mix(A, B, t)[0]), y1: f(mix(A, B, t)[1]),
+        x2: f(mix(Ad, Bd, t)[0]), y2: f(mix(Ad, Bd, t)[1]),
+        stroke: 'var(--ink)', 'stroke-width': '1', opacity: '.45'
+      }));
+    }
+    inner.appendChild(poly([A, B, C, E], 'var(--ink)'));
+
+    /* the reversed letter raised on the face */
+    const face = el('g', { transform: `translate(${f(A[0])} ${f(A[1])}) rotate(${f(lean)})` });
+    const size = Hf * .70 * 1000 / G.gh;
+    const gw = G.gw / 1000 * size, gh = G.gh / 1000 * size;
+    const lx = (Wf - gw) / 2;
+    const ly = Hf - gh - Hf * .145;
+    const mirror = `translate(${f(Wf)} 0) scale(-1 1)`;
+    /* the chisel bevel: a hairline inset from the cut edge */
+    const bm = Math.max(4, Wf * .024);
+    face.appendChild(el('rect', {
+      x: f(bm), y: f(bm), width: f(Wf - bm * 2), height: f(Hf - bm * 2),
+      fill: 'none', stroke: 'var(--paper)', 'stroke-width': '1', opacity: '.4'
+    }));
+
+    const rel = el('g');
+    const sideG = el('g', { transform: mirror });
+    sideG.appendChild(glyph(lx + Math.max(6, Wf * .020), ly + Math.max(9, Wf * .027), size, { fill: 'var(--violet)' }));
+    const topG = el('g', { transform: mirror });
+    topG.appendChild(glyph(lx, ly, size, { fill: 'var(--paper)' }));
+    rel.appendChild(sideG); rel.appendChild(topG);
+    face.appendChild(rel);
+
+    /* saw nick in the top edge, pin holes in the face */
+    face.appendChild(el('rect', { x: f(Wf * .16), y: -6, width: f(Wf * .11), height: 8, fill: 'var(--violet)' }));
+    face.appendChild(el('circle', { cx: f(Wf * .055), cy: f(Hf * .055), r: f(Math.max(2, Wf * .008)), fill: 'var(--violet)' }));
+    face.appendChild(el('circle', { cx: f(Wf * .945), cy: f(Hf * .055), r: f(Math.max(1.5, Wf * .006)), fill: 'var(--violet)' }));
+
+    inner.appendChild(face);
+    /* the hard shadow the plate throws, in the second ink */
+    const footA = add(E, [0, H * .012]);
+    inner.insertBefore(
+      el('line', { x1: f(E[0]), y1: f(E[1]), x2: f(C[0]), y2: f(C[1]), stroke: 'var(--ink)', 'stroke-width': 2.4 }),
+      inner.firstChild
+    );
+    void footA;
+    const holder = el('g');
+    holder.appendChild(inner);
+    sortEl.appendChild(holder);
+    sort = { inner, face, holder, cx, cy, lean, A, B, C, E, u, v, Wf, Hf, rot: lean };
+  };
+
+  /* ---------------- rules, scale, annotation ---------------- */
+  const buildDoc = () => {
+    docEl.textContent = '';
+    marksEl.textContent = '';
+    const yB = LAY.yB, yM = LAY.yMid;
+
+    /* the rule that cuts the display band */
+    marksEl.appendChild(el('rect', { x: 0, y: f(yM), width: f(W), height: 2.2, fill: 'var(--ink)' }));
+    /* trim rule with a running scale */
+    marksEl.appendChild(el('rect', { x: 0, y: f(yB), width: f(W), height: 1.6, fill: 'var(--ink)' }));
+    let ticks = '';
+    const step = M ? 14 : 22;
+    for (let x = 0, i = 0; x < W; x += step, i++) ticks += `M${f(x)} ${f(yB + 1.6)} v${i % 5 === 0 ? 8 : 3.4}`;
+    marksEl.appendChild(el('path', { d: ticks, stroke: 'var(--ink)', 'stroke-width': 1, opacity: '.6', fill: 'none' }));
+
+    /* the edge of the second plate, standing through the fine band */
+    marksEl.appendChild(el('rect', { x: f(W * .30), y: f(LAY.yMid + 2.2), width: 1.2, height: f(LAY.yB - LAY.yMid - 2.2), fill: 'var(--blue)' }));
+
+    /* registration target in the second ink */
+    const rx = (M ? .195 : .088) * W, ry = (M ? .870 : .900) * H, r = M ? 10 : 13;
+    const reg = el('g', { stroke: 'var(--blue)', 'stroke-width': '1.2', fill: 'none' });
+    reg.appendChild(el('circle', { cx: f(rx), cy: f(ry), r: f(r) }));
+    reg.appendChild(el('circle', { cx: f(rx), cy: f(ry), r: f(r * .36) }));
+    reg.appendChild(el('path', { d: `M${f(rx - r * 1.45)} ${f(ry)} H${f(rx + r * 1.45)} M${f(rx)} ${f(ry - r * 1.45)} V${f(ry + r * 1.45)}` }));
+    marksEl.appendChild(reg);
+
+    /* scale bar for type height */
+    const bw = (M ? .28 : .145) * W, by = (M ? .935 : .900) * H, bx = (M ? .36 : .620) * W;
+    const sb = el('g', { stroke: 'var(--ink)', 'stroke-width': '1.1', fill: 'none' });
+    sb.appendChild(el('path', { d: `M${f(bx)} ${f(by)} H${f(bx + bw)} M${f(bx)} ${f(by - 5)} V${f(by + 5)} M${f(bx + bw)} ${f(by - 5)} V${f(by + 5)} M${f(bx + bw / 2)} ${f(by - 3.5)} V${f(by + 3.5)}` }));
+    docEl.appendChild(sb);
+
+    /* callouts */
+    const mir = $('mir'), two = $('two');
+    const at = (fu, fv) => add(add(sort.A, mul(sort.u, sort.Wf * fu)), mul(sort.v, sort.Hf * fv));
+    const a0 = at(.085, .26), a1 = at(.20, .46);
+    const l1 = el('g', { stroke: 'var(--paper)', 'stroke-width': '1', fill: 'none' });
+    l1.appendChild(el('path', { d: `M${P(a0)} L${P(a1)}` }));
+    l1.appendChild(el('circle', { cx: f(a1[0]), cy: f(a1[1]), r: 2.2, fill: 'var(--paper)', stroke: 'none' }));
+    docEl.appendChild(l1);
+    mir.style.display = M ? 'none' : 'block';
+    mir.style.left = `${(a0[0] / W) * 100}vw`;
+    mir.style.top = `${(a0[1] / H) * 100}vh`;
+    mir.style.transform = 'translate(0,-50%)';
+
+    two.style.display = 'block';
+    two.style.left = `${(M ? .05 : .175) * 100}vw`;
+    two.style.top = `${(M ? .80 : .905) * 100}vh`;
+  };
+
+  const T0 = performance.now();
+  const frame = () => {
+    const t = performance.now() - T0;
+    if (reduced.matches) { ptr.cx = .5; ptr.cy = .42; }
+    else { ptr.cx += (ptr.x - ptr.cx) * .055; ptr.cy += (ptr.y - ptr.cy) * .055; }
+    const dx = ptr.cx - .5, dy = ptr.cy - .42;
+    const idle = reduced.matches ? 0 : Math.sin(t / 3300);
+
+    const drift = (q, amp) => {
+      const s = amp * q.k * dx + .8 * q.k * idle * q.dir;
+      q.g.setAttribute('transform', `translate(${f(s)} ${f(s * .35)}) rotate(${f(q.rot)} ${f(q.x)} ${f(q.y)})`);
+    };
+    bigCells.forEach((q) => drift(q, 16));
+    smallCells.forEach((q) => drift(q, 6));
+
+    if (proof) proof.ghost.setAttribute('transform', `translate(${f(-14 - 20 * dx)} ${f(-10 - 11 * dy)})`);
+    if (sort) {
+      const tilt = sort.rot + (reduced.matches ? 0 : .3 * Math.sin(t / 5000)) + .9 * dx;
+      sort.holder.setAttribute('transform', `rotate(${f(tilt)} ${f(sort.E[0])} ${f(sort.E[1])})`);
+    }
+    requestAnimationFrame(frame);
+  };
+
+  const build = () => {
+    W = innerWidth; H = innerHeight; M = W <= 760;
+    stage.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    $('frameRect').setAttribute('width', W); $('frameRect').setAttribute('height', H);
+    LAY.yMid = (M ? .43 : .50) * H;
+    LAY.yB = (M ? .735 : .845) * H;
+    $('bandARect').setAttribute('width', W); $('bandARect').setAttribute('height', f(LAY.yMid));
+    $('bandBRect').setAttribute('width', W); $('bandBRect').setAttribute('y', f(LAY.yMid)); $('bandBRect').setAttribute('height', f(LAY.yB - LAY.yMid));
+    buildBig();
+    buildSmall();
+    buildProof();
+    buildSort();
+    buildDoc();
+  };
+
+  addEventListener('resize', build);
+  addEventListener('pointermove', (e) => { ptr.x = e.clientX / innerWidth; ptr.y = e.clientY / innerHeight; }, { passive: true });
+
+  document.fonts.ready.then(() => { measure(); build(); requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>
