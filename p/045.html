@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>045 — Stop</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{--paper:#e5e9e2;--ink:#293121;--vio:#7817d3;--olive:#4b7722}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+body{font-family:"Instrument Sans",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.sheet{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main class="sheet">
+<h1 class="sr">045 — Stop: a camera iris on an isometric grid, its aperture cut through a wall of type that runs on in reverse.</h1>
+<svg id="stage" aria-hidden="true"></svg>
+</main>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const SQ = 0.5773502692;
+  const stage = document.getElementById('stage');
+  const E = (t, a, p) => { const n = document.createElementNS(NS, t); if (a) for (const k in a) n.setAttribute(k, a[k]); if (p) p.appendChild(n); return n; };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const STOPS = ['1.4', '2', '2.8', '4', '5.6', '8', '11', '16', '22'];
+  const NB = 7;
+  const f2 = (v) => v.toFixed(2);
+
+  let W = 0, H = 0, mob = false, cx = 0, cy = 0, R = 0, aMin = 0, aMax = 0;
+  let hexClip = null, hexPaper = null, hexLive = null, blades = [], marker = null, readout = null, dim = null, datum = null, flagBox = null;
+  let open = .44, openT = .44, phase = 1.1, pointerX = null, pointerOn = false;
+
+  const P = (r, ang) => [cx + r * Math.cos(ang), cy + r * Math.sin(ang) * SQ];
+
+  const HALF = Math.PI / NB;
+  const phiOf = (k) => -Math.PI / 2 + k * 2 * Math.PI / NB;
+
+  function hexD(a) {
+    const r = a / Math.cos(HALF);
+    let d = '';
+    for (let k = 0; k < NB; k++) {
+      const p = P(r, phiOf(k) + HALF);
+      d += (k ? 'L' : 'M') + f2(p[0]) + ' ' + f2(p[1]);
+    }
+    return d + 'Z';
+  }
+
+  function bladeD(a, k) {
+    const phi = phiOf(k), ext = HALF + 0.13;
+    const rIn = a / Math.cos(HALF);
+    const p1 = P(rIn, phi - HALF), p2 = P(rIn, phi + HALF);
+    const o1 = P(R, phi - ext), o2 = P(R, phi + ext);
+    return `M${f2(p1[0])} ${f2(p1[1])}L${f2(o1[0])} ${f2(o1[1])}` +
+      `A${f2(R)} ${f2(R * SQ)} 0 0 1 ${f2(o2[0])} ${f2(o2[1])}` +
+      `L${f2(p2[0])} ${f2(p2[1])}Z`;
+  }
+
+  function bevelD(a, k) {
+    const phi = phiOf(k), b = a + Math.max(13, a * 0.10);
+    const q1 = P(b / Math.cos(HALF), phi - HALF), q2 = P(b / Math.cos(HALF), phi + HALF);
+    return `M${f2(q1[0])} ${f2(q1[1])}L${f2(q2[0])} ${f2(q2[1])}`;
+  }
+
+  /* ---------- the wall: the f-stop ladder, cropped to the page ---------- */
+  function wallInto(parent, tone, scale, inkRow) {
+    const rows = mob
+      ? [[0.046, .28, -0.04, 0], [0.140, .28, -0.52, 0], [0.772, .46, -0.18, 1], [0.884, .26, -0.04, 0], [0.972, .24, -0.46, 0]]
+      : [[0.100, .086, -0.03, 0], [0.240, .086, -0.52, 0], [0.752, .395, -0.30, 1], [0.965, .098, -0.14, 0]];
+    for (const [yf, s, xf, ik] of rows) {
+      const t = E('text', {
+        x: f2(W * xf), y: f2(H * yf), 'font-size': f2(W * s * (scale || 1)),
+        fill: inkRow && ik ? 'var(--ink)' : `var(--${tone})`,
+        'font-family': 'Space Grotesk', 'font-weight': 700, 'letter-spacing': '-.035em'
+      }, parent);
+      t.textContent = (STOPS.join('\u2009') + '\u2003').repeat(6);
+    }
+  }
+
+  /* ---------- build ---------- */
+  function build() {
+    W = innerWidth; H = innerHeight;
+    mob = W <= 720;
+    stage.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    stage.textContent = '';
+    blades = [];
+
+    cx = mob ? W * 0.700 : W * 0.826;
+    cy = mob ? H * 0.430 : H * 0.470;
+    R  = mob ? W * 0.700 : Math.min(W * 0.360, H * 0.512);
+    aMin = R * 0.075;
+    aMax = R * 0.665;
+
+    const defs = E('defs', {}, stage);
+
+    E('rect', { x: 0, y: 0, width: W, height: H, fill: 'var(--paper)' }, stage);
+
+    /* iso grid */
+    const gr = E('g', { stroke: 'var(--ink)', 'stroke-width': .55, opacity: .085 }, stage);
+    const gap = mob ? 30 : 46;
+    const run = H / Math.tan(Math.PI / 3);
+    for (let x = -W; x < W * 2; x += gap) {
+      E('path', { d: `M${f2(x)} 0L${f2(x + run)} ${H}` }, gr);
+      E('path', { d: `M${f2(x)} 0L${f2(x - run)} ${H}` }, gr);
+    }
+    for (let x = 0; x < W; x += gap * 2) E('path', { d: `M${f2(x)} 0V${H}` }, gr);
+
+    /* the print */
+    const front = E('g', {}, stage);
+    wallInto(front, 'olive', 1, true);
+
+    /* the print, reversed, through the hole */
+    const hc = E('clipPath', { id: 'ap' }, defs);
+    hexClip = E('path', { d: hexD(aMax * 0.5) }, hc);
+    const rev = E('g', { 'clip-path': 'url(#ap)' }, stage);
+    E('rect', { x: 0, y: 0, width: W, height: H, fill: 'var(--paper)' }, rev);
+    const S = W * (mob ? 0.036 : 0.046);
+    for (let i = -2; i < 26; i++) {
+      const t = E('text', {
+        x: f2(-W * (i % 2 ? 0.24 : 0.04) * (1 + (i % 3) * 0.33) - R * 0.22), y: f2(i * S * 1.30 - R * 0.16),
+        'font-size': f2(S), fill: 'var(--ink)', opacity: .12, 'font-family': 'Space Grotesk',
+        'font-weight': 700, 'letter-spacing': '-.03em'
+      }, rev);
+      t.textContent = STOPS.join('\u2009') + '\u2003' + STOPS.join('\u2009');
+    }
+
+    /* the machine: six blades */
+    for (let k = 0; k < NB; k++) {
+      const d = bladeD(aMax, k);
+      const p = E('path', { d, fill: 'var(--ink)', stroke: 'var(--paper)', 'stroke-width': 1.1,
+        'stroke-opacity': .5, 'stroke-linejoin': 'miter' }, stage);
+      const bev = E('path', { d: bevelD(aMax, k), fill: 'none', stroke: 'var(--paper)', 'stroke-width': 1.2, opacity: .5 }, stage);
+      const rib = E('path', { d: '', fill: 'none', stroke: 'var(--paper)', 'stroke-width': 1, opacity: .32 }, stage);
+      blades.push({ p, bev, rib });
+    }
+
+    /* the cut through the machine */
+    hexPaper = E('path', { fill: 'none', stroke: 'var(--paper)', 'stroke-width': 5.5, 'stroke-linejoin': 'miter' }, stage);
+    hexLive = E('path', { fill: 'none', stroke: 'var(--vio)', 'stroke-width': 1.6, 'stroke-linejoin': 'miter' }, stage);
+
+    /* barrel rim + scale */
+    E('ellipse', { cx, cy, rx: R * 0.952, ry: R * 0.952 * SQ, fill: 'none', stroke: 'var(--paper)', 'stroke-width': 1.1, opacity: .45 }, stage);
+    E('ellipse', { cx, cy, rx: R * 0.988, ry: R * 0.988 * SQ, fill: 'none', stroke: 'var(--paper)', 'stroke-width': 1, opacity: .28 }, stage);
+    E('ellipse', { cx, cy, rx: R * 1.090, ry: R * 1.090 * SQ, fill: 'none', stroke: 'var(--ink)', 'stroke-width': .9 }, stage);
+    let ticks = '';
+    for (let i = 0; i < 45; i++) {
+      const ang = (-212 + i * 9.4) * Math.PI / 180;
+      const lo = i % 4 === 0;
+      const q0 = P(R * 1.090, ang), q1 = P(R * (lo ? 1.146 : 1.122), ang);
+      ticks += `M${f2(q0[0])} ${f2(q0[1])}L${f2(q1[0])} ${f2(q1[1])}`;
+    }
+    E('path', { d: ticks, stroke: 'var(--ink)', 'stroke-width': 1 }, stage);
+    marker = E('path', { d: 'M0 0L-11 -6L-11 6Z', fill: 'var(--vio)' }, stage);
+
+    /* the measure */
+    dim = E('path', { stroke: 'var(--vio)', 'stroke-width': 1.3, fill: 'none' }, stage);
+    datum = E('path', { stroke: 'var(--vio)', 'stroke-width': .9, 'stroke-opacity': .85, fill: 'none' }, stage);
+    flagBox = E('rect', { fill: 'var(--paper)' }, stage);
+    readout = E('text', { 'font-family': 'Space Grotesk', 'font-weight': 700, 'font-size': mob ? 15 : 19,
+      'letter-spacing': '.01em', fill: 'var(--vio)', 'text-anchor': 'middle' }, stage);
+
+    /* keys: numbered in order over the blades that survive the crop */
+    const kg = E('g', {}, stage);
+    const vis = [];
+    for (let k = 0; k < NB; k++) {
+      const q = P(R * 0.845, phiOf(k));
+      if (q[0] > W - 16 || q[0] < 16 || q[1] > H - 62 || q[1] < 24) continue;
+      vis.push(q);
+    }
+    vis.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    vis.forEach((q, i) => {
+      E('circle', { cx: f2(q[0]), cy: f2(q[1]), r: mob ? 6.6 : 8.2, fill: 'var(--paper)' }, kg);
+      const t = E('text', { x: f2(q[0]), y: f2(q[1] + 3), 'font-family': 'Space Grotesk', 'font-weight': 700,
+        'font-size': mob ? 6.4 : 7.6, fill: 'var(--ink)', 'text-anchor': 'middle' }, kg);
+      t.textContent = '0' + (i + 1);
+    });
+
+    /* furniture */
+    const fu = E('g', {}, stage);
+    const cm = 14, ci = mob ? 12 : 16;
+    [[ci, ci, 1, 1], [W - ci, ci, -1, 1], [ci, H - ci, 1, -1], [W - ci, H - ci, -1, -1]].forEach(([x, y, sx, sy]) => {
+      E('path', { d: `M${x} ${y}h${sx * cm}M${x} ${y}v${sy * cm}`, stroke: 'var(--ink)', 'stroke-width': 1 }, fu);
+    });
+
+    const mt = (txt, x, y, o) => {
+      const t = E('text', Object.assign({ x: f2(x), y: f2(y), 'font-family': 'Instrument Sans',
+        'font-weight': 500, 'font-size': mob ? 7.4 : 8.4, 'letter-spacing': '.26em', fill: 'var(--paper)' }, o || {}), fu);
+      t.textContent = txt.toUpperCase();
+      return t;
+    };
+
+    const bw = mob ? 152 : 206, bh = mob ? 50 : 58;
+    E('rect', { x: 0, y: 0, width: bw, height: bh, fill: 'var(--ink)' }, fu);
+    mt('045 / 100', 13, bh - (mob ? 34 : 40));
+    E('text', { x: 12, y: bh - (mob ? 11 : 12), 'font-family': 'Space Grotesk', 'font-weight': 700,
+      'font-size': mob ? 21 : 25, 'letter-spacing': '-.01em', fill: 'var(--paper)' }, fu).textContent = 'Iris';
+
+    const cw = mob ? 152 : 218, ch = mob ? 50 : 58;
+    E('rect', { x: W - cw, y: H - ch, width: cw, height: ch, fill: 'var(--ink)' }, fu);
+    mt('The Hundred', W - cw + 13, H - ch + (mob ? 16 : 19));
+    mt('Isometric Diagram', W - cw + 13, H - ch + (mob ? 28 : 32), { opacity: .55 });
+    ['--paper', '--ink', '--vio', '--olive'].forEach((c, i) => {
+      E('rect', { x: W - cw + 13 + i * (mob ? 13 : 14), y: H - (mob ? 15 : 16), width: mob ? 10 : 11, height: mob ? 9 : 10, fill: `var(--${c})` }, fu);
+    });
+
+    draw();
+  }
+
+  function draw() {
+    const a = aMin + (aMax - aMin) * open;
+    for (let k = 0; k < NB; k++) {
+      const d = bladeD(a, k);
+      blades[k].p.setAttribute('d', d);
+      blades[k].bev.setAttribute('d', bevelD(a, k));
+      const phi = phiOf(k);
+      const r0 = P(a * 1.14, phi), r1 = P(R * 0.93, phi);
+      blades[k].rib.setAttribute('d', `M${f2(r0[0])} ${f2(r0[1])}L${f2(r1[0])} ${f2(r1[1])}`);
+    }
+    hexClip.setAttribute('d', hexD(a));
+    hexPaper.setAttribute('d', hexD(a));
+    hexLive.setAttribute('d', hexD(a));
+
+    const idx = Math.max(0, Math.min(8, Math.round((1 - open) * 8)));
+    readout.textContent = 'f/' + STOPS[idx];
+
+    // the measure runs on the iso axis, through the aperture
+    const ux = Math.cos(-Math.PI / 6), uy = Math.sin(-Math.PI / 6);
+    const tdx = -uy * 8, tdy = ux * 8;
+    const m0 = [cx - a * ux, cy - a * uy], m1 = [cx + a * ux, cy + a * uy];
+    const tk = (p) => `M${f2(p[0] - tdx)} ${f2(p[1] - tdy)}L${f2(p[0] + tdx)} ${f2(p[1] + tdy)}`;
+    dim.setAttribute('d', `M${f2(m0[0])} ${f2(m0[1])}L${f2(m1[0])} ${f2(m1[1])}` + tk(m0) + tk(m1));
+    const dg = mob ? 4.5 : 6;
+    datum.setAttribute('d', `M${f2(cx - dg)} ${f2(cy)}H${f2(cx + dg)}M${f2(cx)} ${f2(cy - dg * SQ)}V${f2(cy + dg * SQ)}`);
+
+    // the reading, set against the aperture's left shoulder
+    const fw = mob ? 50 : 64, fh = mob ? 19 : 24;
+    const bx = cx - a * 1.06 - fw - 10, by = cy + a * 0.62 - fh / 2;
+    flagBox.setAttribute('x', f2(bx)); flagBox.setAttribute('y', f2(by));
+    flagBox.setAttribute('width', f2(fw)); flagBox.setAttribute('height', f2(fh));
+    readout.setAttribute('x', f2(bx + fw / 2));
+    readout.setAttribute('y', f2(by + fh / 2 + (mob ? 5 : 7)));
+
+    const ang = (-208 + idx * 6.1) * Math.PI / 180;
+    const mp = P(R * 1.092, ang);
+    marker.setAttribute('transform', `translate(${f2(mp[0])} ${f2(mp[1])}) rotate(${f2(ang * 180 / Math.PI)})`);
+  }
+
+  let last = 0;
+  function frame(t) {
+    const dt = Math.min(48, t - last || 16); last = t;
+    const held = pointerOn && pointerX !== null;
+    if (held) openT = 0.10 + 0.90 * pointerX;
+    else if (!reduce) {
+      phase += dt * 0.00052;
+      openT = 0.36 + 0.38 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
+    } else openT = 0.54;
+    open += (openT - open) * (held ? 0.09 : 0.045);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', (e) => {
+    pointerX = Math.max(0, Math.min(1, e.clientX / innerWidth));
+    pointerOn = true;
+  }, { passive: true });
+  addEventListener('pointerdown', (e) => {
+    pointerX = Math.max(0, Math.min(1, e.clientX / innerWidth));
+    pointerOn = true;
+  }, { passive: true });
+  addEventListener('pointerleave', () => { pointerOn = false; }, { passive: true });
+  addEventListener('blur', () => { pointerOn = false; });
+
+  addEventListener('resize', build);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+  build();
+  requestAnimationFrame((t) => { last = t; requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>
