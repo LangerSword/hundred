@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>064 — Spring</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#202727;
+    --ink:#dee3e3;
+    --cy:#6cdee5;
+    --mg:#cf59c8;
+    --dim:rgba(222,227,227,.44);
+    --mid:rgba(222,227,227,.66);
+    --pad:56px;
+    --micro:10px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg)}
+  body{
+    font-family:"Space Grotesk",system-ui,sans-serif;
+    color:var(--ink);-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden}
+
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .ln{fill:none;stroke:var(--ink);stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  .spec{stroke:var(--cy);stroke-width:1.25}
+  .strain{stroke:var(--mg);stroke-width:1.35}
+  .ann{fill:none;stroke:var(--cy);stroke-width:1}
+  .annt{fill:var(--cy);font-family:"Space Grotesk",sans-serif;font-size:9.5px;font-weight:500;letter-spacing:.09em}
+  .num{fill:var(--mid);font-family:"Space Grotesk",sans-serif;font-size:9px;font-weight:400;letter-spacing:.12em}
+  .tk{stroke:rgba(222,227,227,.28);stroke-width:1}
+  .dat{stroke:var(--dim);stroke-width:1}
+  .cr{stroke:var(--dim);stroke-width:1}
+
+  .micro{font-size:var(--micro);line-height:1;letter-spacing:.24em;text-transform:uppercase;font-weight:500}
+
+  .eyebrow{position:absolute;left:var(--pad);top:calc(var(--pad) - 8px);
+    display:flex;align-items:baseline;gap:14px;color:var(--mid);z-index:4}
+  .eyebrow b{color:var(--ink);font-weight:500}
+  .eyebrow s{display:block;width:26px;height:1px;background:var(--dim);text-decoration:none;transform:translateY(-3px)}
+
+  .entry{position:absolute;left:var(--pad);top:23vh;width:344px;z-index:4}
+  .hw{display:flex;align-items:baseline;gap:9px}
+  .hw h1{
+    font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-style:italic;
+    font-size:clamp(70px,7.6vw,112px);line-height:.78;letter-spacing:-.012em;
+    margin-left:-4px;
+  }
+  .hw .pos-tag{font-size:12.5px;letter-spacing:.04em;color:rgba(222,227,227,.70);transform:translateY(-.6em)}
+  .ipa{font-size:12.5px;letter-spacing:.05em;color:rgba(222,227,227,.70);transform:translateY(-.55em)}
+  .rule{height:1px;margin-top:30px;width:344px;position:relative}
+  .def{font-family:"Instrument Serif",Georgia,serif;font-size:27px;line-height:1.22;margin-top:15px;
+    display:flex;gap:10px}
+  .def b{font-family:"Space Grotesk",sans-serif;font-size:11px;font-weight:500;padding-top:9px;color:var(--mid)}
+  .ety{margin-top:20px;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(222,227,227,.66)}
+  .ety em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;text-transform:none;letter-spacing:0;font-size:12px}
+
+  .foot{position:absolute;left:var(--pad);bottom:calc(var(--pad) - 12px);color:var(--mid);z-index:4}
+  .foot span{color:rgba(222,227,227,.58)}
+
+  .cm{position:absolute;width:13px;height:13px;z-index:3;pointer-events:none}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--dim)}
+  .cm::before{width:13px;height:1px}.cm::after{width:1px;height:13px}
+  .cm.a{left:16px;top:16px}.cm.b{right:16px;top:16px}
+  .cm.c{left:16px;bottom:16px}.cm.d{right:16px;bottom:16px}
+  .cm.a::before,.cm.a::after{left:0;top:0}
+  .cm.b::before,.cm.b::after{right:0;top:0}
+  .cm.c::before,.cm.c::after{left:0;bottom:0}
+  .cm.d::before,.cm.d::after{right:0;bottom:0}
+
+  @media (max-width:720px){
+    :root{--pad:22px;--micro:9px}
+    .entry{top:96px;width:calc(100% - 2*var(--pad))}
+    .hw h1{font-size:clamp(58px,17vw,74px)}
+    .hw .pos-tag{font-size:10.5px}
+    .ipa{font-size:10.5px}
+    .rule{width:216px;margin-top:16px}
+    .def{font-size:19px;margin-top:11px;gap:7px}
+    .def b{padding-top:5px;font-size:9px}
+    .ety{margin-top:12px;font-size:8px}
+    .ety em{font-size:10px}
+    .eyebrow{gap:9px}
+    .eyebrow s{width:16px}
+    .cnt{font-size:8.5px!important}
+    .annt{font-size:9px}
+    .num{font-size:8px}
+  }
+</style>
+</head>
+<body>
+<main class="page" aria-label="Spring — a dictionary entry drawn as one continuous line">
+  <svg id="plate" aria-hidden="true">
+    <path id="line" class="ln"/>
+    <g id="ann"></g>
+    <path id="spec" class="ln spec"/>
+    <path id="strain" class="ln strain"/>
+    <g id="strainmk" opacity="0"></g>
+  </svg>
+
+  <div class="eyebrow micro"><b>064</b><span>/</span><span>100</span><s></s><span>The Hundred</span></div>
+
+  <section class="entry">
+    <div class="hw"><h1>spring</h1><span class="pos-tag">n.</span><span class="ipa">/spr&#618;&#331;/</span></div>
+    <div class="rule" id="rule"></div>
+    <p class="def"><b>1.</b><span>a coil that remembers</span></p>
+    <p class="ety">OE <em>springan</em>, to leap</p>
+  </section>
+
+  <div class="foot micro">Darkroom <span>/ photographic</span></div>
+
+  <div class="cm a"></div><div class="cm b"></div><div class="cm c"></div><div class="cm d"></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const plate  = document.getElementById('plate');
+  const pLine  = document.getElementById('line');
+  const pSpec  = document.getElementById('spec');
+  const pStrain= document.getElementById('strain');
+  const gAnn   = document.getElementById('ann');
+  const strainMk = document.getElementById('strainmk');
+  const ruleEl = document.getElementById('rule');
+
+  const mob = () => innerWidth <= 720;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 0, H = 0, lean = 0, yMid = 0, squ = .42;
+  let cols = [], flat = [], specRange = null, specimen = null, dim = null;
+
+  /* one column of a spring: a squashed helix, denser toward its hem */
+  function coilPts(c) {
+    const { i, xT, yT, yB, rad, turns } = c;
+    const N = turns * Math.max(20, Math.min(44, Math.round(rad * .52)));
+    const cum = new Float64Array(N + 2);
+    let tot = 0;
+    for (let k = 0; k <= N; k++) {
+      tot += 0.62 + 1.5 * Math.pow(k / N, 1.4);
+      cum[k + 1] = tot;
+    }
+    const out = [];
+    for (let k = 0; k <= N; k++) {
+      const t = k / N, th = -Math.PI / 2 + t * Math.PI * 2 * turns;
+      const yc = yT + (yB - yT) * (cum[k] / tot);
+      const r  = rad * (1 + .06 * Math.sin(th * .5 + i * 1.9));
+      out.push({
+        x: xT + lean * (yc - yMid) + r * Math.cos(th),
+        y: yc + squ * r * Math.sin(th),
+        ti: Math.floor(k / (N / turns)) - (k === N ? 1 : 0), ci: i
+      });
+    }
+    return out;
+  }
+
+  function cubic(a, b, ta, tb, n) {
+    const c1 = { x: a.x + ta.x, y: a.y + ta.y };
+    const c2 = { x: b.x + tb.x, y: b.y + tb.y };
+    const o = [];
+    for (let k = 1; k <= n; k++) {
+      const t = k / n, u = 1 - t;
+      o.push({
+        x: u*u*u*a.x + 3*u*u*t*c1.x + 3*u*t*t*c2.x + t*t*t*b.x,
+        y: u*u*u*a.y + 3*u*u*t*c1.y + 3*u*t*t*c2.y + t*t*t*b.y,
+        ti: -1, ci: -1
+      });
+    }
+    return o;
+  }
+
+  function build() {
+    W = innerWidth; H = innerHeight;
+    const m = mob();
+    plate.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    gAnn.textContent = '';
+    yMid = H * .5;
+    lean = m ? .05 : .10;
+    squ  = m ? .60 : .62;
+
+    const r = ruleEl.getBoundingClientRect();
+    const sx = r.right, sy = r.top + .5, rx = r.left;
+
+    const n     = m ? 6 : 10;
+    const RAD   = m ? [27, 31, 37, 45, 56, 72] : [34, 38, 43, 49, 57, 66, 78, 94, 116, 142];
+    const GAP   = m ? [.62, .88, .68, 1.02, .78, 1.16] : [.58, .86, .64, 1.02, .72, 1.16, .80, 1.30, .92, 1.44];
+    const yT0   = m ? sy + 140 : sy + 74;
+    const step  = m ? 22 : 62;
+    const datum = H - (m ? 74 : 62);
+    const hem   = datum - (m ? 44 : 58);
+    const wob   = m ? [12, 30, -12, 36, 2, 22] : [12, 34, -16, 46, 2, 28, -18, 40, 6, 24, -2];
+
+    cols = []; flat = [];
+    let xn = m ? 26 : sx + 58;
+
+    for (let i = 0; i < n; i++) {
+      const c = {
+        i, xT: m ? W - xn : xn, yT: yT0 + (m ? i * step : -i * step),
+        yB: Math.min(datum - 4, hem - (i / (n - 1)) * (m ? 54 : 92) + wob[i]),
+        rad: RAD[i], up: i % 2 === 1
+      };
+      c.pitch = GAP[i] * 2 * squ * c.rad;
+      c.turns = Math.max(3, Math.min(m ? 34 : 46, Math.round((c.yB - c.yT) / c.pitch)));
+      c.pts = coilPts(c);
+      cols.push(c);
+      xn += (m ? [50, 60, 72, 86, 100] : [62, 74, 86, 100, 116, 134, 154, 176, 200, 224])[i];
+    }
+
+    const head = cols[0].pts[0];
+    flat.push({ x: rx, y: sy, ti: -1, ci: -1 });
+    for (let k = 1; k <= 24; k++) flat.push({ x: rx + (sx - rx) * k / 24, y: sy, ti: -1, ci: -1 });
+    const ld = Math.max(44, head.x - sx);
+    flat.push(...cubic({ x: sx, y: sy }, head,
+      { x: ld * .66, y: 0 }, { x: -ld * .55, y: 0 }, m ? 18 : 26));
+
+    let prev = flat[flat.length - 1];
+    for (let i = 0; i < n; i++) {
+      const c = cols[i];
+      const pts = c.up ? c.pts.slice().reverse() : c.pts;
+      if (i > 0) {
+        const g = Math.max(26, Math.abs(pts[0].x - prev.x));
+        const h = Math.min(m ? 22 : 34, g * .20) * (c.up ? 1 : -1);
+        const kx = (c.up ? 1 : -1) * g * .58;
+        flat.push(...cubic(prev, pts[0],
+          { x: kx, y: h }, { x: kx, y: h }, m ? 16 : 22));
+      }
+      c.s = flat.length;
+      flat.push(...pts);
+      c.e = flat.length - 1;
+      prev = pts[pts.length - 1];
+    }
+    /* one consistent normal per point: the swell pushes the wire sideways everywhere */
+    for (let i = 0, N = flat.length; i < N; i++) {
+      const a = flat[i - 1] || flat[i], b = flat[i + 1] || flat[i];
+      const tx = b.x - a.x, ty = b.y - a.y, len = Math.hypot(tx, ty) || 1;
+      flat[i].nx = -ty / len; flat[i].ny = tx / len;
+    }
+
+    specimen = cols[Math.min(cols.length - 1, m ? 3 : 5)];
+    specRange = [specimen.s + Math.round(specimen.pts.length * .06),
+                 specimen.e - Math.round(specimen.pts.length * .06)];
+
+    /* datum rule, hem leaders and frame numbers */
+    const ln = (x1, y1, x2, y2, cls) => {
+      const e = document.createElementNS(NS, 'line');
+      e.setAttribute('class', cls);
+      e.setAttribute('x1', x1.toFixed(1)); e.setAttribute('y1', y1.toFixed(1));
+      e.setAttribute('x2', x2.toFixed(1)); e.setAttribute('y2', y2.toFixed(1));
+      gAnn.appendChild(e);
+    };
+    const dl = m ? 22 : 56;
+    ln(dl, datum, W - dl, datum, 'dat');
+    if (!m) for (let x = dl; x < cols[0].xT - 30; x += 21) ln(x, datum, x, datum + 6, 'tk');
+    strainMk.setAttribute('transform', 'translate(-999 0)');
+    strainMk.innerHTML = `<path d="M-4 ${datum - 8} L0 ${datum - 1} L4 ${datum - 8}" fill="none" stroke="var(--mg)" stroke-width="1.2"/>` +
+      `<line x1="0" y1="${datum - 9}" x2="0" y2="${datum - 22}" stroke="var(--mg)" stroke-width="1"/>`;
+    cols.forEach((c, i) => {
+      const hems = c.pts.reduce((a, p) => (p.y > a.y ? p : a), c.pts[0]);
+      const ax = hems.x;
+      if (hems.y < datum - 10) ln(ax, hems.y + 3, ax, datum, 'tk');
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('class', 'num');
+      t.setAttribute('x', ax); t.setAttribute('y', datum + (m ? 15 : 17));
+      t.setAttribute('text-anchor', 'middle');
+      t.textContent = String(i + 1).padStart(2, '0');
+      gAnn.appendChild(t);
+    });
+
+    /* the measured specimen, in cyan */
+    const per = Math.round(specimen.pts.length / specimen.turns);
+    const k = Math.round(specimen.turns * .46);
+    const a0 = specimen.s + k * per, a1 = specimen.s + (k + 1) * per;
+    dim = { x: (flat[a0].x + flat[a1].x) / 2, y1: flat[a0].y, y2: flat[a1].y };
+    drawDim();
+  }
+
+  function drawDim() {
+    if (!dim) return;
+    const g = document.createElementNS(NS, 'g');
+    const mk = (tag, attrs, txt) => {
+      const el = document.createElementNS(NS, tag);
+      for (const k in attrs) el.setAttribute(k, attrs[k]);
+      if (txt) el.textContent = txt;
+      g.appendChild(el);
+    };
+    const { x, y1, y2 } = dim;
+    mk('line', { class: 'ann', x1: x, y1, x2: x, y2 });
+    mk('line', { class: 'ann', x1: x - 4, y1, x2: x + 4, y2: y1 });
+    mk('line', { class: 'ann', x1: x - 4, y1: y2, x2: x + 4, y2: y2 });
+    mk('text', { class: 'annt', x: x + 9, y: (y1 + y2) / 2 + 3.5 }, 'p ' + Math.round(Math.abs(y2 - y1)));
+    gAnn.appendChild(g);
+  }
+
+  const pState = { x: 0, y: 0, on: false };
+  addEventListener('pointermove', e => { pState.x = e.clientX; pState.y = e.clientY; pState.on = true; }, { passive: true });
+  addEventListener('pointerleave', () => { pState.on = false; }, { passive: true });
+
+  function frame(t) {
+    const n = flat.length;
+    const amp = mob() ? 7 : 12;
+    const buf = new Array(n);
+    let best = 0, bi = 0;
+    const sIdx = reduce ? -1 : ((t * .000052) % 1) * n;
+    const win = n * .085;
+    for (let i = 0; i < n; i++) {
+      const p = flat[i];
+      let v = 0;
+      if (sIdx >= 0) {
+        let d = Math.abs(i - sIdx); d = Math.min(d, n - d);
+        if (d < win * 3) v = .78 * Math.exp(-(d * d) / (win * win));
+      }
+      if (pState.on) {
+        const ax = p.x - pState.x, ay = p.y - pState.y, dd = ax * ax + ay * ay;
+        if (dd < 100000) { const q = Math.exp(-dd / 50000); if (q > v) v = q; }
+      }
+      if (v > best) { best = v; bi = i; }
+      const k = v * amp;
+      buf[i] = Math.round((p.x + p.nx * k) * 10) / 10 + ' ' + Math.round((p.y + p.ny * k) * 10) / 10;
+    }
+    pLine.setAttribute('d', 'M' + buf.join('L'));
+    pSpec.setAttribute('d', 'M' + buf.slice(specRange[0], specRange[1] + 1).join('L'));
+
+    if (best < .05) bi = Math.floor(n * .78);
+    const hit = flat[bi];
+    const c = hit && hit.ci >= 0 ? cols[hit.ci] : null;
+    if (c) {
+      const per = c.pts.length / c.turns;
+      const t0 = Math.max(0, Math.min(c.turns - 1, hit.ti));
+      const s = c.s + (c.up ? c.turns - 1 - t0 : t0) * per;
+      const w = per * 3.2;
+      pStrain.setAttribute('d', 'M' + buf.slice(Math.floor(s), Math.ceil(Math.min(c.e, s + w)) + 1).join('L'));
+      strainMk.setAttribute('transform', `translate(${hit.x.toFixed(1)} 0)`);
+      strainMk.style.opacity = (0.4 + best * 0.6).toFixed(2);
+    }
+    if (!reduce) requestAnimationFrame(frame);
+  }
+
+  let raf = 0;
+  function restart() {
+    cancelAnimationFrame(raf);
+    if (reduce) { build(); frame(0); return; }
+    raf = requestAnimationFrame(frame);
+  }
+
+  build(); restart();
+  document.fonts.ready.then(() => { build(); restart(); });
+  addEventListener('resize', () => { build(); restart(); });
+})();
+</script>
+</body>
+</html>
