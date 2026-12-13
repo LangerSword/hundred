@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>072 — Banns</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --field:#2a353c;
+    --ink:#e7ebef;
+    --mag:#e149f3;
+    --mint:#6cda97;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--field)}
+  body{-webkit-font-smoothing:antialiased}
+  #plate{display:block;width:100vw;height:100vh}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main>
+  <h1 class="sr">Banns — a marriage rite, proclaimed three times</h1>
+  <svg id="plate" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const F = (t, a) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    return e;
+  };
+  const MINT = 'var(--mint)', MAG = 'var(--mag)', INK = 'var(--ink)', FIELD = 'var(--field)';
+
+  const svg = document.getElementById('plate');
+  const mctx = document.createElement('canvas').getContext('2d');
+  const cap = (fs) => { mctx.font = `700 ${fs}px "Space Grotesk"`; return mctx.measureText('B').actualBoundingBoxAscent; };
+  const wordW = (fs, ls) => { mctx.font = `700 ${fs}px "Space Grotesk"`; mctx.letterSpacing = `${ls}px`; const w = mctx.measureText('BANNS').width; mctx.letterSpacing = '0px'; return w; };
+
+  const L = {};
+  let ring, bloom, rc, stone;
+  let ringY = 0, ringTarget = 0, station = 0, bloomT = 1e9, armedFor = -1;
+
+  function layout() {
+    const W = innerWidth, H = innerHeight, m = W < 720;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    /* one word, one size, three impressions: the slab is the page */
+    const fs = m ? Math.min(W * 0.232, H * 0.118) : Math.min(W * 0.190, H * 0.345);
+    const ls = -fs * 0.022;
+    const capH = cap(fs);
+    const wW = wordW(fs, ls);
+
+    const cx = W / 2;
+    const railIn = m ? 30 : W * 0.040;
+    const blockH = capH * 3;
+    const top = m ? H * 0.300 : H * 0.5 - blockH / 2 - H * 0.012;
+    const B1 = top + capH, B2 = B1 + capH, B3 = B2 + capH;
+    const bandTop = B1, bandBot = B2;
+    const apexY = top - (m ? 70 : 82);
+    const pedY = B3 + (H - B3) * (m ? 0.18 : 0.30);
+    const railBot = pedY - (m ? 22 : 28);
+    const tallyY = B3 + (H - B3) * (m ? 0.34 : 0.55);
+    const folioY = B3 + (H - B3) * (m ? 0.72 : 0.82);
+
+    Object.assign(L, { cx, B1, B3, bandTop, bandBot });
+
+    svg.textContent = '';
+
+    /* ---------- defs ---------- */
+    const defs = F('defs');
+    const h = F('pattern', { id: 'hatch', patternUnits: 'userSpaceOnUse', width: 10, height: 5.2 });
+    h.appendChild(F('path', { d: 'M0 2.6 H10', stroke: INK, 'stroke-width': 1.15 }));
+    defs.appendChild(h);
+    const cp = F('clipPath', { id: 'band' });
+    cp.appendChild(F('rect', { x: 0, y: bandTop, width: W, height: capH }));
+    defs.appendChild(cp);
+    svg.appendChild(defs);
+
+    const mic = { 'font-family': '"Space Grotesk"', 'font-weight': 500, 'font-size': m ? 7.6 : 9, 'letter-spacing': m ? 1.9 : 2.8, 'text-anchor': 'middle' };
+    const yMid = (top + railBot) / 2;
+
+    /* ---------- everything that crosses the band is set twice ---------- */
+    const furniture = (col, k) => {
+      const g = F('g');
+      g.appendChild(F('path', { d: `M0 ${B1 - capH} H${W} M0 ${B3} H${W}`, stroke: col, 'stroke-opacity': .30 * k, 'stroke-width': 1 }));
+      for (const x of [railIn, W - railIn]) {
+        g.appendChild(F('path', { d: `M${x} ${top} V${railBot}`, stroke: col, 'stroke-opacity': .22 * k, 'stroke-width': 1 }));
+        let d = '';
+        for (let y = top, i = 0; y <= railBot; y += m ? 16 : 20, i++) {
+          const len = i % 5 === 0 ? (m ? 7 : 10) : (m ? 4 : 5.5);
+          d += `M${x} ${y} h${x < cx ? len : -len} `;
+        }
+        g.appendChild(F('path', { d, stroke: col, 'stroke-opacity': .30 * k, 'stroke-width': 1 }));
+      }
+      g.appendChild(F('text', { ...mic, fill: col, 'fill-opacity': .68 * k, transform: `translate(${railIn - (m ? 13 : 15)} ${yMid}) rotate(-90)` })).textContent = 'ALBUM SLEEVE';
+      g.appendChild(F('text', { ...mic, fill: col, 'fill-opacity': .68 * k, transform: `translate(${W - railIn + (m ? 13 : 15)} ${yMid}) rotate(90)` })).textContent = 'READ THRICE';
+      return g;
+    };
+
+    svg.appendChild(furniture(INK, 1));
+    svg.appendChild(F('rect', { x: 0, y: bandTop, width: W, height: capH, fill: MINT }));
+    const rev = F('g', { 'clip-path': 'url(#band)' });
+    rev.appendChild(furniture(FIELD, 1));
+    svg.appendChild(rev);
+
+    /* ---------- pediment ---------- */
+    const pw = Math.min(wW * 0.72, W * 0.44);
+    svg.appendChild(F('path', {
+      d: `M${cx - pw} ${top} L${cx} ${apexY} L${cx + pw} ${top}`,
+      fill: 'none', stroke: MINT, 'stroke-width': 1
+    }));
+
+    /* ---------- the two readings that sit outside the band ---------- */
+    const base = { 'font-family': '"Space Grotesk"', 'font-weight': 700, 'text-anchor': 'middle', 'font-size': fs, 'letter-spacing': ls };
+    const t1 = F('text', { ...base, x: cx, y: B1, fill: 'url(#hatch)' });
+    t1.textContent = 'BANNS'; svg.appendChild(t1);
+    const t3 = F('text', { ...base, x: cx, y: B3, fill: INK });
+    t3.textContent = 'BANNS'; svg.appendChild(t3);
+
+    /* ---------- the reversed reading, printed on the band ---------- */
+    const t2 = F('text', { ...base, x: cx, y: B2, fill: FIELD });
+    t2.textContent = 'BANNS'; svg.appendChild(t2);
+
+    /* ---------- the plumb line ---------- */
+    const gA = F('g');
+    gA.appendChild(F('circle', { cx, cy: apexY, r: 3.2, fill: MAG }));
+    gA.appendChild(F('path', { d: `M${cx} ${apexY} V${bandTop}`, stroke: MAG, 'stroke-width': 1 }));
+    gA.appendChild(F('path', { d: `M${cx} ${bandBot} V${pedY + 26}`, stroke: MAG, 'stroke-width': 1 }));
+    for (const y of [bandTop, bandBot]) gA.appendChild(F('path', { d: `M${cx - 5} ${y} H${cx + 5}`, stroke: MAG, 'stroke-width': 1 }));
+    for (const y of [B1 - capH / 2, B3 - capH / 2]) {
+      gA.appendChild(F('path', { d: `M${railIn} ${y} h${m ? 8 : 12} M${W - railIn} ${y} h${-(m ? 8 : 12)}`, stroke: MINT, 'stroke-width': 1.6 }));
+      gA.appendChild(F('path', { d: `M${railIn} ${y - 4} V${y + 4} M${W - railIn} ${y - 4} V${y + 4}`, stroke: MINT, 'stroke-width': 1.6 }));
+    }
+    svg.appendChild(gA);
+
+    /* ---------- plinth ---------- */
+    const gB = F('g');
+    gB.appendChild(F('rect', { x: cx - wW * (m ? 0.21 : 0.13), y: pedY, width: wW * (m ? 0.42 : 0.26), height: m ? 4 : 5, fill: MINT }));
+    gB.appendChild(F('path', { d: `M0 ${pedY + 26} H${W}`, stroke: INK, 'stroke-opacity': .16, 'stroke-width': 1 }));
+    gB.appendChild(F('path', { d: `M${cx - wW * (m ? 0.36 : 0.31)} ${pedY + 26} H${cx + wW * (m ? 0.36 : 0.31)}`, stroke: INK, 'stroke-opacity': .34, 'stroke-width': 1 }));
+    if (m) gB.appendChild(F('path', { d: `M${cx - wW * 0.52} ${pedY + 56} H${cx + wW * 0.52}`, stroke: INK, 'stroke-opacity': .17, 'stroke-width': 1 }));
+    svg.appendChild(gB);
+
+    /* ---------- tally ---------- */
+    const tk = m ? 12 : 16, gT = F('g');
+    for (let i = -1; i <= 1; i++) gT.appendChild(F('rect', { x: cx + i * (m ? 12 : 16) - 0.75, y: tallyY, width: 1.5, height: tk, fill: MINT }));
+    svg.appendChild(gT);
+
+    /* ---------- masthead, folio ---------- */
+    const mast = F('text', { ...mic, x: cx, y: apexY - (m ? 36 : 44), 'font-size': m ? 8.2 : 9.4, fill: INK, 'fill-opacity': .88, 'letter-spacing': m ? 2.4 : 3.2 });
+    mast.textContent = 'THE HUNDRED'; svg.appendChild(mast);
+    const fol = F('text', { ...mic, x: cx, y: folioY, 'letter-spacing': m ? 2.4 : 3.2, fill: INK, 'fill-opacity': .74 });
+    fol.textContent = '072 / 100'; svg.appendChild(fol);
+
+    /* ---------- live: the ring travelling the plumb line ---------- */
+    const R = m ? 14 : capH * 0.15;
+    L.R = R;
+    L.stations = [B1 - capH / 2, bandTop + capH / 2, B3 - capH / 2];
+    const gL = F('g');
+    bloom = F('circle', { cx, cy: 0, r: R, fill: 'none', stroke: MAG, 'stroke-width': 1, opacity: 0 });
+    ring = F('g');
+    rc = F('circle', { cx: 0, cy: 0, r: R, fill: 'none', stroke: MAG, 'stroke-width': 3 });
+    stone = F('path', { d: `M0 ${-R - 4} l3.4 2.6 -3.4 2.6 -3.4 -2.6 Z`, fill: MAG });
+    ring.appendChild(rc); ring.appendChild(stone);
+    gL.appendChild(bloom); gL.appendChild(ring);
+    svg.appendChild(gL);
+
+    if (!L.init) { ringY = L.stations[1]; ringTarget = ringY; L.init = true; }
+    else ringY = Math.min(L.stations[2], Math.max(L.stations[0], ringY));
+    place();
+  }
+
+  function place() {
+    if (!ring) return;
+    ring.setAttribute('transform', `translate(${L.cx} ${ringY.toFixed(2)})`);
+    bloom.setAttribute('cy', ringY.toFixed(2));
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let lastT = performance.now(), clock = 0, lastMove = -1e9, pointerY = null;
+
+  function frame(now) {
+    const dt = Math.min(64, now - lastT); lastT = now;
+    if (!ring) { requestAnimationFrame(frame); return; }
+
+    if (reduce.matches) {
+      ringTarget = L.stations[1];
+      bloomT = 1e9;
+    } else if (pointerY !== null && now - lastMove < 1600) {
+      ringTarget = Math.max(L.stations[0], Math.min(L.stations[2], pointerY));
+    } else {
+      clock += dt;
+      if (clock > 2400) { clock = 0; station = (station + 1) % 3; ringTarget = L.stations[station]; }
+    }
+
+    ringY += (ringTarget - ringY) * 0.085;
+    if (Math.abs(ringTarget - ringY) < 0.4) ringY = ringTarget;
+
+    if (Math.abs(ringY - ringTarget) < 0.6) {
+      if (armedFor !== ringTarget) { armedFor = ringTarget; bloomT = 0; }
+    } else armedFor = -1;
+
+    if (bloomT < 1) {
+      bloomT = Math.min(1, bloomT + dt / 1200);
+      const e = 1 - Math.pow(1 - bloomT, 2.4);
+      bloom.setAttribute('r', (L.R * (1 + 0.9 * e)).toFixed(2));
+      bloom.setAttribute('opacity', (1 - e) * 0.45);
+    } else if (bloom.getAttribute('opacity') !== '0') bloom.setAttribute('opacity', 0);
+
+    place();
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', (e) => { pointerY = e.clientY; lastMove = performance.now(); }, { passive: true });
+  addEventListener('pointerleave', () => { pointerY = null; });
+
+  const boot = () => layout();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot); else boot();
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 90); });
+
+  requestAnimationFrame((t) => { lastT = t; frame(t); });
+})();
+</script>
+</body>
+</html>
