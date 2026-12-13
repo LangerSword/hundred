@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>008 — Precession</title>
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --acid:#D8FF00; --ink:#0A0A0A; --paper:#FFFFFF; --red:#FF2D00; --graphite:#4E4E44;
+    --horizon:23vh; --head:60px; --cut:.58;
+    --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Courier New",monospace;
+    --grot:"Arial Black","Helvetica Neue",Helvetica,Arial,sans-serif;
+  }
+  html,body{height:100%;background:var(--acid);color:var(--ink);overflow:hidden}
+  body{font-family:var(--mono);-webkit-font-smoothing:antialiased}
+  .page{position:fixed;inset:0;background:var(--acid)}
+
+  /* field: six columns, drawn as rules */
+  .cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);z-index:1}
+  .cols i{border-left:1px solid var(--ink)}
+
+  /* head band: opaque, crops everything under it */
+  .hd{position:absolute;left:0;right:0;top:0;height:var(--head);background:var(--acid);z-index:12;
+      display:flex;align-items:flex-end;justify-content:space-between;
+      padding:0 26px 8px 46px;border-bottom:3px solid var(--ink)}
+  .hd .n{font-family:"Times New Roman",Times,serif;font-size:42px;line-height:.7;font-weight:400;letter-spacing:-.02em}
+  .hd .k{font-size:10px;letter-spacing:.28em;text-transform:uppercase;white-space:nowrap;padding-bottom:3px}
+
+  /* margin rule */
+  .rail{position:absolute;left:52px;top:var(--head);bottom:0;width:3px;background:var(--ink);z-index:2}
+  .rail::before,.rail::after{content:"";position:absolute;left:-7px;width:17px;height:3px;background:var(--ink)}
+  .rail::before{top:0}.rail::after{bottom:0}
+
+  .axx{position:absolute;left:0;height:24px;background:var(--ink);z-index:4}
+  .axx b{position:absolute;right:12px;top:50%;translate:0 -50%;background:var(--acid);color:var(--ink);
+    font:400 9px/1 var(--mono);letter-spacing:.2em;padding:4px 6px 3px;white-space:nowrap}
+
+  /* the axis through the O */
+  .axb{position:absolute;width:24px;background:var(--ink);z-index:4}
+  .axa{position:absolute;width:24px;background:var(--acid);z-index:8}
+
+  /* the machine */
+  .gyro{position:absolute;transform:translate(-50%,-50%);
+        perspective:1700px;perspective-origin:50% 44%;z-index:5}
+  .stage{position:absolute;inset:0;transform-style:preserve-3d}
+  .g{position:absolute;inset:0;margin:auto;transform-style:preserve-3d;
+     border-style:solid;border-color:var(--ink)}
+  .g1{width:100%;height:100%;border-width:12px}
+  .g2{width:70%;height:70%;border-width:10px}
+  .g3{width:44%;height:44%;border-width:8px}
+  .mk{position:absolute;display:block;background:var(--red)}
+  .g1 .mk{width:50px;height:10px;top:-11px;left:50%;margin-left:-25px}
+  .rotor{position:absolute;left:50%;top:50%;width:22%;height:22%;translate:-50% -50%;
+    border-radius:50%;border:9px solid var(--ink);background:var(--paper);z-index:2}
+  .rotor::after{content:"";position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(var(--ink) 0deg 90deg,transparent 90deg)}
+  .pin{position:absolute;left:50%;top:50%;width:5px;height:5px;background:var(--ink);
+    translate:-50% -50%;border-radius:50%;z-index:6}
+
+  /* precession needle: 90° out of phase with the pointer */
+  .prec{position:absolute;transform:translate(-50%,-50%);z-index:6;pointer-events:none}
+  .needle{position:absolute;left:50%;top:50%;width:3px;height:44%;background:var(--red);
+    transform-origin:50% 0;transform:rotate(135deg)}
+  .needle::after{content:"";position:absolute;left:-4.5px;bottom:-6px;width:12px;height:12px;background:var(--red)}
+
+
+  /* the word, cut on the horizon */
+  .word{position:absolute;z-index:9;white-space:nowrap;
+        font-family:var(--grot);font-weight:900;line-height:.75;letter-spacing:-.055em}
+  .w{position:absolute;left:0;top:0;display:block}
+  .w-a{color:var(--ink)}
+  .w-b{color:var(--paper)}
+
+  /* the horizon */
+  .band{position:absolute;left:0;right:0;bottom:0;height:var(--horizon);background:var(--ink);z-index:7}
+
+  /* instrument block */
+  .bx{position:absolute;right:0;bottom:0;width:26%;height:var(--horizon);background:var(--ink);
+      border-left:3px solid var(--acid);padding:16px 24px 13px 20px;z-index:10;
+      display:flex;flex-direction:column;justify-content:space-between;color:var(--acid)}
+  .cap{font-size:9px;letter-spacing:.3em;text-transform:uppercase}
+  .cap b{font-weight:400;background:var(--acid);color:var(--ink);padding:2px 5px 1px;letter-spacing:.16em}
+  .rd{display:flex;align-items:flex-end;gap:9px}
+  .rd .v{font-family:var(--grot);font-size:clamp(30px,3.6vw,54px);line-height:.76;font-weight:900;
+         letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .rd .u{font-size:9px;letter-spacing:.2em;padding-bottom:4px}
+  .ruler{position:relative;height:19px;border-bottom:1px solid var(--acid)}
+  .ruler i{position:absolute;bottom:0;width:1px;background:var(--acid)}
+  .ctl{display:flex;align-items:center;gap:11px}
+  .ctl span{font-size:9px;letter-spacing:.28em;text-transform:uppercase;flex:none}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:none;
+    accent-color:var(--acid);border:0;outline:0;cursor:ew-resize}
+  input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--acid)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:18px;
+    background:var(--acid);border:0;border-radius:0;margin-top:-7.5px}
+
+  /* tape: a measure running under the type inside the band */
+  .tape{position:absolute;left:210px;height:16px;z-index:9;border-bottom:1px solid var(--acid)}
+  .tape i{position:absolute;bottom:0;width:1px;background:var(--acid)}
+
+  /* labels */
+  .folio{position:absolute;left:66px;bottom:10px;z-index:11;color:var(--acid);font-size:10px;letter-spacing:.24em}
+  .folio b{font-weight:400;background:var(--acid);color:var(--ink);padding:2px 5px 1px;letter-spacing:.12em}
+  .axl{position:absolute;z-index:11;font-size:9px;letter-spacing:.22em;line-height:1}
+
+  /* crop marks */
+  .cm{position:absolute;width:20px;height:20px;z-index:13;pointer-events:none}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--ink)}
+  .cm::before{width:20px;height:3px}.cm::after{width:3px;height:20px}
+  .cm.tl{left:12px;top:12px}.cm.tr{right:12px;top:12px}
+  .cm.bl,.cm.br{bottom:10px}
+  .cm.bl::before,.cm.bl::after,.cm.br::before,.cm.br::after{background:var(--acid)}
+  .cm.tl::before,.cm.tr::before{top:0}.cm.tl::after,.cm.tr::after{top:0}
+  .cm.bl::before,.cm.br::before{bottom:0}.cm.bl::after,.cm.br::after{bottom:0}
+  .cm.tl::before,.cm.tl::after,.cm.bl::before,.cm.bl::after{left:0}
+  .cm.tr::before,.cm.tr::after,.cm.br::before,.cm.br::after{right:0}
+
+  @media (max-width:760px){
+    :root{--head:50px}
+    .hd{padding:0 14px 7px 26px}
+    .hd .n{font-size:30px}
+    .hd .k{font-size:8px;letter-spacing:.15em}
+    .hd .k.d{display:none}
+    .rail{left:24px;width:2px}
+    .rail::before,.rail::after{left:-5px;width:13px;height:2px}
+    .axx{height:16px}
+    .axb,.axa{width:16px}
+    .g1{border-width:9px}.g2{border-width:7px}.g3{border-width:6px}
+    .g1 .mk{width:32px;height:8px;top:-9px;margin-left:-16px}
+    .bx{width:100%;border-left:0;border-top:3px solid var(--acid);padding:12px 16px 11px 32px;
+        justify-content:space-between;gap:4px}
+    .bx .ruler{height:14px}
+    .rd .v{font-size:30px}
+    .folio{font-size:9px}
+    .axl{display:none}
+    .cm{width:14px;height:14px}.cm::before{width:14px}.cm::after{height:14px}
+  }
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <div class="cols"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="rail"></div>
+  <div class="axx" id="axx"><b id="dia">Ø 000</b></div>
+  <div class="axb" id="axb"></div>
+  <div class="axa" id="axa"></div>
+
+  <div class="gyro" id="gyro">
+    <div class="stage">
+      <div class="g g1"><i class="mk"></i></div>
+      <div class="g g2"></div>
+      <div class="g g3"></div>
+      <div class="rotor" id="rotor"></div>
+    </div>
+    <div class="pin"></div>
+  </div>
+
+  <div class="prec" id="prec"><div class="needle" id="needle"></div></div>
+
+  <div class="band"></div>
+  <div class="word" id="word"><span class="w w-a" id="wa">GYRO</span><span class="w w-b" id="wb">GYRO</span></div>
+
+  <div class="bx">
+    <div class="cap">Rate <b>live</b></div>
+    <div class="rd"><span class="v" id="rate">000</span><span class="u">RPM</span></div>
+    <div class="ruler" id="ruler"></div>
+    <div class="ctl"><span>Spin</span><input type="range" id="spin" min="0" max="100" value="44" aria-label="Spin"></div>
+  </div>
+
+  <span class="folio"><b>008</b>&nbsp;/100</span>
+  <div class="tape" id="tape"></div>
+  <span class="axl" id="axl-z">Z</span>
+  <span class="axl" id="axl-x">X</span>
+
+  <header class="hd">
+    <span class="n">008</span>
+    <span class="k">Three gimbals</span>
+    <span class="k d" style="color:var(--graphite)">Gyroscope&nbsp;/&nbsp;</span><span class="k">Machine</span>
+  </header>
+
+  <i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
+</div>
+
+<script>
+(function(){
+  var R = document.documentElement, page = document.getElementById('page');
+  var wa = document.getElementById('wa'), wb = document.getElementById('wb'), word = document.getElementById('word');
+  var gyro = document.getElementById('gyro'), prec = document.getElementById('prec');
+  var axb = document.getElementById('axb'), axa = document.getElementById('axa'), axx = document.getElementById('axx');
+  var needle = document.getElementById('needle');
+  var g = [document.querySelector('.g1'), document.querySelector('.g2'), document.querySelector('.g3')];
+  var rotor = document.getElementById('rotor'), rate = document.getElementById('rate'), spin = document.getElementById('spin');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  (function(){
+    var rs = '';
+    for (var k = 0; k <= 50; k++)
+      rs += '<i style="left:' + (k / 50 * 100).toFixed(2) + '%;height:' + (k % 10 === 0 ? 19 : k % 5 === 0 ? 12 : 6) + 'px"></i>';
+    document.getElementById('ruler').innerHTML = rs;
+    var ts = '';
+    for (var j = 0; j <= 88; j++)
+      ts += '<i style="left:' + (j / 88 * 100).toFixed(2) + '%;height:' + (j % 8 === 0 ? 16 : j % 4 === 0 ? 10 : 5) + 'px"></i>';
+    document.getElementById('tape').innerHTML = ts;
+  })();
+
+  function layout(){
+    var w = page.clientWidth, h = page.clientHeight, cs = getComputedStyle(R);
+    var head = parseFloat(cs.getPropertyValue('--head'));
+    var small = w < 760;
+    var band = document.querySelector('.band'), bx = document.querySelector('.bx');
+    var cutf = small ? 0.42 : 0.58;
+
+    word.style.fontSize = small ? '38vw' : '26vw';
+    word.style.left = small ? '-12vw' : '-1.2vw';
+    var wh = wa.getBoundingClientRect().height;
+
+    var blockH = small ? Math.round(h * 0.215) : Math.round(h * 0.23);
+    var wordTop = small ? (h - blockH - 10 - wh) : null;
+
+    /* desktop: the band is the horizon the word hangs from.
+       mobile: the word sits whole on the block, its cut still on the band edge */
+    var horizon;
+    if (small) { horizon = wordTop + wh * cutf; }
+    else { horizon = h - blockH; wordTop = horizon - wh * cutf; }
+    word.style.top = wordTop + 'px';
+
+    band.style.top = horizon + 'px';
+    band.style.height = (h - horizon) + 'px';
+    band.style.bottom = 'auto';
+    if (small) { bx.style.height = blockH + 'px'; bx.style.top = (h - blockH) + 'px'; bx.style.bottom = 'auto'; }
+    else { bx.style.height = (h - horizon) + 'px'; bx.style.top = horizon + 'px'; bx.style.bottom = 'auto'; }
+
+    /* the axis passes through the letter O */
+    var n = wa.firstChild, rng = document.createRange();
+    rng.setStart(n, 3); rng.setEnd(n, 4);
+    var o = rng.getBoundingClientRect();
+    var ax = Math.min(w * (small ? 0.86 : 0.8), Math.max(w * 0.3, o.left + o.width / 2));
+    axb.style.left = axa.style.left = (ax - 12) + 'px';
+    axb.style.top = head + 'px';
+    axb.style.height = Math.max(0, horizon - head) + 'px';
+    axa.style.top = horizon + 'px';
+    axa.style.height = (h - horizon) + 'px';
+    axb.style.width = axa.style.width = (small ? 16 : 24) + 'px';
+
+    /* the machine rests on the type */
+    var gs = Math.round(Math.min(w, h) * (small ? 0.78 : 0.68));
+    gyro.style.width = gyro.style.height = gs + 'px';
+    prec.style.width = prec.style.height = gs + 'px';
+    var cy = wordTop - gs / 2;
+    gyro.style.left = prec.style.left = ax + 'px';
+    gyro.style.top = prec.style.top = cy + 'px';
+
+    axx.style.top = (cy - (small ? 8 : 12)) + 'px';
+    axx.style.height = (small ? 16 : 24) + 'px';
+    axx.style.width = Math.max(0, ax - gs / 2 + 14) + 'px';
+    document.getElementById('dia').textContent = 'Ø ' + gs;
+
+
+    var folio = document.querySelector('.folio');
+    if (small) { folio.style.top = (h - blockH + 10) + 'px'; folio.style.bottom = 'auto'; folio.style.left = 'auto'; folio.style.right = '14px'; }
+    else { folio.style.top = 'auto'; folio.style.bottom = '10px'; folio.style.left = '66px'; folio.style.right = 'auto'; }
+
+    /* register the two copies of the word on the horizon */
+    var b = wa.getBoundingClientRect();
+    var cut = Math.min(b.height, Math.max(0, horizon - b.top));
+    wa.style.clipPath = 'inset(0 0 ' + (b.height - cut).toFixed(2) + 'px 0)';
+    wb.style.clipPath = 'inset(' + cut.toFixed(2) + 'px 0 0 0)';
+
+    var tape = document.getElementById('tape');
+    tape.style.bottom = '14px';
+    tape.style.width = Math.max(0, (small ? 0 : w * 0.74) - 210) + 'px';
+    tape.style.display = small ? 'none' : 'block';
+
+    var Z = document.getElementById('axl-z'), X = document.getElementById('axl-x');
+    Z.style.right = (w - ax + 28) + 'px'; Z.style.left = 'auto';
+    Z.style.top = (h - 46) + 'px';
+    Z.style.color = 'var(--acid)';
+    X.style.left = '66px'; X.style.top = (cy - 24) + 'px';
+  }
+
+  var tx = 0, ty = 0, cx = 0, cy0 = 0, rateVal = 0, t0 = performance.now();
+  function frame(now){
+    var t = (now - t0) / 1000;
+    cx += (tx - cx) * 0.07; cy0 += (ty - cy0) * 0.07;
+    var sp = (+spin.value - 50) / 50, dir = sp < 0 ? -1 : 1, v = 0.14 + Math.abs(sp) * 0.42;
+    var tt = reduce ? 0.6 : t * v * dir;
+
+    /* the outer gimbal answers the cross axis: precession, 90° out of phase */
+    g[0].style.transform = 'rotateX(' + (-cx * 24).toFixed(2) + 'deg) rotateY(' + (cy0 * 24).toFixed(2) + 'deg) rotateZ(' + (tt * 12).toFixed(2) + 'deg)';
+    g[1].style.transform = 'rotateY(' + (cx * 42).toFixed(2) + 'deg) rotateX(' + (-cy0 * 42).toFixed(2) + 'deg) rotateZ(' + (-tt * 38).toFixed(2) + 'deg)';
+    g[2].style.transform = 'rotateX(' + (cx * 64 + Math.sin(tt * 1.6) * 14).toFixed(2) + 'deg) rotateY(' + (cy0 * 64).toFixed(2) + 'deg) rotateZ(' + (tt * 120).toFixed(2) + 'deg)';
+    rotor.style.transform = 'rotateZ(' + (tt * 540).toFixed(1) + 'deg)';
+
+    needle.style.transform = 'rotate(' + (Math.atan2(cy0, cx) * 180 / Math.PI + 90).toFixed(2) + 'deg)';
+
+    rateVal += (Math.abs(sp) * 92 + Math.hypot(cx, cy0) * 46 - rateVal) * 0.06;
+    rate.textContent = String(Math.round(rateVal * 10)).padStart(3, '0');
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', function(e){
+    tx = (e.clientX / innerWidth) * 2 - 1; ty = (e.clientY / innerHeight) * 2 - 1;
+  }, {passive:true});
+  addEventListener('pointerdown', function(e){
+    tx = (e.clientX / innerWidth) * 2 - 1; ty = (e.clientY / innerHeight) * 2 - 1;
+  }, {passive:true});
+  addEventListener('resize', layout);
+  addEventListener('load', layout);
+  layout();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
