@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>066 — Refraction</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --field:#303c2a;
+  --paper:#e9efe7;
+  --signal:#49dbf3;
+  --measure:#dab36c;
+  --micro:9.6px;
+  --pad:6.4vw;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--field);color:var(--paper)}
+body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.sheet{position:fixed;inset:0;overflow:hidden}
+
+.stack,.type{position:absolute;inset:0;display:flex;flex-direction:column}
+.stack{z-index:1}
+.type{z-index:5;pointer-events:none}
+
+.b1{height:7.5%}
+.b2{height:20.5%}
+.b3{height:14%}
+.b4{height:7%}
+.b5{height:31%}
+.b6{height:20%}
+
+.band{position:relative;width:100%;flex:none}
+.band::after{
+  content:"";position:absolute;inset:0;
+  background-image:repeating-linear-gradient(var(--ha,55deg),
+    transparent 0 var(--hs,14px),
+    var(--hc,transparent) var(--hs,14px) calc(var(--hs,14px) + 1px));
+}
+.n1{background:var(--field);--ha:64deg;--hs:26px;--hc:rgba(233,239,231,.09)}
+.n2{background:var(--paper);--ha:116deg;--hs:30px;--hc:rgba(48,60,42,.085)}
+.n3{background:var(--measure);--ha:52deg;--hs:15px;--hc:rgba(48,60,42,.20)}
+.n4{background:var(--signal);--ha:90deg;--hs:22px;--hc:rgba(48,60,42,.20)}
+.n5{background:var(--field);--ha:-58deg;--hs:9px;--hc:rgba(233,239,231,.13)}
+.n6{background:var(--paper);--ha:70deg;--hs:38px;--hc:rgba(48,60,42,.075)}
+
+#plate{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+
+.cell{position:relative;width:100%;flex:none}
+.micro{font-size:var(--micro);font-weight:500;letter-spacing:.24em;text-transform:uppercase;line-height:1}
+
+/* masthead */
+.mast{position:absolute;left:var(--pad);right:4.4vw;top:0;height:100%;display:flex;align-items:center;gap:18px}
+.mast .num{font-family:"Instrument Serif",serif;font-style:italic;font-size:1.8vw;line-height:1;letter-spacing:.01em}
+.mast .num i{font-style:normal;font-family:"Space Grotesk",sans-serif;font-size:9px;letter-spacing:.2em;opacity:.5;margin-left:6px}
+.mast .vr{width:1px;height:15px;background:rgba(233,239,231,.32);flex:none}
+.mast .grow{flex:1}
+.mast .mv{color:var(--measure)}
+.mast .mv b{font-weight:400;opacity:.55;margin:0 .55em}
+
+/* clause I */
+.c2 .blk{position:absolute;left:var(--pad);top:17%}
+.c2 .rk{display:flex;align-items:center;gap:11px;margin-bottom:1.6vh}
+.c2 .rk b{display:block;width:38px;height:1px;background:var(--field);opacity:.5}
+.c2 .rk span{font-size:9px;letter-spacing:.34em;text-transform:uppercase;font-weight:500;color:var(--field);opacity:.75}
+.c2 h1{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;
+  font-size:3.4vw;line-height:1.02;letter-spacing:-.012em;color:var(--field)}
+
+/* diagram band */
+.c3 .sec{position:absolute;left:var(--pad);bottom:18px;font-size:8.8px;font-weight:500;
+  letter-spacing:.32em;text-transform:uppercase;color:var(--field);opacity:.68}
+
+/* instrument band */
+.c4 .g{position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);display:flex;align-items:baseline;gap:12px}
+.c4 b{font-size:2.9vw;font-weight:700;line-height:.82;letter-spacing:-.035em;color:var(--field)}
+.c4 span{font-size:8.2px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:var(--field)}
+
+/* clause II */
+.c5 .blk{position:absolute;left:var(--pad);top:34%}
+.c5 .rk{display:flex;align-items:center;gap:11px;margin-bottom:1.8vh}
+.c5 .rk b{display:block;width:38px;height:1px;background:var(--measure);opacity:.7}
+.c5 .rk span{font-size:9px;letter-spacing:.34em;text-transform:uppercase;font-weight:500;color:var(--measure)}
+.c5 p{font-family:"Instrument Serif",serif;font-style:italic;font-size:5.15vw;line-height:.96;color:var(--paper)}
+
+/* legend + footer */
+.c6 .legend{position:absolute;left:var(--pad);top:26px;display:flex;gap:26px}
+.c6 .legend div{display:flex;align-items:center;gap:8px;font-size:8.2px;letter-spacing:.22em;
+  text-transform:uppercase;font-weight:500;color:var(--field)}
+.c6 .legend i{display:block;flex:none}
+.i-ray{width:20px;height:5px;background:var(--signal);border-top:1px solid var(--field);border-bottom:1px solid var(--field)}
+.i-meas{width:1px;height:11px;background:var(--field)}
+.i-med{width:13px;height:11px;background-image:repeating-linear-gradient(50deg,var(--field) 0 1px,transparent 1px 4px)}
+.c6 .foot{position:absolute;left:var(--pad);right:4.4vw;bottom:20px;display:flex;align-items:flex-end;justify-content:space-between}
+.c6 .foot .ti{font-family:"Instrument Serif",serif;font-style:italic;font-size:2.6vw;line-height:.86;color:var(--field)}
+.c6 .foot .fo{font-size:8.4px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:var(--field);opacity:.65}
+
+@media (max-width:720px){
+  :root{--micro:8.2px;--pad:6vw}
+  .b1{height:6.5%}.b2{height:17.5%}.b3{height:14%}.b4{height:8.5%}.b5{height:32%}.b6{height:21%}
+  .n1{--hs:22px}.n2{--hs:26px}.n3{--hs:13px}.n4{--hs:20px}.n5{--hs:8px}.n6{--hs:30px}
+  .mast{gap:11px;right:5vw}
+  .mast .num{font-size:4.6vw}
+  .mast .num i{font-size:7.4px}
+  .mast .hundred{display:none}
+  .c2 .blk{top:20%}
+  .c2 h1{font-size:7.2vw;line-height:1.04}
+  .c5 p{font-size:8.4vw;line-height:1}
+  .c4 b{font-size:7.4vw}
+  .c3 .sec{bottom:14px}
+  .c6 .legend{gap:15px;top:20px}
+  .c6 .foot .ti{font-size:6.8vw}
+  .c6 .foot{bottom:16px}
+}
+</style>
+</head>
+<body>
+<main class="sheet" aria-label="Refraction — a manifesto cut into five media; the reading line bends at every clause">
+
+  <div class="stack" aria-hidden="true">
+    <section class="band b1 n1"></section>
+    <section class="band b2 n2"></section>
+    <section class="band b3 n3"></section>
+    <section class="band b4 n4"></section>
+    <section class="band b5 n5"></section>
+    <section class="band b6 n6"></section>
+  </div>
+
+  <canvas id="plate" aria-hidden="true"></canvas>
+
+  <div class="type">
+    <div class="cell b1 c1">
+      <div class="mast micro">
+        <span class="num">066<i>/100</i></span>
+        <span class="vr"></span>
+        <span class="hundred">The Hundred</span>
+        <span class="grow"></span>
+        <span class="mv">Fashion Editorial<b>&#183;</b>Manifesto</span>
+      </div>
+    </div>
+
+    <div class="cell b2 c2">
+      <div class="blk">
+        <div class="rk"><b></b><span>I</span></div>
+        <h1>Nothing passes<br>unchanged.</h1>
+      </div>
+    </div>
+
+    <div class="cell b3 c3">
+      <span class="sec">Section 066</span>
+    </div>
+
+    <div class="cell b4 c4">
+      <div class="g"><b id="ang">34&#176;</b><span>Incidence</span></div>
+    </div>
+
+    <div class="cell b5 c5">
+      <div class="blk">
+        <div class="rk"><b></b><span>II</span></div>
+        <p>Cut.<br>Then begin again.</p>
+      </div>
+    </div>
+
+    <div class="cell b6 c6">
+      <div class="legend">
+        <div><i class="i-ray"></i><span>Ray</span></div>
+        <div><i class="i-meas"></i><span>Measure</span></div>
+        <div><i class="i-med"></i><span>Medium</span></div>
+      </div>
+      <div class="foot">
+        <span class="ti">Refraction</span>
+        <span class="fo">066 / 100</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const cv = document.getElementById('plate');
+  const ctx = cv.getContext('2d');
+  const F = { field: '#303c2a', paper: '#e9efe7', signal: '#49dbf3', measure: '#dab36c' };
+  const DARK = [1, 0, 0, 0, 1, 0];
+  const N = [1.00, 1.52, 1.33, 2.42, 1.00];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const angEl = document.getElementById('ang');
+  const mob = () => innerWidth <= 720;
+  const rad = (d) => d * Math.PI / 180;
+
+  let W = 0, H = 0, tops = [], theta = 0.6, target = 0.6, pointer = 0, idleT = 0;
+
+  const ink = (i, a) => DARK[i] ? `rgba(233,239,231,${a})` : `rgba(48,60,42,${a})`;
+  const bandAt = (y) => {
+    for (let i = 0; i < tops.length; i++) {
+      const b = i < tops.length - 1 ? tops[i + 1] : H;
+      if (y >= tops[i] - 0.5 && y < b) return i;
+    }
+    return tops.length - 1;
+  };
+  const line = (x1, y1, x2, y2, c, w, dash) => {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.setLineDash(dash || []);
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  const txt = (s, x, y, o) => {
+    o = o || {};
+    ctx.save();
+    ctx.font = o.font || '500 8.5px "Space Grotesk", sans-serif';
+    ctx.fillStyle = o.c || F.field;
+    ctx.textAlign = o.a || 'left';
+    ctx.textBaseline = o.b || 'alphabetic';
+    try { ctx.letterSpacing = o.ls == null ? '0.09em' : o.ls; } catch (e) {}
+    ctx.fillText(s, x, y);
+    ctx.restore();
+  };
+
+  function measure() {
+    W = innerWidth; H = innerHeight;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tops = [...document.querySelectorAll('.band')].map((b) => b.getBoundingClientRect().top);
+  }
+
+  function rayPath(tIn) {
+    const ex = W * (mob() ? 0.56 : 0.44);
+    let x = ex, y = tops[1];
+    const pts = [{ x, y }], angs = [tIn];
+    let t = tIn;
+    for (let i = 0; i < 4; i++) {
+      const yb = tops[i + 2];
+      x += (yb - y) * Math.tan(t); y = yb;
+      pts.push({ x, y });
+      const s = N[i] * Math.sin(t) / N[i + 1];
+      t = Math.asin(Math.max(-1, Math.min(1, s)));
+      angs.push(t);
+    }
+    const yb = H - 40;
+    x += (yb - y) * Math.tan(t); y = yb;
+    pts.push({ x, y });
+    return { pts, angs };
+  }
+
+  const range = () => mob() ? [rad(4), rad(11)] : [rad(20), rad(48)];
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const R = rayPath(theta), p = R.pts, a = R.angs;
+
+    /* top edge ticks */
+    const step = W / 28;
+    for (let x = 0; x <= W; x += step) line(x, 0, x, 5, 'rgba(218,179,108,.40)', 1);
+
+    /* interfaces: a cut rule just inside the upper band, plus a ghost rule */
+    for (let i = 0; i < 5; i++) {
+      const y = tops[i + 1];
+      const c = DARK[i] ? F.measure : F.field;
+      ctx.globalAlpha = 0.9; line(0, y - 1.4, W, y - 1.4, c, 1.2);
+      ctx.globalAlpha = 0.18; line(0, y - 8.4, W, y - 8.4, c, 1);
+      ctx.globalAlpha = 1;
+    }
+
+    /* left apparatus: index inside, thickness outside */
+    if (!mob()) {
+      const xd = Math.round(W * 0.031);
+      for (let i = 1; i <= 5; i++) {
+        const y0 = tops[i], y1 = i < 5 ? tops[i + 1] : H;
+        line(xd, y0, xd, y1, ink(i, 0.42), 1);
+        line(xd - 5, y0, xd + 5, y0, ink(i, 0.7), 1);
+        const cy = (y0 + y1) / 2;
+        txt(((y1 - y0) / H).toFixed(2), xd - 9, cy + 3,
+          { a: 'right', c: ink(i, 0.72), font: '500 8.2px "Space Grotesk", sans-serif' });
+        txt('0' + i, xd + 10, y0 + 15,
+          { c: i === 5 ? F.measure : ink(i, 0.55), font: '700 8.2px "Space Grotesk", sans-serif', ls: '0.12em' });
+      }
+      line(xd - 5, H - 0.5, xd + 5, H - 0.5, ink(5, 0.7), 1);
+    }
+
+    /* right ladder: depth + index of refraction */
+    if (!mob()) {
+      const xl = Math.round(W - W * 0.048);
+      for (let i = 1; i <= 5; i++) {
+        const y0 = tops[i], y1 = i < 5 ? tops[i + 1] : H;
+        line(xl, y0, xl, y1, ink(i, 0.45), 1);
+        line(xl - 22, y0, xl, y0, ink(i, 0.7), 1);
+        txt(((y0 - tops[1]) / (H - tops[1])).toFixed(2), xl - 27, y0 + 3,
+          { a: 'right', c: ink(i, 0.72), font: '500 8.4px "Space Grotesk", sans-serif' });
+        txt(N[i - 1].toFixed(2), xl + 11, (y0 + y1) / 2 + 3,
+          { c: i < 5 && DARK[i] ? F.measure : ink(i, 0.85), font: '700 9.2px "Space Grotesk", sans-serif', ls: '0.05em' });
+      }
+      line(xl - 22, H - 0.5, xl, H - 0.5, ink(5, 0.7), 1);
+    }
+
+    const HW = mob() ? 6.5 : 8;
+    /* wavefronts: spacing set by each medium's index */
+    const LAM = N.map((n) => 46 / n);
+    let carry = 0;
+    for (let i = 0; i < 5; i++) {
+      const A = p[i], B = p[i + 1];
+      const len = Math.hypot(B.x - A.x, B.y - A.y);
+      if (len < 2) continue;
+      const ux = (B.x - A.x) / len, uy = (B.y - A.y) / len;
+      const qx = -uy, qy = ux;
+      let d = carry, n = 0;
+      if (d < 4) d += LAM[i];
+      for (; d < len - 2; d += LAM[i], n++) {
+        const cx = A.x + ux * d, cy = A.y + uy * d;
+        const k = bandAt(cy);
+        const ww = HW + (n % 4 === 0 ? 15 : 3);
+        line(cx + qx * ww, cy + qy * ww, cx - qx * ww, cy - qy * ww, ink(k, n % 4 === 0 ? 0.5 : 0.34), 1);
+      }
+      carry = d - len;
+    }
+
+    /* the beam, cut at every interface */
+    ctx.lineCap = 'butt';
+    for (let i = 0; i < 5; i++) {
+      const A = p[i], B = p[i + 1];
+      const len = Math.hypot(B.x - A.x, B.y - A.y);
+      if (len < 2) continue;
+      const ux = (B.x - A.x) / len, uy = (B.y - A.y) / len;
+      const qx = -uy, qy = ux, k = bandAt((A.y + B.y) / 2);
+      ctx.beginPath();
+      ctx.moveTo(A.x + qx * HW, A.y + qy * HW);
+      ctx.lineTo(B.x + qx * HW, B.y + qy * HW);
+      ctx.lineTo(B.x - qx * HW, B.y - qy * HW);
+      ctx.lineTo(A.x - qx * HW, A.y - qy * HW);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(73,219,243,' + (DARK[k] ? 0.13 : 0.17) + ')';
+      ctx.fill();
+      ctx.strokeStyle = ink(k, 0.5); ctx.lineWidth = 1.1; ctx.stroke();
+      line(A.x + qx * HW, A.y + qy * HW, A.x - qx * HW, A.y - qy * HW, ink(k, 0.5), 1);
+      line(B.x + qx * HW, B.y + qy * HW, B.x - qx * HW, B.y - qy * HW, ink(k, 0.5), 1);
+    }
+    ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y);
+    for (let i = 1; i < p.length; i++) ctx.lineTo(p[i].x, p[i].y);
+    ctx.strokeStyle = F.signal; ctx.lineWidth = 1.4; ctx.stroke();
+
+    /* incident stub above the entry plane */
+    const s = Math.sin(theta), c0 = Math.cos(theta);
+    line(p[0].x - s * 52, p[0].y - c0 * 52, p[0].x, p[0].y, F.signal, 1.2, [5, 4]);
+
+    /* arrowhead before the target */
+    const q = p[p.length - 2], e = p[p.length - 1];
+    const dx = e.x - q.x, dy = e.y - q.y, L = Math.hypot(dx, dy) || 1;
+    const ux = dx / L, uy = dy / L;
+    const hx = e.x - ux * 26, hy = e.y - uy * 26;
+    ctx.beginPath();
+    ctx.moveTo(hx + ux * 10, hy + uy * 10);
+    ctx.lineTo(hx - uy * 6 - ux * 1.5, hy + ux * 6 - uy * 1.5);
+    ctx.lineTo(hx + uy * 6 - ux * 1.5, hy - ux * 6 - uy * 1.5);
+    ctx.closePath();
+    ctx.fillStyle = F.signal; ctx.fill();
+    ctx.strokeStyle = 'rgba(48,60,42,.65)'; ctx.lineWidth = 0.9; ctx.stroke();
+
+    /* entry plate + live incidence figure */
+    const ex = p[0].x, ey = p[0].y;
+    line(ex - 40, ey - 1.4, ex + 40, ey - 1.4, F.measure, 2.6);
+    line(ex - 40, ey - 11, ex - 40, ey - 1.4, F.measure, 1);
+    line(ex + 40, ey - 11, ex + 40, ey - 1.4, F.measure, 1);
+    ctx.fillStyle = F.signal; ctx.fillRect(ex - 3, ey - 5, 6, 7);
+    if (!mob()) txt((theta * 180 / Math.PI).toFixed(0) + '\u00B0', ex + 54, ey - 15,
+      { c: F.signal, font: '700 10.5px "Space Grotesk", sans-serif', ls: '0.03em' });
+
+    /* crossings: normal, arcs, refracted figure */
+    for (let j = 1; j <= 4; j++) {
+      const pt = p[j], y = pt.y, bi = j + 1;
+      const tIn = a[j - 1], tOut = a[j];
+      line(pt.x, y - 38, pt.x, y + 38, ink(bi, 0.34), 1, [2, 4]);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = ink(bi - 1, 0.62);
+      ctx.beginPath(); ctx.arc(pt.x, y, 24, -Math.PI / 2 - tIn, -Math.PI / 2); ctx.stroke();
+      ctx.strokeStyle = ink(bi, 0.85);
+      ctx.beginPath(); ctx.arc(pt.x, y, 31, Math.PI / 2 - tOut, Math.PI / 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pt.x, y, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = ink(bi, 0.9); ctx.fill();
+      if (!(mob() && (j === 2 || j === 3))) {
+        const mid = Math.PI / 2 - tOut / 2;
+        txt((tOut * 180 / Math.PI).toFixed(1) + '\u00B0', pt.x + Math.cos(mid) * 47, pt.y + Math.sin(mid) * 47 + 3,
+          { a: 'center', c: ink(bi, 0.95), font: '500 9px "Space Grotesk", sans-serif' });
+      }
+    }
+
+    /* degree scale in the cyan band */
+    const yb = tops[4] - 11;
+    const [lo, hi] = range();
+    const x1 = W * 0.215, x2 = W * (mob() ? 0.60 : 0.335);
+    line(x1, yb, x2, yb, ink(3, 0.55), 1);
+    for (let d = 0; d <= 60; d += 5) {
+      const t = rad(d);
+      if (t < lo - 1e-6 || t > hi + 1e-6) continue;
+      const x = x1 + (t - lo) / (hi - lo) * (x2 - x1);
+      line(x, yb, x, yb - (d % 10 === 0 ? 6 : 3.5), ink(3, 0.55), 1);
+    }
+    const mx = x1 + (theta - lo) / (hi - lo) * (x2 - x1);
+    ctx.beginPath(); ctx.moveTo(mx, yb + 1); ctx.lineTo(mx - 5, yb + 9); ctx.lineTo(mx + 5, yb + 9);
+    ctx.closePath(); ctx.fillStyle = F.field; ctx.fill();
+    line(mx, yb, mx, yb - 11, ink(3, 0.9), 1.4);
+
+    /* target plate at the foot */
+    line(e.x - 34, e.y, e.x + 34, e.y, ink(5, 0.9), 2.4);
+    line(e.x, e.y, e.x, H - 4, ink(5, 0.32), 1);
+    if (!mob()) txt((e.x / W).toFixed(2), e.x - 40, e.y - 8,
+      { a: 'right', c: ink(5, 0.68), font: '500 8px "Space Grotesk", sans-serif' });
+
+    angEl.textContent = (theta * 180 / Math.PI).toFixed(0) + '\u00B0';
+  }
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(64, now - prev); prev = now;
+    if (pointer && now - lastMove > 6500) pointer = 0;
+    if (!pointer) {
+      idleT += dt;
+      if (!reduce) {
+        const [lo, hi] = range();
+        target = (lo + hi) / 2 + (hi - lo) * 0.44 * Math.sin(idleT / 2600);
+      } else target = (range()[0] + range()[1]) / 2;
+    }
+    theta += (target - theta) * 0.09;
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  let lastMove = -1e9;
+  addEventListener('pointermove', (ev) => {
+    const [lo, hi] = range();
+    const f = Math.max(0, Math.min(1, (ev.clientX / W - 0.12) / 0.76));
+    target = lo + (hi - lo) * f;
+    pointer = 1;
+    lastMove = performance.now();
+  }, { passive: true });
+
+  const relayout = () => { measure(); draw(); };
+  addEventListener('resize', relayout);
+  measure(); draw();
+  document.fonts.ready.then(relayout);
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
