@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>065 — Type High</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#eaded7;
+    --ink:#431934;
+    --mag:#b8147e;
+    --teal:#22a08d;
+    --m:3.1vw;
+    --micro:10px;
+    --tr:.2em;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  .sheet{position:fixed;inset:0;overflow:hidden;touch-action:none}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #stage text{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}
+
+  .micro{
+    font-size:var(--micro);line-height:1.5;letter-spacing:var(--tr);
+    text-transform:uppercase;white-space:nowrap;
+  }
+  .abs{position:absolute}
+
+  .mast{left:var(--m);top:calc(var(--m) - 6px)}
+  .folio{
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:2.35vw;line-height:.82;letter-spacing:-.02em;
+  }
+  .folio span{
+    font-family:"Instrument Sans",Helvetica,sans-serif;font-style:normal;
+    font-size:var(--micro);letter-spacing:var(--tr);vertical-align:.9em;margin-left:.45em;
+    opacity:.6;
+  }
+  .ttl{
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:2.15vw;line-height:1;letter-spacing:-.01em;margin-top:.62em;
+  }
+  .creds{margin-top:1.05em;line-height:1.55;opacity:.78}
+  .creds div + div{opacity:.62}
+
+  .ctrl{
+    position:absolute;right:var(--m);bottom:calc(var(--m) - 4px);
+    display:flex;align-items:flex-end;gap:18px;
+  }
+  .chips{display:flex;border:1px solid var(--ink)}
+  .chips i{display:block;width:19px;height:19px}
+  .chips i + i{border-left:1px solid var(--ink)}
+  .reg{text-align:right;line-height:1.3}
+  .reg .v{font-size:14px;letter-spacing:.05em;font-weight:500}
+  .reg .k{opacity:.66}
+  .reg .v i{display:inline-block;width:5px;height:5px;background:var(--teal);margin-right:6px;vertical-align:1px}
+
+  @media (max-width:720px){
+    :root{--m:5.2vw;--micro:8.4px;--tr:.14em}
+    .folio{font-size:8.4vw}
+    .ttl{font-size:5.4vw}
+    .ctrl{gap:12px}
+    .chips i{width:12px;height:12px}
+    .reg .v{font-size:12px}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+  <svg id="stage" aria-hidden="true"></svg>
+
+  <div class="abs mast">
+    <div class="folio">065<span>/100</span></div>
+    <h1 class="ttl">Type High</h1>
+    <div class="creds micro"><div>a letter</div><div>Fashion Editorial</div><div>The Hundred</div></div>
+  </div>
+
+  <div class="ctrl">
+    <div class="chips" aria-hidden="true">
+      <i style="background:var(--bg)"></i><i style="background:var(--ink)"></i>
+      <i style="background:var(--mag)"></i><i style="background:var(--teal)"></i>
+    </div>
+    <div class="reg micro">
+      <div class="k">Feed</div>
+      <div class="v"><i></i><span id="readout">+00 &nbsp;&minus;00</span></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const INK = '#431934', MAG = '#b8147e', TEAL = '#22a08d', BG = '#eaded7';
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('stage');
+  const readout = document.getElementById('readout');
+  const reduceQ = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let W = 0, H = 0, M = false, fieldG = null;
+  const met = { w: 453, a: 531, d: 16 };
+  function measure() {
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = 'italic 400 1000px "Instrument Serif"';
+    const m = c.measureText('a');
+    met.w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    met.a = m.actualBoundingBoxAscent;
+    met.d = m.actualBoundingBoxDescent;
+  }
+
+  /* the sheet: rows of the letter, set colossal, cropped at the trim */
+  const SHEET_D = [
+    { y: 0.185, h: 0.285, x: -0.05, e: 1.030, m: 'ink' },
+    { y: 0.455, h: 0.285, x: -0.05, e: 0.690, m: 'wire' },
+    { y: 0.725, h: 0.285, x: -0.05, e: 0.955, m: 'ink' },
+    { y: 0.995, h: 0.285, x: -0.05, e: 0.610, m: 'wire' }
+  ];
+  const SHEET_M = [
+    { y: 0.135, h: 0.125, x: -0.05, e: 1.00, m: 'ink' },
+    { y: 0.300, h: 0.125, x: -0.05, e: 0.620, m: 'wire' },
+    { y: 0.465, h: 0.125, x: -0.05, e: 1.05, m: 'ink' },
+    { y: 0.630, h: 0.125, x: -0.05, e: 0.560, m: 'wire' },
+    { y: 0.795, h: 0.125, x: -0.05, e: 0.980, m: 'ink' },
+    { y: 0.960, h: 0.125, x: -0.05, e: 0.600, m: 'wire' }
+  ];
+
+  function sheetMarkup(rows) {
+    let s = '';
+    rows.forEach((r) => {
+      const hh = r.h * H;
+      const gw = hh * 0.545;
+      const x0 = r.x * W;
+      const n = Math.max(1, Math.round((r.e * W - x0) / gw));
+      const wire = r.m === 'wire';
+      for (let i = 0; i < n; i++) {
+        const x = x0 + i * gw;
+        s += wire
+          ? `<text x="${x.toFixed(1)}" y="${(r.y * H).toFixed(1)}" font-size="${hh.toFixed(1)}" fill="none" stroke="${INK}" stroke-width="2.6">a</text>`
+          : `<text x="${x.toFixed(1)}" y="${(r.y * H).toFixed(1)}" font-size="${hh.toFixed(1)}" fill="${MAG}">a</text>`;
+      }
+      s += `<line x1="0" x2="${W}" y1="${(r.y * H).toFixed(1)}" y2="${(r.y * H).toFixed(1)}" stroke="${INK}" stroke-width="1" opacity=".16"/>`;
+    });
+    return s;
+  }
+
+  /* the object: one sort, lying on the sheet, cropped at the trim */
+  let fittings = [], ann = {};
+
+  function setSort() {
+    const el = (t, a) => {
+      const e = document.createElementNS(NS, t);
+      for (const k in a) e.setAttribute(k, a[k]);
+      return e;
+    };
+    const deg = M ? 4.0 : 6.0;
+    const rad = deg * Math.PI / 180;
+
+    const w = (M ? 0.88 : 0.338) * W;
+    const depth = w * (M ? 1.06 : 1.06);
+    const dx = depth * 0.905, dy = -depth * 0.44;
+    const TH = (M ? 0.105 : 0.086) * H;
+    const ox = (M ? -0.14 : -0.085) * W;
+    const oy = (M ? 0.575 : 0.625) * H;
+
+    const g = el('g', { transform: `translate(${ox.toFixed(1)} ${oy.toFixed(1)}) rotate(${-deg})` });
+    const defs = el('defs');
+    const hair = { stroke: BG, 'stroke-width': 1.2, 'stroke-linejoin': 'miter' };
+    const P = (pts) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    const poly = (pts, fill, extra) => g.appendChild(el('polygon', { points: P(pts), fill, ...(extra || {}) }));
+
+    /* type height: the body edge under the face */
+    poly([[0, 0], [w, 0], [w, TH], [0, TH]], INK, hair);
+    poly([[w, 0], [w + dx, dy], [w + dx, dy + TH], [w, TH]], INK, hair);
+    poly([[w, 0], [w + dx, dy], [w + dx, dy + TH], [w, TH]], BG);
+    g.lastChild.setAttribute('opacity', '.14');
+
+    /* the face */
+    const face = [[0, 0], [w, 0], [w + dx, dy], [dx, dy]];
+    poly(face, INK);
+    poly(face, 'none', hair);
+    poly([[0, 0], [w, 0], [w + dx, dy], [dx, dy]], BG);
+    g.lastChild.setAttribute('opacity', '.05');
+
+    const cp = el('clipPath', { id: 'face' });
+    cp.appendChild(el('polygon', { points: P(face) }));
+    defs.appendChild(cp);
+    const t = el('text', { 'font-size': 1000, 'text-anchor': 'start', fill: MAG });
+    t.textContent = 'a';
+    const clip = el('g', { 'clip-path': 'url(#face)' });
+    clip.appendChild(t);
+    g.appendChild(clip);
+    fittings.push({ t, w, dx, dy });
+
+    /* bevel: the polished shoulder */
+    const inset = Math.min(w, Math.abs(dy)) * 0.022;
+    poly([[inset, -inset], [w - inset, -inset], [w + dx - inset, dy + inset], [dx + inset, dy + inset]], 'none',
+      { stroke: BG, 'stroke-width': 1, opacity: .34 });
+
+    /* the nick, cut into the head */
+    const nw = w * 0.135, nx = w * 0.80;
+    g.appendChild(el('rect', { x: nx.toFixed(1), y: '-8', width: nw.toFixed(1), height: '8', fill: BG }));
+    g.appendChild(el('rect', { x: nx.toFixed(1), y: '-8', width: nw.toFixed(1), height: '8', fill: 'none', stroke: INK, 'stroke-width': 1.1 }));
+
+    const proj = (x, y) => ({
+      x: ox + Math.cos(rad) * x + Math.sin(rad) * y,
+      y: oy - Math.sin(rad) * x + Math.cos(rad) * y
+    });
+
+    /* type height, marked on the body itself */
+    const dimX = w * 0.615;
+    g.appendChild(el('path', {
+      d: `M${(dimX - 9).toFixed(1)},0 H${(dimX + 6).toFixed(1)} M${(dimX - 9).toFixed(1)},${TH.toFixed(1)} H${(dimX + 6).toFixed(1)}
+          M${dimX.toFixed(1)},0 V${TH.toFixed(1)}
+          M${(dimX - 5).toFixed(1)},${(TH * 0.12).toFixed(1)} L${(dimX + 5).toFixed(1)},0
+          M${(dimX - 5).toFixed(1)},${(TH * 0.88).toFixed(1)} L${(dimX + 5).toFixed(1)},${TH.toFixed(1)}`,
+      stroke: TEAL, 'stroke-width': 1, fill: 'none'
+    }));
+    const lab = el('g', {
+      'font-family': 'Instrument Sans,Helvetica,sans-serif', 'font-style': 'normal',
+      'font-size': M ? 8.4 : 10.4, 'letter-spacing': M ? 1.2 : 1.8, fill: BG
+    });
+    lab.innerHTML = `<text x="${(dimX + 13).toFixed(1)}" y="${(TH * 0.5 + 3.6).toFixed(1)}">23&#183;3 mm</text>`;
+    g.appendChild(lab);
+
+    /* the nick, named at the head */
+    g.appendChild(el('path', {
+      d: `M${(nx + nw * 0.5).toFixed(1)},-5 L${(nx + nw * 0.5 + 10).toFixed(1)},-26 H${(nx + nw * 0.5 + 26).toFixed(1)}`,
+      stroke: TEAL, 'stroke-width': 1, fill: 'none'
+    }));
+    const nkLab = el('g', {
+      'font-family': 'Instrument Sans,Helvetica,sans-serif', 'font-style': 'normal',
+      'font-size': M ? 8.4 : 10.4, 'letter-spacing': M ? 1.2 : 1.8, fill: BG
+    });
+    nkLab.innerHTML = `<text x="${(nx + nw * 0.5 + 30).toFixed(1)}" y="${(TH * 0.0 - 23).toFixed(1)}">nick</text>`;
+    g.appendChild(nkLab);
+
+
+    ann = { corner: proj(w + dx, dy), rot: -deg };
+
+    g.insertBefore(defs, g.firstChild);
+    return g;
+  }
+
+  function fitFace() {
+    fittings.forEach((f) => {
+      const len = Math.hypot(f.dx, f.dy);
+      const ux = f.dx / len, uy = f.dy / len;
+      const inkH = met.a + met.d, inkW = met.w;
+      const k = Math.min((f.w * 0.90) / inkW, (len * 0.84) / inkH);
+      const fcx = f.w / 2 + f.dx / 2, fcy = f.dy / 2;
+      const tcx = inkW / 2, tcy = (met.d - met.a) / 2;
+      const a = -k, c = -ux * k, d = -uy * k;
+      const e = fcx - a * tcx - c * tcy, ff = fcy - d * tcy;
+      f.t.setAttribute('transform', `matrix(${a.toFixed(4)} 0 ${c.toFixed(4)} ${d.toFixed(4)} ${e.toFixed(2)} ${ff.toFixed(2)})`);
+    });
+  }
+
+  /* ---------- build ---------- */
+  function build() {
+    W = innerWidth; H = innerHeight; M = W < 720;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = '';
+    fittings.length = 0;
+
+    const field = document.createElementNS(NS, 'g');
+    field.setAttribute('id', 'field');
+    field.innerHTML = sheetMarkup(M ? SHEET_M : SHEET_D);
+    svg.appendChild(field);
+    fieldG = field;
+
+    svg.appendChild(setSort());
+    fitFace();
+
+    /* the reserved panel: paper, hard edge, cut out of the sheet */
+    const px = ann.corner.x, py = ann.corner.y;
+    const datum = document.createElementNS(NS, 'g');
+    datum.innerHTML = `
+      <g stroke="${INK}" stroke-width="1" opacity=".34">
+        <path d="M0 ${py.toFixed(1)} H${W}"/>
+        <path d="M${px.toFixed(1)} 0 V${H}"/>
+      </g>
+      <g stroke="${TEAL}" stroke-width="1" fill="none">
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${M ? 5 : 7}"/>
+        <path d="M${px.toFixed(1)} ${(py - (M ? 13 : 18)).toFixed(1)} V${(py + (M ? 13 : 18)).toFixed(1)}
+                 M${(px - (M ? 13 : 18)).toFixed(1)} ${py.toFixed(1)} H${(px + (M ? 13 : 18)).toFixed(1)}"/>
+      </g>`;
+    svg.appendChild(datum);
+
+    const panel = document.createElementNS(NS, 'g');
+    const pw = (M ? 0.66 : 0.300) * W, ph = Math.max((M ? 0.11 : 0.155) * H, Math.min((M ? 0.19 : 0.27) * H, ann.corner.y));
+    panel.innerHTML = `
+      <rect x="0" y="0" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" fill="${BG}"/>
+      <path d="M0 ${ph.toFixed(1)} H${pw.toFixed(1)} V0" stroke="${INK}" stroke-width="1" fill="none"/>
+      <g stroke="${TEAL}" fill="none">
+        <circle cx="${(pw - (M ? 26 : 34)).toFixed(1)}" cy="${(M ? 26 : 32)}" r="${M ? 8 : 11}"/>
+        <path d="M${(pw - (M ? 26 : 34) - (M ? 15 : 21)).toFixed(1)} ${(M ? 26 : 32)} H${(pw - (M ? 26 : 34) + (M ? 15 : 21)).toFixed(1)}
+                 M${(pw - (M ? 26 : 34)).toFixed(1)} ${(M ? 26 : 32) - (M ? 15 : 21)} V${(M ? 26 : 32) + (M ? 15 : 21)}"/>
+      </g>`;
+    svg.appendChild(panel);
+
+
+
+    applyFeed();
+  }
+
+  /* ---------- live: the sheet runs under the type ---------- */
+  let cur = { x: 0, y: 0 }, target = { x: 0, y: 0 }, dragging = false, drag0 = null, idle = 0;
+
+  function applyFeed() {
+    if (!fieldG) return;
+    fieldG.setAttribute('transform', `translate(${cur.x.toFixed(2)} ${cur.y.toFixed(2)})`);
+    const f = (v) => (v < 0 ? '−' : '+') + String(Math.abs(Math.round(v))).padStart(2, '0');
+    readout.textContent = `${f(cur.x)}  ${f(cur.y)}`;
+  }
+
+  const clamp = (v, a) => Math.max(-a, Math.min(a, v));
+
+  document.getElementById('sheet').addEventListener('pointerdown', (e) => {
+    dragging = true; drag0 = { x: e.clientX, y: e.clientY, tx: target.x, ty: target.y };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    target.x = clamp(drag0.tx + (e.clientX - drag0.x) * 0.9, 140);
+    target.y = clamp(drag0.ty + (e.clientY - drag0.y) * 0.16, 16);
+  });
+  const release = () => { dragging = false; };
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', release);
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(48, now - last); last = now;
+    if (!dragging) {
+      idle += dt;
+      if (reduceQ.matches) { target.x = 0; target.y = 0; }
+      else {
+        target.x = Math.sin(idle * 0.00016) * 26;
+        target.y = Math.cos(idle * 0.00023) * 4;
+      }
+    }
+    const k = dragging ? 0.16 : 0.03;
+    cur.x += (target.x - cur.x) * k;
+    cur.y += (target.y - cur.y) * k;
+    applyFeed();
+    requestAnimationFrame(frame);
+  }
+
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 120); });
+
+  Promise.all([document.fonts.ready, document.fonts.load('italic 100px "Instrument Serif"')])
+    .then(() => { measure(); build(); requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>
