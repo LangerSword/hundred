@@ -57,6 +57,22 @@ await writeFile(P('index.html'), `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Hundred — 100 pages, 100 designers</title>
 <meta name="description" content="One hundred pages, each designed from scratch against a different movement.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Hundred">
+<meta property="og:title" content="The Hundred — 100 pages, 100 designers">
+<meta property="og:description" content="One hundred pages, each designed from scratch against a different movement. No shared layout, no shared components.">
+<meta property="og:url" content="https://langersword.github.io/hundred/">
+<meta property="og:image" content="https://langersword.github.io/hundred/assets/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Hundred — a page designed as a cut-paper flood map.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Hundred — 100 pages, 100 designers">
+<meta name="twitter:description" content="A hundred pages, each built against a different design movement. No shared layout, no shared components.">
+<meta name="twitter:image" content="https://langersword.github.io/hundred/assets/og.jpg">
+<link rel="canonical" href="https://langersword.github.io/hundred/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts.css">
 <style>
 :root{--bg:#0B0C0E;--ink:#F0EDE6;--mid:#7E8288;--rule:rgba(240,237,230,.13);--acc:#E4572E}
