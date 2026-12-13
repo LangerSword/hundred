@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>089 — Mesh</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#e3ead7;
+    --ink:#432819;
+    --rust:#b84e14;
+    --blue:#2234a0;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  #map{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+  .plate{color:var(--ink)}
+  .plate.d{color:var(--bg)}
+
+  .co{fill:none;stroke:currentColor;stroke-width:.75;stroke-opacity:.6;stroke-linejoin:round}
+  .ci{fill:none;stroke:currentColor;stroke-width:1.5;stroke-opacity:.9;stroke-linejoin:round}
+  .ring{fill:none;stroke:currentColor;stroke-width:1.5;stroke-opacity:.85}
+  .hach{fill:none;stroke:currentColor;stroke-width:.7;stroke-opacity:.5}
+  .spoke{fill:none;stroke:currentColor;stroke-width:1;stroke-opacity:.8}
+  .gr{fill:none;stroke-width:.55;stroke-opacity:.45}
+  .plate.p .gr{stroke:var(--blue);stroke-opacity:.55}
+  .plate.d .gr{stroke:var(--bg);stroke-opacity:.14}
+  .tick{fill:none;stroke:currentColor;stroke-width:.6;stroke-opacity:.55}
+  .tv{fill:none;stroke:var(--blue);stroke-width:1.1;stroke-opacity:.72}
+  .plate.d .tv{stroke:var(--bg);stroke-opacity:.62}
+  .plate.p .lgd{fill:var(--bg)}
+  .plate.d .lgd{fill:var(--ink)}
+  .plate.p .halo{paint-order:stroke;stroke:var(--bg);stroke-width:3.6px;stroke-linejoin:round}
+  .plate.d .halo{paint-order:stroke;stroke:var(--ink);stroke-width:3.6px;stroke-linejoin:round}
+
+  .mono{font-family:"Space Grotesk",sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.24em}
+  .place{font-family:"Instrument Serif",Georgia,serif;font-style:italic;letter-spacing:.2em}
+  .spot{font-family:"Instrument Serif",Georgia,serif;font-style:italic}
+  .ttl{font-family:"Instrument Serif",Georgia,serif;font-weight:400}
+
+  #esc,#esc *{pointer-events:none}
+</style>
+</head>
+<body>
+<svg id="map" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+<script>
+(() => {
+  const TAU = Math.PI * 2;
+  const map = document.getElementById('map');
+  let W = 0, H = 0, mob = false, U = 1, L = null;
+
+  /* screen: a range of clock summits, one train crossing the seam */
+  const layouts = {
+    desk: {
+      seam: [[0.930, 0.00], [0.038, 1.00]],
+      gears: [
+        { t: 0.300, y: 0.135, teeth: 40, r: 0.190, rings: 12, depth: .075, dir:  1, rate: 0.0015, nm: 'GREAT WHEEL', lab: '40', arc: [2.44, 3.30] },
+        { t: 0.396, y: 0.312, teeth: 12, r: 0.075, rings: 7,  depth: .130, dir: -1, rate: 0.0050, nm: 'PINION',      lab: '12', arc: [2.45, 1.45] },
+        { t: 0.505, y: 0.420, teeth: 32, r: 0.145, rings: 10, depth: .085, dir:  1, rate: 0.0019, nm: 'WHEEL',       lab: '32', arc: [2.30, 3.16] },
+        { t: 0.600, y: 0.615, teeth: 8,  r: 0.052, rings: 5,  depth: .160, dir: -1, rate: 0.0076, nm: 'ESCAPE',      lab: '8',  arc: [2.20, 1.20] }
+      ],
+      peaks: [
+        [0.108, 0.560, 0.150, 0.52], [0.205, 0.290, 0.085, 0.30], [0.075, 0.180, 0.070, 0.26],
+        [0.720, 0.215, 0.150, 0.55], [0.910, 0.480, 0.165, 0.46], [0.855, 0.075, 0.085, 0.28],
+        [0.700, 0.470, 0.075, 0.26], [0.930, 0.830, 0.130, 0.38], [0.520, 0.945, 0.120, 0.34],
+        [0.300, 0.910, 0.100, 0.30], [0.660, 0.740, 0.062, 0.22], [0.800, 0.640, 0.058, 0.20],
+        [0.245, 0.455, 0.055, 0.20], [0.455, 0.200, 0.048, 0.18], [0.660, 0.115, 0.052, 0.20],
+        [0.130, 0.790, 0.058, 0.22], [0.395, 0.800, 0.045, 0.16], [0.480, 0.560, 0.042, 0.15],
+        [0.880, 0.330, 0.048, 0.18], [0.965, 0.640, 0.060, 0.22], [0.775, 0.900, 0.050, 0.18],
+        [0.745, 0.300, 0.078, 0.78], [0.618, 0.545, 0.052, 0.40], [0.845, 0.735, 0.072, 0.52],
+        [0.700, 0.885, 0.048, 0.30],
+        [0.400, 0.845, 0.070, 0.55], [0.505, 0.930, 0.058, 0.46], [0.330, 0.960, 0.050, 0.40],
+        [0.055, 0.640, 0.055, 0.30], [0.030, 0.860, 0.048, 0.26], [0.640, 0.995, 0.044, 0.34], [0.925, 0.185, 0.052, 0.30], [0.660, 0.455, 0.038, 0.26],
+        [0.055, 0.360, 0.048, 0.17], [0.150, 0.690, 0.042, 0.15], [0.205, 0.660, 0.040, 0.14]
+      ],
+      title: { x: 0.060, y: 0.720, size: 0.130 },
+      folio: { x: 0.040, y: 0.065 },
+      legend: { x: 0.655, y: 0.815, w: 0.240, h: 0.098 },
+      rose: { x: 0.885, y: 0.150, r: 0.042 },
+      grid: 0.0667
+    },
+    phone: {
+      seam: [[0.995, 0.00], [0.055, 1.00]],
+      gears: [
+        { t: 0.300, y: 0.130, teeth: 40, r: 0.115, rings: 15, depth: .050, dir:  1, rate: 0.0015, nm: 'GREAT WHEEL', lab: '40', arc: [2.80, 1.90] },
+        { t: 0.560, y: 0.235, teeth: 12, r: 0.046, rings: 8,  depth: .080, dir: -1, rate: 0.0052, nm: 'PINION',      lab: '12', arc: [2.50, 1.50] },
+        { t: 0.370, y: 0.352, teeth: 32, r: 0.086, rings: 12, depth: .058, dir:  1, rate: 0.0019, nm: 'WHEEL',       lab: '32', arc: [2.45, 1.50] },
+        { t: 0.590, y: 0.448, teeth: 8,  r: 0.032, rings: 7,  depth: .105, dir: -1, rate: 0.0076, nm: 'ESCAPE',      lab: '8',  arc: [2.30, 1.30] }
+      ],
+      peaks: [
+        [0.150, 0.560, 0.075, 0.40], [0.760, 0.600, 0.080, 0.44], [0.250, 0.690, 0.070, 0.36],
+        [0.660, 0.760, 0.062, 0.30], [0.420, 0.840, 0.080, 0.34], [0.680, 0.150, 0.045, 0.20],
+        [0.860, 0.300, 0.050, 0.22], [0.140, 0.320, 0.038, 0.16], [0.800, 0.930, 0.055, 0.24],
+        [0.220, 0.470, 0.032, 0.14], [0.520, 0.560, 0.034, 0.15], [0.430, 0.230, 0.030, 0.13]
+      ],
+      title: { x: 0.048, y: 0.678, size: 0.244 },
+      folio: { x: 0.050, y: 0.042 },
+      legend: { x: 0.045, y: 0.756, w: 0.56, h: 0.082 },
+      rose: { x: 0.845, y: 0.055, r: 0.044 },
+      grid: 0.170
+    }
+  };
+
+  const hash = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const n1 = (v) => v.toFixed(1);
+
+  /* --------------------------------------------------------------- field */
+  let gears = [], peaks = [], pivot, baseDir, seamA, seamB;
+
+  function tooth(a, n) {
+    const u = ((a * n / TAU) % 1 + 1) % 1;
+    return Math.tanh(2.9 * Math.cos(u * TAU)) * 0.5 + 0.5;
+  }
+
+  function buildField(step) {
+    const nx = Math.ceil(W / step) + 2, ny = Math.ceil(H / step) + 2;
+    const g = new Float32Array(nx * ny);
+    for (const p of peaks) {
+      const rr = p.s * 3.2;
+      const i0 = Math.max(0, Math.floor((p.x - rr) / step)), i1 = Math.min(nx - 1, Math.ceil((p.x + rr) / step));
+      const j0 = Math.max(0, Math.floor((p.y - rr) / step)), j1 = Math.min(ny - 1, Math.ceil((p.y + rr) / step));
+      for (let j = j0; j <= j1; j++) {
+        const dy = j * step - p.y;
+        for (let i = i0; i <= i1; i++) {
+          const dx = i * step - p.x;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > rr * rr) continue;
+          let s = p.s;
+          if (p.n) {
+            const th = Math.atan2(dy, dx);
+            s = p.s * (1 + p.tooth * Math.sin(p.n * th) / 2);
+          }
+          g[j * nx + i] += p.a * Math.exp(-d2 / (2 * s * s));
+        }
+      }
+    }
+    /* gentle regional tilt so contours run, not just ring */
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) g[j * nx + i] += 0.10 * (i * step / W);
+    return { g, nx, ny };
+  }
+
+  const CASES = [[], [3, 0], [0, 1], [3, 1], [1, 2], [3, 2, 0, 1], [0, 2], [3, 2], [2, 3], [2, 0], [0, 1, 2, 3], [2, 1], [1, 3], [1, 0], [0, 3], []];
+
+  function contourArt(step) {
+    const { g, nx, ny } = buildField(step);
+    const levels = [];
+    for (let v = 0.15; v < 1.36; v += 0.022) levels.push(v);
+    let out = '';
+    const seg = (lv, i, j, a, b, c, e) => {
+      const x0 = i * step, y0 = j * step;
+      const px = [x0 + step * (lv - a) / (b - a), x0 + step, x0 + step * (lv - e) / (c - e), x0];
+      const py = [y0, y0 + step * (lv - b) / (c - b), y0 + step, y0 + step * (lv - a) / (e - a)];
+      const m = (a > lv ? 1 : 0) | (b > lv ? 2 : 0) | (c > lv ? 4 : 0) | (e > lv ? 8 : 0);
+      const cs = CASES[m];
+      let d = '';
+      for (let k = 0; k < cs.length; k += 2) {
+        const p = cs[k], q = cs[k + 1];
+        d += 'M' + n1(px[p]) + ' ' + n1(py[p]) + 'L' + n1(px[q]) + ' ' + n1(py[q]);
+      }
+      return d;
+    };
+    levels.forEach((lv, li) => {
+      let d = '';
+      for (let j = 0; j < ny - 1; j++) {
+        const r0 = j * nx, r1 = r0 + nx;
+        for (let i = 0; i < nx - 1; i++) {
+          const a = g[r0 + i], b = g[r0 + i + 1], c = g[r1 + i + 1], e = g[r1 + i];
+          const mn = Math.min(a, b, c, e), mx = Math.max(a, b, c, e);
+          if (lv < mn || lv > mx) continue;
+          d += seg(lv, i, j, a, b, c, e);
+        }
+      }
+      if (d) out += `<path d="${d}" class="${li % 5 === 0 ? 'ci' : 'co'}"/>`;
+    });
+    return out;
+  }
+
+  /* --------------------------------------------------------------- gear rings */
+  function gearArt(w) {
+    let d = '';
+    for (let j = 0; j < w.rings; j++) {
+      const q = j / w.rings;
+      const base = w.r * (1 - Math.pow(q, 1.14) * 0.955);
+      const amp = w.depth * Math.pow(Math.max(0, 1 - q / 0.5), 2.1);
+      const pts = [];
+      const N = 200;
+      for (let k = 0; k <= N; k++) {
+        const a = k / N * TAU;
+        const rr = base * (1 + (tooth(a, w.teeth) - 0.5) * 2 * amp)
+          + w.r * 0.012 * Math.sin(a * 3 + w.seed) * (0.3 + q)
+          + w.r * 0.006 * Math.sin(a * 7 + w.seed * 2.3);
+        pts.push(n1(w.cx + rr * Math.cos(a)) + ' ' + n1(w.cy + rr * Math.sin(a)));
+      }
+      if (j === 0) {
+        d += `<path d="M${pts.join('L')}Z" fill="none" stroke="currentColor" stroke-width="${n1(w.r * 0.030)}" stroke-linejoin="round"/>`;
+      } else {
+        d += `<path d="M${pts.join('L')}Z" class="${j === 1 ? 'ring' : 'co'}"${j === 1 ? ' stroke-opacity=".55"' : ''}/>`;
+      }
+    }
+    let h = '';
+    for (let k = 0; k < w.teeth * 2; k++) {
+      const a = (k + 0.5) / (w.teeth * 2) * TAU;
+      const rr = w.r * (1 - w.depth * 0.3);
+      const len = w.r * (0.05 + 0.05 * hash(k + w.seed));
+      h += `M${n1(w.cx + rr * Math.cos(a))} ${n1(w.cy + rr * Math.sin(a))}L${n1(w.cx + (rr - len) * Math.cos(a))} ${n1(w.cy + (rr - len) * Math.sin(a))}`;
+    }
+    d += `<path d="${h}" class="hach"/>`;
+    let sp = '';
+    const arms = w.r > 110 ? 6 : (w.r > 70 ? 5 : 4);
+    for (let k = 0; k < arms; k++) {
+      const a = k / arms * TAU + 0.22;
+      const r0 = w.r * 0.30, r1 = w.r * 0.80, wd = w.r * 0.028;
+      const cs = Math.cos(a), sn = Math.sin(a), nx2 = -sn * wd, ny2 = cs * wd;
+      sp += `M${n1(w.cx + r0 * cs + nx2)} ${n1(w.cy + r0 * sn + ny2)}L${n1(w.cx + r1 * cs + nx2)} ${n1(w.cy + r1 * sn + ny2)}`;
+      sp += `M${n1(w.cx + r0 * cs - nx2)} ${n1(w.cy + r0 * sn - ny2)}L${n1(w.cx + r1 * cs - nx2)} ${n1(w.cy + r1 * sn - ny2)}`;
+    }
+    d += `<path d="${sp}" class="spoke"/>`;
+    /* index mark at the rim, turning with the wheel */
+    const ia = -Math.PI / 2 + 0.35;
+    d += `<path d="M${n1(w.cx + w.r * 0.86 * Math.cos(ia))} ${n1(w.cy + w.r * 0.86 * Math.sin(ia))}L${n1(w.cx + w.r * 1.02 * Math.cos(ia))} ${n1(w.cy + w.r * 1.02 * Math.sin(ia))}" stroke="var(--rust)" stroke-width="2.2" stroke-opacity=".95"/>`;
+    d += `<circle cx="${n1(w.cx)}" cy="${n1(w.cy)}" r="${n1(Math.max(5, w.r * 0.06))}" class="ring"/>
+      <path d="M${n1(w.cx - w.r * 0.13)} ${n1(w.cy)}H${n1(w.cx + w.r * 0.13)}M${n1(w.cx)} ${n1(w.cy - w.r * 0.13)}V${n1(w.cy + w.r * 0.13)}" class="tick"/>`;
+    return d;
+  }
+
+  /* ---------------------------------------------------------------- graticule */
+  function gridArt() {
+    const s = L.grid * Math.min(W, H);
+    let d = '';
+    for (let x = s * 0.5; x < W; x += s) d += `M${n1(x)} 0V${H}`;
+    for (let y = s * 0.5; y < H; y += s) d += `M0 ${n1(y)}H${W}`;
+    const grid = `<path d="${d}" class="gr"/>`;
+    let t = '';
+    for (let x = s * 0.5, k = 0; x < W; x += s, k++) {
+      const l = k % 5 === 0 ? 10 : 5;
+      t += `M${n1(x)} 0V${l}M${n1(x)} ${H}V${H - l}`;
+    }
+    for (let y = s * 0.5, k = 0; y < H; y += s, k++) {
+      const l = k % 5 === 0 ? 10 : 5;
+      t += `M0 ${n1(y)}H${l}M${W} ${n1(y)}H${W - l}`;
+    }
+    return grid + `<path d="${t}" class="tick"/>`;
+  }
+
+  /* ----------------------------------------------------------------- build */
+  let spins = [], escGroup = null;
+
+  function build() {
+    W = innerWidth; H = innerHeight; mob = W <= 760;
+    L = mob ? layouts.phone : layouts.desk;
+    U = Math.min(W / 1440, H / 900);
+    map.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    gears = L.gears.map((g, i) => ({ ...g, cx: g.t * W, cy: g.y * H, r: g.r * H, seed: i * 3.7 + 1 }));
+
+    peaks = L.peaks.map(([x, y, s, a], i) => ({
+      x: x * W, y: y * H, s: s * H, a,
+      n: s > 0.05 ? Math.round(9 + hash(i * 5.3) * 7) : 0, tooth: 0.05
+    }));
+    /* the train: broad summits that the contours wrap around */
+    gears.forEach((w, i) => {
+      peaks.push({ x: w.cx, y: w.cy, s: w.r * 0.92, a: 0.55 + i * 0.02, n: w.teeth, tooth: 0.07 });
+    });
+
+    seamA = [L.seam[0][0] * W, L.seam[0][1] * H];
+    seamB = [L.seam[1][0] * W, L.seam[1][1] * H];
+    baseDir = Math.atan2(seamB[1] - seamA[1], seamB[0] - seamA[0]);
+    pivot = [(seamA[0] + seamB[0]) / 2, (seamA[1] + seamB[1]) / 2];
+
+    let defs = `<clipPath id="cpP" clipPathUnits="userSpaceOnUse"><polygon id="pgP" points=""/></clipPath>
+      <clipPath id="cpI" clipPathUnits="userSpaceOnUse"><polygon id="pgI" points=""/></clipPath>`;
+    let maskC = '';
+    gears.forEach((w, i) => {
+      defs += `<clipPath id="dc${i}" clipPathUnits="userSpaceOnUse"><circle cx="${n1(w.cx)}" cy="${n1(w.cy)}" r="${n1(w.r * 1.004)}"/></clipPath>`;
+      maskC += `<circle cx="${n1(w.cx)}" cy="${n1(w.cy)}" r="${n1(w.r * 1.002)}" fill="#000"/>`;
+    });
+    defs += `<mask id="dm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>${maskC}</mask>
+      <path id="arc0" d=""/><path id="arcSub" d=""/>`;
+
+    /* the traverse: one surveyed line through every arbor of the train */
+    const hubs = gears.map((w) => [w.cx, w.cy]);
+    const t0 = hubs[0], t1 = hubs[hubs.length - 1];
+    const vx = t1[0] - t0[0], vy = t1[1] - t0[1], vl = Math.hypot(vx, vy) || 1;
+    const ext = [[t0[0] - vx / vl * W * 0.22, t0[1] - vy / vl * W * 0.22], [t1[0] + vx / vl * W * 0.30, t1[1] + vy / vl * W * 0.30]];
+    let trav = `M${n1(ext[0][0])} ${n1(ext[0][1])}L${n1(ext[1][0])} ${n1(ext[1][1])}`;
+    let ticks = '';
+    const L2 = Math.hypot(ext[1][0] - ext[0][0], ext[1][1] - ext[0][1]);
+    const ux2 = (ext[1][0] - ext[0][0]) / L2, uy2 = (ext[1][1] - ext[0][1]) / L2;
+    for (let d2 = 0; d2 < L2; d2 += 26) {
+      const px = ext[0][0] + ux2 * d2, py = ext[0][1] + uy2 * d2;
+      const big = Math.round(d2 / 26) % 4 === 0;
+      const l = big ? 7 : 4;
+      ticks += `M${n1(px - uy2 * l)} ${n1(py + ux2 * l)}L${n1(px + uy2 * l)} ${n1(py - ux2 * l)}`;
+    }
+    let stn = '';
+    hubs.forEach((h) => {
+      const rr3 = Math.max(7, U * 9);
+      stn += `M${n1(h[0] - rr3)} ${n1(h[1])}H${n1(h[0] + rr3)}M${n1(h[0])} ${n1(h[1] - rr3)}V${n1(h[1] + rr3)}`;
+    });
+    const traverse = `<path d="${ticks}" class="tv" stroke-opacity=".4"/><path d="${trav}" class="tv"/><path d="${stn}" class="tv" stroke-opacity=".95"/>`;
+
+    const art = contourArt(mob ? 6 : 7) + gridArt();
+
+    let svg = defs;
+    svg += `<rect width="${W}" height="${H}" fill="var(--bg)"/>`;
+    svg += `<g clip-path="url(#cpI)"><rect width="${W}" height="${H}" fill="var(--ink)"/></g>`;
+    svg += `<g class="plate p" clip-path="url(#cpP)"><g mask="url(#dm)">${art}</g></g>`;
+    svg += `<g class="plate d" clip-path="url(#cpI)"><g mask="url(#dm)">${art}</g></g>`;
+
+    gears.forEach((w, i) => {
+      const g = gearArt(w);
+      svg += `<g clip-path="url(#dc${i})">
+        <g class="plate p" clip-path="url(#cpP)"><g class="spin" data-i="${i}">${g}</g></g>
+        <g class="plate d" clip-path="url(#cpI)"><g class="spin" data-i="${i}">${g}</g></g>
+      </g>`;
+    });
+
+    /* the traverse rides above the plate, crossing both fields */
+    svg += `<g clip-path="url(#cpP)" class="plate p">${traverse}</g>`;
+    svg += `<g clip-path="url(#cpI)" class="plate d">${traverse}</g>`;
+
+    /* labels */
+    const fs = Math.max(8.5, U * 10.5);
+    let station = '';
+    for (let i = 1; i < gears.length; i++) {
+      const a = gears[i - 1], b = gears[i];
+      const dxx = b.cx - a.cx, dyy = b.cy - a.cy, dl = Math.hypot(dxx, dyy) || 1;
+      const px = a.cx + dxx / dl * a.r, py = a.cy + dyy / dl * a.r;
+      const rr2 = Math.max(5, U * 7);
+      station += `<circle cx="${n1(px)}" cy="${n1(py)}" r="${n1(rr2)}" fill="none" stroke="var(--rust)" stroke-width="1.1"/>
+        <circle cx="${n1(px)}" cy="${n1(py)}" r="${n1(rr2 * 0.32)}" fill="var(--rust)"/>`;
+    }
+    let spot = station;
+    gears.forEach((w) => {
+      spot += `<text class="spot halo" x="${n1(w.cx + w.r * 0.34)}" y="${n1(w.cy - w.r * 0.16)}" font-size="${n1(Math.max(10, U * 14))}" text-anchor="middle" fill="currentColor" opacity=".85">${w.lab}</text>`;
+    });
+    const g0 = gears[0], g2 = gears[2];
+    let txt = spot;
+    txt += `<text class="place halo" font-size="${n1(Math.max(9.5, U * 14))}" fill="currentColor" opacity=".9"><textPath href="#arc0" startOffset="3%">${g0.nm}</textPath></text>`;
+    txt += `<text class="place halo" font-size="${n1(Math.max(9.5, U * 14))}" fill="currentColor" opacity=".9"><textPath href="#arcSub" startOffset="3%">${gears[2].nm} ${gears[2].lab}</textPath></text>`;
+    txt += `<g class="mono halo" font-size="${n1(fs)}" fill="currentColor">
+      <text x="${n1(L.folio.x * W)}" y="${n1(L.folio.y * H)}">089 / 100</text>
+      <text x="${n1(L.folio.x * W)}" y="${n1(L.folio.y * H + fs * 1.95)}" opacity=".75">The Hundred</text>
+      <text x="${n1(L.folio.x * W)}" y="${n1(L.folio.y * H + fs * 3.3)}" opacity=".75">Cartographic</text>
+    </g>`;
+    txt += `<text class="ttl" x="${n1(L.title.x * W)}" y="${n1(L.title.y * H)}" font-size="${n1(L.title.size * W)}" fill="currentColor">MESH</text>`;
+    const ss = Math.max(9, U * 11);
+    txt += `<g class="mono halo" font-size="${n1(ss)}" fill="currentColor">
+      <text class="sub" x="${n1(L.title.x * W + 2)}" y="${n1(L.title.y * H + ss * 2.4)}">Going train</text>
+    </g>`;
+
+    svg += `<g class="plate p" clip-path="url(#cpP)">${txt}</g><g class="plate d" clip-path="url(#cpI)">${txt}</g>`;
+    svg += legendArt();
+    map.innerHTML = svg;
+    pgP = document.getElementById('pgP'); pgI = document.getElementById('pgI');
+
+    document.getElementById('arc0').setAttribute('d', arcPath(g0, g0.arc[0], g0.arc[1]));
+    document.getElementById('arcSub').setAttribute('d', arcPath(g2, g2.arc[0], g2.arc[1]));
+
+    /* set the title so the seam cuts it in two */
+    const ttls = [...map.querySelectorAll('.ttl')];
+    const tw = ttls[0].getComputedTextLength();
+    const yMid = L.title.y * H - L.title.size * W * 0.34;
+    const [s1, s2] = seamPts(baseDir);
+    const tt = (yMid - s1[1]) / (s2[1] - s1[1] || 1);
+    const sx = s1[0] + (s2[0] - s1[0]) * tt;
+    const tx = sx - tw * 0.5;
+    ttls.forEach((t) => t.setAttribute('x', n1(tx)));
+    map.querySelectorAll('.sub').forEach((t) => t.setAttribute('x', n1(tx + 2)));
+    spins = [...map.querySelectorAll('.spin')];
+    buildEsc();
+    rose();
+    render();
+  }
+
+  function arcPath(w, a0, a1) {
+    const r = w.r * 1.40;
+    const p0 = [w.cx + r * Math.cos(a0), w.cy + r * Math.sin(a0)];
+    const p1 = [w.cx + r * Math.cos(a1), w.cy + r * Math.sin(a1)];
+    const sw = a1 > a0 ? 1 : 0, lg = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    return `M${n1(p0[0])} ${n1(p0[1])}A${n1(r)} ${n1(r)} 0 ${lg} ${sw} ${n1(p1[0])} ${n1(p1[1])}`;
+  }
+
+  /* ----------------------------------------------------------------- legend */
+  function legendArt() {
+    const g = L.legend, x = g.x * W, y = g.y * H, w = g.w * W, h = g.h * H;
+    const fs = Math.max(8.5, U * 9.8);
+    const row = (fy, label, val, sw) =>
+      `<rect x="${n1(x + fs * 0.7)}" y="${n1(y + fy - fs * 0.7)}" width="${n1(fs * 0.72)}" height="${n1(fs * 0.72)}" fill="${sw}" stroke="currentColor" stroke-opacity=".5" stroke-width=".6"/>
+       <text class="mono" x="${n1(x + fs * 1.95)}" y="${n1(y + fy)}" font-size="${n1(fs)}" fill="currentColor">${label}</text>
+       <text class="mono" x="${n1(x + w - fs * 0.7)}" y="${n1(y + fy)}" font-size="${n1(fs)}" text-anchor="end" fill="currentColor" opacity=".8">${val}</text>`;
+    const inner = `<rect class="lgd" x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" stroke="currentColor" stroke-width=".9" stroke-opacity=".6"/>
+      <path d="M${n1(x)} ${n1(y + fs * 1.35)}H${n1(x + w)}" stroke="currentColor" stroke-width=".55" stroke-opacity=".35"/>
+      ${row(fs * 2.9, 'Ratio', '40:12:32:8', 'var(--ink)')}
+      ${row(fs * 4.7, 'Beat', '1 s', 'var(--rust)')}
+      ${row(fs * 6.5, 'Scale', '1 : 1', 'var(--blue)')}`;
+    return `<g class="plate p" clip-path="url(#cpP)">${inner}</g><g class="plate d" clip-path="url(#cpI)">${inner}</g>`;
+  }
+
+  /* -------------------------------------------------------------- escarpment */
+  function buildEsc() {
+    const dir = baseDir;
+    const nx = Math.sin(dir), ny = -Math.cos(dir);
+    const A = seamA, B = seamB;
+    const len = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    const ux = (B[0] - A[0]) / len, uy = (B[1] - A[1]) / len;
+    let s = `<path d="M${n1(A[0])} ${n1(A[1])}L${n1(B[0])} ${n1(B[1])}" stroke="var(--rust)" stroke-width="1.7" fill="none"/>`;
+    let h = '';
+    for (let t = 4; t < len; t += 8.5) {
+      const px = A[0] + ux * t, py = A[1] + uy * t;
+      const k = Math.floor(t / 8.5);
+      const l = (8 + 10 * hash(k)) * U;
+      h += `M${n1(px + nx * 2.4)} ${n1(py + ny * 2.4)}L${n1(px + nx * (2.4 + l))} ${n1(py + ny * (2.4 + l))}`;
+    }
+    s += `<path d="${h}" stroke="var(--bg)" stroke-opacity=".38" stroke-width=".65"/>`;
+    let st = '';
+    for (let t = 34; t < len - 10; t += 68) {
+      const px = A[0] + ux * t, py = A[1] + uy * t;
+      st += `M${n1(px - nx * 10)} ${n1(py - ny * 10)}L${n1(px - nx * 3)} ${n1(py - ny * 3)}`;
+    }
+    s += `<path d="${st}" stroke="var(--rust)" stroke-opacity=".85" stroke-width=".9"/>`;
+    const grp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    grp.setAttribute('id', 'esc');
+    grp.innerHTML = s;
+    map.appendChild(grp);
+    escGroup = grp;
+  }
+
+  /* ----------------------------------------------------------- compass rose */
+  let hands = [];
+  function rose() {
+    const cx = L.rose.x * W, cy = L.rose.y * H, r = L.rose.r * Math.min(W, H) * 1.9;
+    const fs = Math.max(8.5, U * 9.5);
+    let s = `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="${n1(r * 1.16)}" fill="none" stroke="currentColor" stroke-width=".8" stroke-opacity=".5"/>`;
+    let pts = '';
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * TAU - Math.PI / 2;
+      const l = i % 2 === 0 ? r * 1.16 : r * 1.02;
+      pts += `M${n1(cx + (l - (i % 2 === 0 ? 7 : 4)) * Math.cos(a))} ${n1(cy + (l - (i % 2 === 0 ? 7 : 4)) * Math.sin(a))}L${n1(cx + l * Math.cos(a))} ${n1(cy + l * Math.sin(a))}`;
+    }
+    s += `<path d="${pts}" stroke="currentColor" stroke-width=".8" stroke-opacity=".6"/>`;
+    let star = '', star2 = '';
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * TAU - Math.PI / 2;
+      const L1 = i % 2 === 0 ? r : r * 0.62, w = r * 0.085;
+      const tip = [cx + L1 * Math.cos(a), cy + L1 * Math.sin(a)];
+      const l = [cx + w * Math.cos(a - Math.PI / 2), cy + w * Math.sin(a - Math.PI / 2)];
+      const rr2 = [cx + w * Math.cos(a + Math.PI / 2), cy + w * Math.sin(a + Math.PI / 2)];
+      const p = `M${n1(cx)} ${n1(cy)}L${n1(tip[0])} ${n1(tip[1])}L${n1(l[0])} ${n1(l[1])}Z`;
+      const q = `M${n1(cx)} ${n1(cy)}L${n1(tip[0])} ${n1(tip[1])}L${n1(rr2[0])} ${n1(rr2[1])}Z`;
+      if (i % 2 === 0) star += p; else star2 += q;
+    }
+    s += `<path d="${star2}" fill="currentColor" fill-opacity=".22"/>`;
+    s += `<path d="${star}" fill="var(--rust)"/>`;
+    s += `<g class="hand"><path d="M${n1(cx)} ${n1(cy - r * 0.44)}L${n1(cx)} ${n1(cy + r * 0.22)}" stroke="currentColor" stroke-width="1.2"/></g>`;
+    s += `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="${n1(Math.max(2, r * 0.07))}" fill="currentColor"/>`;
+    s += `<text class="mono" x="${n1(cx)}" y="${n1(cy - r * 1.16 - fs * 0.7)}" font-size="${n1(fs)}" text-anchor="middle" fill="currentColor">N</text>`;
+    const wrap = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    wrap.setAttribute('id', 'rose');
+    wrap.innerHTML = `<g class="plate p" clip-path="url(#cpP)">${s}</g><g class="plate d" clip-path="url(#cpI)">${s}</g>`;
+    map.appendChild(wrap);
+    hands = [...wrap.querySelectorAll('.hand')];
+  }
+
+  /* ------------------------------------------------------------------ live */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let tilt = 0, tiltT = 0, pointerX = null, lastMove = -1e9, pgP, pgI;
+
+  function seamPts(ang) {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const cand = [];
+    const add = (x, y) => { if (x >= -0.5 && x <= W + 0.5 && y >= -0.5 && y <= H + 0.5) cand.push([Math.max(0, Math.min(W, x)), Math.max(0, Math.min(H, y))]); };
+    if (Math.abs(dx) > 1e-9) { add(0, pivot[1] + (0 - pivot[0]) / dx * dy); add(W, pivot[1] + (W - pivot[0]) / dx * dy); }
+    if (Math.abs(dy) > 1e-9) { add(pivot[0] + (0 - pivot[1]) / dy * dx, 0); add(pivot[0] + (H - pivot[1]) / dy * dx, H); }
+    const uniq = [];
+    for (const p of cand) if (!uniq.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.5)) uniq.push(p);
+    const proj = (p) => (p[0] - pivot[0]) * dx + (p[1] - pivot[1]) * dy;
+    uniq.sort((a, b) => proj(a) - proj(b));
+    return [uniq[0], uniq[uniq.length - 1]];
+  }
+
+  function render() {
+    const ang = baseDir + tilt;
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    /* the seam always enters the top edge and leaves the bottom edge */
+    let x0 = pivot[0] + (0 - pivot[1]) * dx / dy;
+    let x1 = pivot[0] + (H - pivot[1]) * dx / dy;
+    x0 = Math.max(26, Math.min(W - 26, x0));
+    x1 = Math.max(26, Math.min(W - 26, x1));
+    const pale = `${n1(x0)},0 0,0 0,${H} ${n1(x1)},${H}`;
+    const ink = `${n1(x0)},0 ${W},0 ${W},${H} ${n1(x1)},${H}`;
+    pgP.setAttribute('points', pale);
+    pgI.setAttribute('points', ink);
+    if (escGroup) escGroup.setAttribute('transform', `rotate(${(tilt * 180 / Math.PI).toFixed(3)} ${n1(pivot[0])} ${n1(pivot[1])})`);
+  }
+
+  let last = performance.now(), clock = 0;
+  function frame(now) {
+    const dt = Math.min(64, now - last); last = now;
+    clock += dt;
+    const held = pointerX !== null && now - lastMove < 1700;
+    if (reduce) tiltT = 0;
+    else if (held) tiltT = pointerX * 0.040;
+    else tiltT = 0.026 * Math.sin(clock / 4600);
+    tilt += (tiltT - tilt) * 0.06;
+    render();
+    if (!reduce) {
+      for (const g of spins) {
+        const w = gears[+g.dataset.i];
+        const a = (now * w.rate * w.dir * 180 / Math.PI) % 360;
+        g.setAttribute('transform', `rotate(${a.toFixed(2)} ${n1(w.cx)} ${n1(w.cy)})`);
+      }
+      const step = Math.floor(now / 1000) % 60;
+      for (const h of hands) h.setAttribute('transform', `rotate(${step * 6} ${n1(L.rose.x * W)} ${n1(L.rose.y * H)})`);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  let rz;
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(build, 180); });
+  addEventListener('pointermove', (e) => {
+    pointerX = Math.max(-1, Math.min(1, (e.clientX / innerWidth) * 2 - 1));
+    lastMove = performance.now();
+  }, { passive: true });
+
+  build();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => build());
+  requestAnimationFrame((t) => { last = t; frame(t); });
+})();
+</script>
+</body>
+</html>
