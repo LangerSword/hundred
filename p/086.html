@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>086 — Trembler</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --dark:#1a0f15;
+  --bone:#f2eef0;
+  --pink:#ef3998;
+  --grn:#33cc7c;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--dark);color:var(--bone)}
+body{font-family:"Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.page{position:fixed;inset:0;display:grid;grid-template-rows:.9fr 3.4fr .5fr 2.5fr 1.55fr 1.15fr;overflow:hidden}
+.band{position:relative;overflow:hidden}
+.band.dark{background:var(--dark);color:var(--bone)}
+.band.bone{background:var(--bone);color:var(--dark)}
+.band.pink{background:var(--pink);color:var(--dark)}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+#plate{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:3}
+
+/* the seam between the masthead and the plate */
+.band.a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--pink);z-index:4}
+
+.lbl{
+  position:absolute;z-index:4;white-space:nowrap;
+  font-size:8.5px;font-weight:500;line-height:1;letter-spacing:.26em;text-transform:uppercase;
+  display:flex;align-items:center;gap:6px;transform:translate(0,-50%);
+}
+.lbl i{display:block;width:4px;height:4px;background:currentColor;flex:none}
+.lbl.left{transform:translate(-100%,-50%);flex-direction:row-reverse}
+.lbl.plain{gap:0}
+
+.mast{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:space-between;padding:0 3.6vw 0 3.4vw}
+.mast .l{display:flex;align-items:center;gap:10px}
+.mast .sq{width:7px;height:7px;background:var(--grn);flex:none}
+.mast .r{display:flex;align-items:center;gap:9px;letter-spacing:.26em;text-transform:uppercase;font-size:9px;font-weight:500}
+.mast .r b{display:block;width:26px;height:1px;background:currentColor}
+
+.giant{
+  position:absolute;left:-1.8vw;bottom:-2.6%;
+  font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+  font-size:28vw;line-height:.74;letter-spacing:-.045em;
+  color:transparent;-webkit-text-stroke:1.45px rgba(26,15,21,.50);
+  pointer-events:none;user-select:none;
+}
+
+.fol{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;letter-spacing:-.03em}
+.cap{font-size:8px;font-weight:500;letter-spacing:.3em;text-transform:uppercase}
+.status{display:flex;align-items:center;gap:8px;font-size:9px;font-weight:500;letter-spacing:.24em;text-transform:uppercase}
+.status b{display:block;width:7px;height:7px;flex:none;background:var(--grn)}
+.status.off b{background:transparent;border:1px solid currentColor}
+
+@media (max-width:720px), (max-aspect-ratio:20/23){
+  .lbl{font-size:7px;letter-spacing:.2em;gap:4px}
+  .lbl i{width:3px;height:3px}
+  .mast{padding:0 5vw}
+  .mast .r{font-size:7px;letter-spacing:.2em}
+  .mast .l{font-size:8px}
+  .giant{font-size:min(28vw,17vh);left:2.6vw;top:2.4%;bottom:auto;line-height:.86;letter-spacing:-.03em;-webkit-text-stroke:1.1px rgba(26,15,21,.52)}
+  .cap{font-size:6.5px;letter-spacing:.24em}
+  .status{font-size:7.5px;letter-spacing:.18em;gap:6px}
+}
+</style>
+</head>
+<body>
+<main class="page" id="page" aria-label="Trembler — a telegraph key in elevation">
+<h1 class="sr">Trembler: a telegraph key drawn in elevation across six stacked bands, its contact gap cut open as a pink band, its output recorded on a tape.</h1>
+
+<section class="band a">
+  <div class="mast">
+    <div class="l"><span class="sq"></span><span class="cap">The Hundred</span></div>
+    <div class="r"><span>Telegraph Key</span><b></b></div>
+  </div>
+</section>
+
+<section class="band b bone">
+  <div class="giant" aria-hidden="true">086</div>
+  <div class="lbl" id="lKnob"><i></i>Knob</div>
+  <div class="lbl" id="lContact"><i></i>Contact</div>
+  <div class="lbl plain fol" id="lDim" style="font-size:9.5px;letter-spacing:.06em">245</div>
+</section>
+
+<section class="band pink c">
+  <div class="lbl plain" id="lGap" style="left:3.4vw;top:50%">Gap</div>
+  <div class="lbl plain fol" id="lGapV" style="font-size:12px;letter-spacing:.06em">0&#183;8</div>
+</section>
+
+<section class="band dark d">
+  <div class="lbl" id="lSpring"><i></i>Spring</div>
+</section>
+
+<section class="band bone e">
+  <div class="lbl plain" id="lTape" style="left:3.4vw;top:12px">Tape</div>
+</section>
+
+<section class="band dark f">
+  <div class="lbl plain" id="lSpec" style="left:3.4vw;top:50%;flex-direction:column;align-items:flex-start;gap:5px;transform:translate(0,-50%)">
+    <span class="cap" style="opacity:.72">Specimen</span>
+    <span class="fol" style="font-size:22px;letter-spacing:-.02em">086</span>
+  </div>
+  <div class="status" id="lStatus" style="position:absolute;right:3.4vw;top:50%;transform:translate(0,-50%)"><b></b><span>Open</span></div>
+</section>
+
+<svg id="plate" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const DARK = '#1a0f15', BONE = '#f2eef0', PINK = '#ef3998', GRN = '#33cc7c';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = (id) => document.getElementById(id);
+  const svg = $('plate');
+  const page = $('page');
+  const n1 = (v) => Math.round(v * 10) / 10;
+  const P = (d, x = '') => `<path d="${d}" ${x}/>`;
+  const L = (x1, y1, x2, y2, e = '') => `<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}" ${e}/>`;
+  const Ci = (cx, cy, r, e = '') => `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="${n1(r)}" ${e}/>`;
+  const Rc = (x, y, w, h, e = '') => `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" ${e}/>`;
+
+  let W = 0, H = 0, M = false, BND = [], G = {};
+  let marks = [], live = null, playhead = 0, press = 0, vel = 0;
+  let manualDown = false, autoDown = false, lastTouch = -1e9, seqI = 0, seqLeft = 0;
+  const SEQ = [[1, .26], [0, .10], [1, .26], [0, .10], [1, .09], [0, .12], [1, .09], [0, .12], [1, .09], [0, .42]];
+
+  /* diagonal section hatch, clipped to a rectangle by construction */
+  function hatch(x0, y0, x1, y1, step) {
+    let d = '';
+    const h = y1 - y0, w = x1 - x0;
+    for (let c = -h; c < w; c += step) {
+      const a = Math.max(0, -c), b = Math.min(h, w - c);
+      if (b - a < 1) continue;
+      d += `M${n1(x0 + c + a)},${n1(y0 + a)}L${n1(x0 + c + b)},${n1(y0 + b)}`;
+    }
+    return d;
+  }
+
+  function measure() {
+    W = innerWidth; H = innerHeight; M = W < 720 || H > W * 1.15;
+    BND = [...document.querySelectorAll('.band')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { y: r.top, b: r.bottom, h: r.height, el };
+    });
+  }
+
+  function geom() {
+    const [A, B, C, D, E, F] = BND;
+    const g = { A, B, C, D, E, F };
+    g.tailX = M ? W * 0.03 : W * 0.095;
+    g.pivotX = M ? W * 0.285 : W * 0.285;
+    g.contactX = M ? W * 0.515 : W * 0.455;
+    g.knobX = M ? W * 0.70 : W * 0.735;
+    g.endX = M ? W * 0.845 : W * 0.772;
+    g.leverY = B.b - B.h * (M ? 0.40 : 0.47);
+    g.knobR = M ? Math.min(W * 0.152, (g.leverY - 10 - A.b - 6) / 2) : Math.min((g.leverY - 9 - (A.b + 7)) / 2, B.h * 0.30);
+    g.knobCY = g.leverY - 10 - g.knobR;
+    g.screwTip = B.b + C.h * 0.30;
+    g.anvilTip = C.b - C.h * 0.26;
+    g.plinthTop = D.y + D.h * 0.36;
+    g.plinthBot = D.y + D.h * 0.80;
+    g.px0 = M ? W * 0.035 : W * 0.028;
+    g.px1 = M ? W * 0.965 : W * 0.972;
+    g.ground = g.plinthBot + (M ? 10 : 16);
+    g.springX = M ? W * 0.165 : W * 0.185;
+    g.tapeX0 = -12;
+    g.tapeX1 = W + 12;
+    g.tapeY0 = E.y + (M ? 22 : 24);
+    g.tapeY1 = E.b - (M ? 18 : 18);
+    g.dimX = M ? W * 0.80 : W * 0.895;
+    g.dimY = B.y + B.h * (M ? 0.20 : 0.30);
+    g.dMid = (g.pivotX + g.contactX) / 2;
+    G = g;
+    return g;
+  }
+
+  const leverAngle = () => press * (M ? 2.6 : 2.8) * (Math.PI / 180);
+  const tailLift = () => (G.pivotX - G.springX) * Math.sin(leverAngle());
+
+  /* ---------------- static plate ---------------- */
+  function build() {
+    const g = G, A = g.A, B = g.B, C = g.C, D = g.D, E = g.E, F = g.F;
+    const y = g.leverY, kr = g.knobR, kx = g.knobX, ky = g.knobCY;
+    const ax = g.contactX, sx = g.contactX;
+    const darkBands = [Rc(-20, -20, W + 40, A.b + 20), Rc(-20, D.y, W + 40, D.h + 20), Rc(-20, F.y, W + 40, F.h + 20)].join('');
+    const liteBands = [Rc(-20, B.y, W + 40, B.h + C.h + 20), Rc(-20, E.y - 2, W + 40, E.h + 4)].join('');
+
+    let f = '';
+
+    /* ledger down the left edge, ticked at every seam */
+    f += L(20, -2, 20, H + 2, 'stroke-width:1');
+    for (const b of BND) f += L(12, b.y, 28, b.y, 'stroke-width:1');
+    f += L(20, A.b, 42, A.b, 'stroke-width:2.4');
+    f += L(20, C.b, 42, C.b, 'stroke-width:2.4');
+
+    /* plinth */
+    f += Rc(g.px0, g.plinthTop, g.px1 - g.px0, g.plinthBot - g.plinthTop, 'stroke-width:1.7');
+    f += L(g.px0, g.plinthTop + 15, g.px1, g.plinthTop + 15, 'stroke-width:1');
+    f += P(hatch(g.px0 + 1, g.plinthTop + 16, g.px1 - 1, g.plinthBot - 1, M ? 12 : 17), 'stroke-width:1 opacity:.42');
+    for (const fx of [0.13, 0.87]) {
+      const fw = M ? 30 : 54;
+      f += Rc(W * fx - fw / 2, g.plinthBot, fw, g.ground - g.plinthBot, 'stroke-width:1.5');
+      f += P(hatch(W * fx - fw / 2 + 1, g.plinthBot + 1, W * fx + fw / 2 - 1, g.ground - 1, 5), 'stroke-width:.8 opacity:.5');
+    }
+    f += L(0, g.ground, W, g.ground, 'stroke-width:1.5');
+    for (let x = 6; x < W; x += 16) f += L(x, g.ground, x - 9, g.ground + 9, 'stroke-width:1 opacity:.45');
+
+    /* binding posts and the conductor between them */
+    for (const pp of [W * (M ? 0.075 : 0.062), W * (M ? 0.90 : 0.915)]) {
+      const ptop2 = g.plinthTop - 34;
+      f += Rc(pp - 5, ptop2, 10, 34, 'fill="currentColor" stroke-width:1.2');
+      f += Rc(pp - 13, g.plinthTop - 4, 26, 4, 'fill="currentColor" stroke-width:1.3');
+      f += Ci(pp, ptop2, 8, 'fill="currentColor" stroke-width:1.3');
+    }
+    const wy = g.plinthTop - 17;
+    f += L(W * (M ? 0.075 : 0.062), g.plinthTop - 5, W * (M ? 0.075 : 0.062), wy, 'stroke-width:1.2');
+    f += L(W * (M ? 0.075 : 0.062), wy, W * (M ? 0.90 : 0.915), wy, 'stroke-width:1.2');
+    f += L(W * (M ? 0.90 : 0.915), wy, W * (M ? 0.90 : 0.915), g.plinthTop - 5, 'stroke-width:1.2');
+    const bx = W * 0.775;
+    f += L(bx, wy - 8, bx, wy + 8, 'stroke-width:1.8');
+    f += L(bx + 11, wy - 4.5, bx + 11, wy + 4.5, 'stroke-width:1.8');
+
+    /* return spring */
+    f += `<path id="spring" d="" stroke-width:1.5/>`;
+
+    /* trunnion yoke */
+    const yl = g.plinthTop, yt = y + 4;
+    f += Rc(g.pivotX - 38, g.plinthTop - 8, 76, 8, 'fill="currentColor" stroke-width:1.5');
+    for (const sg of [-1, 1]) {
+      const a0 = g.pivotX + sg * 13, a1 = g.pivotX + sg * 20, b1 = g.pivotX + sg * 30;
+      f += P(`M${n1(a0)},${n1(yt)}L${n1(a0)},${n1(yl - 26)}L${n1(b1)},${n1(yl - 4)}L${n1(b1)},${n1(yl)}L${n1(a1)},${n1(yl)}L${n1(a1)},${n1(yt)}Z`, 'fill="currentColor" stroke-width:1.4');
+    }
+    f += L(g.pivotX - 26, y - 26, g.pivotX + 26, y - 26, 'stroke-width:1.2');
+    f += Ci(g.pivotX, y, 15, 'fill="currentColor" stroke-width:1.6');
+
+    /* anvil */
+    f += P(`M${n1(ax - 19)},${n1(g.plinthTop - 12)}L${n1(ax - 8)},${n1(g.anvilTip + 9)}L${n1(ax - 4.5)},${n1(g.anvilTip)}L${n1(ax + 4.5)},${n1(g.anvilTip)}L${n1(ax + 8)},${n1(g.anvilTip + 9)}L${n1(ax + 19)},${n1(g.plinthTop - 12)}Z`, 'fill="currentColor" stroke-width:1.5');
+    f += Rc(ax - 31, g.plinthTop - 12, 62, 12, 'fill="currentColor" stroke-width:1.4');
+    for (let i = -26; i <= 26; i += 6.5) f += L(ax + i, g.plinthTop - 2, ax + i, g.plinthTop, 'stroke-width:1');
+    f += P(`M${n1(ax - 4.5)},${n1(g.anvilTip)}L${n1(ax + 4.5)},${n1(g.anvilTip)}L${n1(ax + 3)},${n1(g.anvilTip + 7)}L${n1(ax - 3)},${n1(g.anvilTip + 7)}Z`, 'id="tipBot" fill="none" stroke-width:1.2');
+
+    /* lever, knob, contact screw */
+    let lev = '';
+    lev += P(`M${n1(g.tailX)},${n1(y - 9)}L${n1(g.pivotX)},${n1(y - 19)}L${n1(g.endX)},${n1(y - 9)}L${n1(g.endX)},${n1(y + 9)}L${n1(g.pivotX)},${n1(y + 19)}L${n1(g.tailX)},${n1(y + 9)}Z`, 'fill="currentColor" stroke-width:1.6');
+    lev += L(g.endX, y - 5, g.endX + (M ? 8 : 12), y - 5, 'stroke-width:1');
+    lev += L(g.endX, y + 5, g.endX + (M ? 8 : 12), y + 5, 'stroke-width:1');
+    lev += Ci(kx, ky, kr * 0.86, 'fill="currentColor" stroke="none"');
+    lev += Ci(kx, ky, kr, 'stroke-width:1.8');
+    lev += Ci(kx, ky, kr * 0.86, 'stroke-width:1.2');
+    for (let i = 0; i < 44; i++) {
+      const a = (i / 44) * Math.PI * 2;
+      lev += L(kx + Math.cos(a) * kr * 0.865, ky + Math.sin(a) * kr * 0.865, kx + Math.cos(a) * kr * 0.995, ky + Math.sin(a) * kr * 0.995, 'stroke-width:1');
+    }
+    lev += P(`M${n1(kx - 11)},${n1(y - 12)}L${n1(kx - 11)},${n1(ky + kr * 0.5)}L${n1(kx + 11)},${n1(ky + kr * 0.5)}L${n1(kx + 11)},${n1(y - 12)}`, 'fill="currentColor" stroke="none"');
+
+    const sTop = y + 12, sBot = g.screwTip;
+    lev += Rc(sx - 5.5, sTop, 11, sBot - 14 - sTop, 'fill="currentColor" stroke="none"');
+    for (let t = sTop + 16; t < sBot - 16; t += 6) lev += L(sx - 7, t, sx + 7, t, 'stroke-width:1');
+    lev += Rc(sx - 15, y + 32, 30, 11, 'fill="currentColor" stroke-width:1.3');
+    lev += Rc(sx - 11, y - 27, 22, 13, 'fill="currentColor" stroke-width:1.3');
+    lev += P(`M${n1(sx - 5.5)},${n1(sBot - 14)}L${n1(sx - 2.4)},${n1(sBot)}L${n1(sx + 2.4)},${n1(sBot)}L${n1(sx + 5.5)},${n1(sBot - 14)}Z`, 'fill="currentColor" stroke-width:1.3');
+    lev += P(`M${n1(sx - 2.4)},${n1(sBot)}L${n1(sx + 2.4)},${n1(sBot)}L${n1(sx + 1.6)},${n1(sBot - 7)}L${n1(sx - 1.6)},${n1(sBot - 7)}Z`, 'id="tipTop" fill="none" stroke-width:1.2');
+    f += `<g id="leverG">${lev}</g>`;
+
+    /* span dimension over the lever's working length */
+    if (!M) {
+      const dY = g.dimY, dGap = 34, dM = g.dMid;
+      f += L(g.pivotX, dY - 5, g.pivotX, y - 34, 'stroke-width:1 stroke-dasharray="3 4" opacity:.45');
+      f += L(g.contactX, dY - 5, g.contactX, y - 34, 'stroke-width:1 stroke-dasharray="3 4" opacity:.45');
+      f += L(g.pivotX, dY, dM - dGap, dY, 'stroke-width:1.2');
+      f += L(dM + dGap, dY, g.contactX, dY, 'stroke-width:1.2');
+      for (const x of [g.pivotX, g.contactX]) f += L(x - 7, dY + 7, x + 7, dY - 7, 'stroke-width:1.4');
+    }
+
+    /* callout leaders */
+    if (!M) {
+      const kl = [W * 0.835, B.y + B.h * 0.24];
+      f += L(kx + kr * 0.62, ky - kr * 0.62, kl[0], kl[1], 'stroke-width:1');
+      f += Ci(kx + kr * 0.62, ky - kr * 0.62, 2.6, 'fill="currentColor" stroke="none"');
+    }
+    if (!M) {
+      const cx0 = g.contactX + 13, cy0 = y + 60;
+      f += P(`M${n1(cx0)},${n1(cy0)}L${n1(W * 0.585)},${n1(y + 118)}`, 'stroke-width:1');
+      f += Ci(cx0, cy0, 2.6, 'fill="currentColor" stroke="none"');
+    }
+    if (!M) {
+      const sl = [W * 0.115, g.plinthTop - 44];
+      f += L(g.springX - 18, g.plinthTop - 48, sl[0] + 4, sl[1], 'stroke-width:1');
+      f += Ci(g.springX - 18, g.plinthTop - 48, 2.6, 'fill="currentColor" stroke="none"');
+    }
+
+    /* scale bar */
+    const sby = F.y + F.h * 0.54, sbx = W * (M ? 0.36 : 0.585), sbw = W * (M ? 0.42 : 0.235);
+    f += L(sbx, sby, sbx + sbw, sby, 'stroke-width:1.5');
+    f += L(sbx, sby - 9, sbx, sby + 3, 'stroke-width:1.5');
+    f += L(sbx + sbw, sby - 9, sbx + sbw, sby + 3, 'stroke-width:1.5');
+    for (let i = 1; i < 8; i++) f += L(sbx + (sbw / 8) * i, sby - (i % 2 ? 4 : 7), sbx + (sbw / 8) * i, sby + 3, 'stroke-width:1');
+    for (let i = 0; i < 4; i += 2) f += Rc(sbx + (sbw / 4) * i, sby - 4, sbw / 4, 4, 'fill="currentColor" stroke="none"');
+
+    /* earth glyph, green */
+    const ex = g.px0 + (M ? 10 : 14), ey = g.plinthTop - 6;
+
+    svg.innerHTML = `
+      <defs>
+        <clipPath id="cD">${darkBands}</clipPath>
+        <clipPath id="cL">${liteBands}</clipPath>
+        <g id="fig" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="miter" stroke-linecap="butt">${f}</g>
+      </defs>
+      <g clip-path="url(#cD)"><use href="#fig" style="color:${BONE}"/></g>
+      <g clip-path="url(#cL)"><use href="#fig" style="color:${DARK}"/></g>
+      <g id="signal" fill="none" stroke-linecap="butt">
+        ${L(ex, ey - 24, ex, ey - 12, `stroke-width:1.6;stroke:${GRN}`)}
+        ${L(ex - 9, ey - 12, ex + 9, ey - 12, `stroke-width:1.6;stroke:${GRN}`)}
+        ${L(ex - 5.5, ey - 7, ex + 5.5, ey - 7, `stroke-width:1.6;stroke:${GRN}`)}
+        ${L(ex - 2, ey - 2, ex + 2, ey - 2, `stroke-width:1.6;stroke:${GRN}`)}
+        <g id="gapTicks" stroke="${DARK}" stroke-width="1" opacity=".32"></g>
+        <g id="gapDim">
+          <line id="dExtT" stroke="${DARK}" stroke-width="1" stroke-dasharray="7 5" opacity=".55"/>
+          <line id="dExtB" stroke="${DARK}" stroke-width="1" stroke-dasharray="7 5" opacity=".55"/>
+          <line id="dRule" stroke="${DARK}" stroke-width="1.5"/>
+          <line id="dT1" stroke="${DARK}" stroke-width="1.8"/>
+          <line id="dT2" stroke="${DARK}" stroke-width="1.8"/>
+        </g>
+        <g id="spark" stroke="${GRN}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></g>
+        <g id="tape" stroke="${DARK}" stroke-width="1"></g>
+        <g id="marks" stroke="none" fill="${PINK}"></g>
+        <rect id="liveMark" fill="${PINK}" stroke="none"/>
+        <g id="ph" stroke="${PINK}" stroke-width="1.4">
+          <line id="phL"/>
+          <path id="phT" fill="${PINK}" stroke="none"/>
+        </g>
+      </g>`;
+
+    drawGapTicks();
+    drawTape(g);
+  }
+
+  function drawGapTicks() {
+    const C = G.C;
+    let s = '';
+    for (let x = 8; x < W; x += 11) s += L(x, C.y + 2, x, C.y + 2 + (x % 44 < 11 ? 8 : 4));
+    $('gapTicks').innerHTML = s;
+  }
+
+  function drawTape(g) {
+    const y0 = g.tapeY0, y1 = g.tapeY1, x0 = g.tapeX0, x1 = g.tapeX1;
+    let s = L(x0, y0, x1, y0) + L(x0, y1, x1, y1);
+    const n = M ? 44 : 72;
+    for (let i = 1; i < n; i++) {
+      const x = x0 + ((x1 - x0) * i) / n;
+      s += L(x, y0, x, y0 + (i % 8 === 0 ? 9 : 4), `stroke-width="1" opacity="${i % 8 === 0 ? .85 : .38}"`);
+    }
+    s += L(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, `stroke-width="1" stroke-dasharray="1 5" opacity=".5"`);
+    for (let x = 20; x < W; x += M ? 28 : 26) s += Rc(x, y1 - 15, 5, 5, `stroke="none" fill="${DARK}"`);
+    $('tape').innerHTML = s;
+  }
+
+  function drawMarks() {
+    const g = G, x0 = g.tapeX0, x1 = g.tapeX1, mid = (g.tapeY0 + g.tapeY1) / 2;
+    const hh = (g.tapeY1 - g.tapeY0) * 0.40;
+    let s = '';
+    for (const m of marks) {
+      const a = x0 + (x1 - x0) * m.a, b = x0 + (x1 - x0) * Math.max(m.b, m.a + 0.004);
+      s += Rc(a, mid - hh, b - a, hh * 2, `fill="${PINK}"`);
+    }
+    $('marks').innerHTML = s;
+    const lv = $('liveMark'), cur = live;
+    if (cur) {
+      const a = x0 + (x1 - x0) * cur.a, b = x0 + (x1 - x0) * Math.max(cur.b, cur.a + 0.002);
+      lv.setAttribute('x', n1(a)); lv.setAttribute('y', n1(mid - hh));
+      lv.setAttribute('width', n1(Math.max(1.5, b - a))); lv.setAttribute('height', n1(hh * 2));
+      lv.style.display = '';
+    } else lv.style.display = 'none';
+  }
+
+  function drawSpring() {
+    const g = G, sx = g.springX;
+    const top = g.leverY + 10 - tailLift();
+    const bot = g.plinthTop - 4;
+    const amp = M ? 10 : 17;
+    const turns = M ? 9 : 12;
+    const step = (bot - top) / turns;
+    let d = `M${n1(sx - amp * 1.35)},${n1(top)}L${n1(sx + amp * 1.35)},${n1(top)}`;
+    d += `M${n1(sx - amp)},${n1(top)}`;
+    for (let i = 0; i < turns; i++) {
+      const y0 = top + step * i;
+      const dir = i % 2 === 0 ? 1 : -1;
+      d += `L${n1(sx + dir * amp)},${n1(y0 + step * 0.5)}L${n1(sx - dir * amp)},${n1(y0 + step)}`;
+    }
+    d += `M${n1(sx - amp * 1.35)},${n1(bot)}L${n1(sx + amp * 1.35)},${n1(bot)}`;
+    const sp = document.getElementById('spring');
+    if (sp) sp.setAttribute('d', d);
+  }
+
+  function drawGap() {
+    const g = G, C = g.C, x = g.dimX, yT = g.screwTip, yB = g.anvilTip;
+    const ext = (el, yy) => {
+      el.setAttribute('x1', n1(g.contactX + 8)); el.setAttribute('y1', n1(yy));
+      el.setAttribute('x2', n1(x + 12)); el.setAttribute('y2', n1(yy));
+    };
+    ext($('dExtT'), yT); ext($('dExtB'), yB);
+    const r = $('dRule');
+    r.setAttribute('x1', n1(x)); r.setAttribute('y1', n1(yT - 9));
+    r.setAttribute('x2', n1(x)); r.setAttribute('y2', n1(yB + 9));
+    for (const [id, yy] of [['dT1', yT], ['dT2', yB]]) {
+      const t = $(id);
+      t.setAttribute('x1', n1(x - 9)); t.setAttribute('y1', n1(yy + 9));
+      t.setAttribute('x2', n1(x + 9)); t.setAttribute('y2', n1(yy - 9));
+    }
+    $('lGapV').style.left = n1(x + 15) + 'px';
+    $('lGapV').style.top = n1((yT + yB) / 2 - C.y) + 'px';
+  }
+
+  function drawSpark(closed, still) {
+    const g = G, sp = $('spark');
+    if (!closed) { sp.innerHTML = ''; return; }
+    const x = g.contactX, y0 = g.screwTip, y1 = g.anvilTip;
+    let d = `M${n1(x)},${n1(y0)}`;
+    const nseg = 5;
+    for (let i = 1; i < nseg; i++) {
+      const j = (still ? Math.sin(i * 2.1) : Math.random() - 0.5) * (M ? 34 : 54);
+      d += `L${n1(x + j)},${n1(y0 + ((y1 - y0) * i) / nseg)}`;
+    }
+    d += `L${n1(x)},${n1(y1)}`;
+    const w = M ? 44 : 92;
+    sp.innerHTML = P(d)
+      + L(x - 7, y0 + 2, x - w, y0 + 2, `stroke-width="1.5" opacity=".85"`)
+      + L(x + 7, y1 - 2, x + w, y1 - 2, `stroke-width="1.5" opacity=".85"`)
+      + L(x - w, y0 + 2, x - w - 7, y0 - 4, `stroke-width="1.3" opacity=".6"`)
+      + L(x + w, y1 - 2, x + w + 7, y1 + 4, `stroke-width="1.3" opacity=".6"`);
+  }
+
+  function placeLabels() {
+    const g = G, B = g.B, D = g.D;
+    const lk = $('lKnob');
+    lk.style.display = M ? 'none' : '';
+    const kl = M ? [W * 0.50, B.y + B.h * 0.13] : [W * 0.835, B.y + B.h * 0.24];
+    lk.style.left = n1(kl[0] + 8) + 'px';
+    lk.style.top = n1(kl[1] - B.y) + 'px';
+    lk.style.transform = 'translate(0,-50%)';
+
+    const ld = $('lDim');
+    ld.style.display = M ? 'none' : '';
+    ld.style.left = n1(g.dMid) + 'px';
+    ld.style.top = n1(g.dimY - B.y) + 'px';
+    ld.style.transform = 'translate(-50%,-50%)';
+
+    const lc = $('lContact');
+    lc.style.display = M ? 'none' : '';
+    const cl = M ? [W * 0.60, g.leverY + 84] : [W * 0.585, g.leverY + 118];
+    lc.style.left = n1(cl[0] + 6) + 'px';
+    lc.style.top = n1(cl[1] - B.y + 4) + 'px';
+
+    const ls = $('lSpring');
+    ls.style.display = M ? 'none' : '';
+    const sl = [W * 0.115, g.plinthTop - 44];
+    ls.style.left = n1(sl[0]) + 'px';
+    ls.style.top = n1(sl[1] - D.y) + 'px';
+    ls.style.transform = 'translate(0,-50%)';
+
+    $('lTape').style.top = M ? '6px' : '11px';
+    $('lGap').style.left = M ? '9vw' : '3.4vw';
+  }
+
+  function layout() {
+    measure();
+    geom();
+    build();
+    placeLabels();
+    drawGap();
+    drawSpring();
+    drawMarks();
+  }
+
+  /* ---------------- interaction ---------------- */
+  function down() { manualDown = true; lastTouch = performance.now(); }
+  function up() { manualDown = false; lastTouch = performance.now(); }
+  page.addEventListener('pointerdown', (e) => { down(); e.preventDefault(); });
+  addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
+  addEventListener('blur', up);
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(50, now - last) / 1000; last = now;
+    const quiet = reduce.matches;
+
+    if (!quiet && now - lastTouch > 2600) {
+      if (seqLeft <= 0) { seqLeft += SEQ[seqI][1]; autoDown = SEQ[seqI][0] === 1; seqI = (seqI + 1) % SEQ.length; }
+      seqLeft -= dt;
+    } else { autoDown = false; seqLeft = 0; }
+
+    const target = (manualDown || autoDown) ? 1 : 0;
+    const k = quiet ? 1 : 0.34, dmp = quiet ? 1 : 0.62;
+    vel += (target - press) * k; vel *= (1 - dmp); press += vel;
+    if (press > 1.02) { press = 1.02; vel *= 0.3; }
+    if (press < -0.02) { press = -0.02; vel *= 0.3; }
+
+    const lv = document.getElementById('leverG');
+    if (lv) lv.setAttribute('transform', `rotate(${n1(press * (M ? 2.6 : 2.8))} ${n1(G.pivotX)} ${n1(G.leverY)})`);
+    drawSpring();
+
+    const closed = press > 0.94;
+    drawSpark(closed, quiet);
+    document.getElementById('tipTop').setAttribute('fill', closed ? 'currentColor' : 'none');
+    document.getElementById('tipBot').setAttribute('fill', closed ? 'currentColor' : 'none');
+
+    const st = $('lStatus'), txt = closed ? 'Closed' : 'Open';
+    if (st.dataset.s !== txt) {
+      st.dataset.s = txt;
+      st.classList.toggle('off', !closed);
+      st.querySelector('span').textContent = txt;
+    }
+    $('lGapV').textContent = closed ? '0\u00b70' : '0\u00b78';
+    $('dExtT').setAttribute('opacity', closed ? '.25' : '.55');
+    $('dExtB').setAttribute('opacity', closed ? '.25' : '.55');
+
+    /* the tape */
+    const x0 = G.tapeX0, x1 = G.tapeX1;
+    if (!quiet || closed) playhead += dt / 7.4;
+    if (playhead >= 1) { playhead -= 1; marks = []; live = null; drawMarks(); }
+    if (closed) {
+      if (!live) live = { a: playhead, b: playhead };
+      live.b = playhead;
+    } else if (live) {
+      marks.push(live); live = null; drawMarks();
+    }
+    if (live) drawMarks();
+    const px = x0 + (x1 - x0) * playhead;
+    const L1 = $('phL');
+    L1.setAttribute('x1', n1(px)); L1.setAttribute('x2', n1(px));
+    L1.setAttribute('y1', n1(G.tapeY0 - 10)); L1.setAttribute('y2', n1(G.tapeY1 + 10));
+    $('phT').setAttribute('d', `M${n1(px - 4)},${n1(G.tapeY0 - 10)}L${n1(px + 4)},${n1(G.tapeY0 - 10)}L${n1(px)},${n1(G.tapeY0 - 1)}Z`);
+
+    requestAnimationFrame(tick);
+  }
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 90); });
+  layout();
+  requestAnimationFrame(tick);
+})();
+</script>
+
+</body>
+</html>
