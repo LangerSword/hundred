@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100 — Extinction</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --f:#232720;
+    --ink:#e0e3de;
+    --dim:#9b9e97;
+    --g:#a1e56c;
+    --b:#598ccf;
+    --mono:ui-monospace,"SF Mono",Menlo,"DejaVu Sans Mono",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--f)}
+  body{color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{
+    position:fixed;inset:0;overflow:hidden;
+    background:linear-gradient(180deg,#262a23 0%,#232720 42%,#1e211c 100%);
+    --bx:246px;--ly:166px;--mx:43px;--my:56px;--mb:44px;--bw:96px;--bh:106px;
+  }
+  #range{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  .lab{position:absolute;white-space:nowrap;font-size:9px;line-height:1;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);z-index:4}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .meta{position:absolute;left:var(--mx);bottom:var(--mb);z-index:5}
+  .meta .n{display:flex;align-items:flex-end;gap:7px;font-size:13px;letter-spacing:.1em;line-height:1;color:var(--ink)}
+  .meta .cur{display:block;width:6px;height:10px;background:var(--g);margin-bottom:1px}
+  .meta h1{
+    margin-top:13px;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:31px;line-height:.95;letter-spacing:0;color:var(--ink);
+  }
+  .meta .k{display:block;margin-top:13px;font-size:8.5px;letter-spacing:.2em}
+  .meta .k em{font-style:normal;color:#5d6159;padding:0 .25em}
+
+  .vert{
+    position:absolute;z-index:4;font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim);
+    transform-origin:0 0;transform:rotate(90deg);white-space:nowrap;
+  }
+
+  .sil{left:0;top:0}
+  .far{left:0;top:0;text-align:right;transform:translateX(-100%)}
+  .orig{left:0;top:0;transform:translateX(-50%)}
+  .cap0{position:absolute;z-index:4;left:0;top:0;width:1px;background:rgba(224,227,222,.55)}
+  .end{position:absolute;z-index:4;left:0;top:0;width:1px;background:rgba(224,227,222,.42)}
+
+  .datum{position:absolute;z-index:4;left:0;top:0;width:1px;background:var(--b)}
+  .datum::before,.datum::after{content:"";position:absolute;left:-5px;width:11px;height:1px;background:var(--b)}
+  .datum::before{top:0}
+  .datum::after{bottom:0}
+
+  .foot{position:absolute;z-index:3;left:0;width:1px;background:rgba(224,227,222,.16)}
+  .foot::after{content:"";position:absolute;left:-6px;bottom:0;width:13px;height:1px;background:rgba(224,227,222,.45)}
+  .bob{position:absolute;z-index:4;left:0;top:0;width:7px;height:7px;background:var(--ink);transform:translateX(-3px) rotate(45deg)}
+  .grad{position:absolute;z-index:3;top:0;height:100%;left:0;width:1px;background:repeating-linear-gradient(to bottom,rgba(224,227,222,.5) 0 1px,transparent 1px 46px)}
+  .grad i{position:absolute;left:-4px;width:9px;height:1px;background:rgba(224,227,222,.3)}
+
+  .bell{transform-origin:50% 0;position:absolute;z-index:5;left:var(--bx);top:var(--ly);width:var(--bw);height:var(--bh);transform:translate(-50%,0);will-change:transform}
+  .bell svg{display:block;width:100%;height:100%;overflow:visible}
+  .bell .clap{transform-origin:60px 104px}
+
+  .plate{
+    position:absolute;z-index:6;white-space:nowrap;font-size:9px;line-height:1;letter-spacing:.12em;
+    color:var(--g);transform:translate(-50%,-100%);opacity:0;pointer-events:none;
+  }
+  .plate i{font-style:normal;font-size:7.5px;letter-spacing:.1em;opacity:.75;margin-left:2px}
+  .plate::after{content:"";position:absolute;left:50%;top:calc(100% + 5px);width:1px;height:8px;background:var(--g);opacity:.6}
+
+  @media (max-width:760px){
+    .page{--mx:18px;--my:24px;--mb:22px}
+    .lab{font-size:8px;letter-spacing:.18em}
+    .meta .n{font-size:12px}
+    .meta .cur{width:5px;height:9px}
+    .meta h1{font-size:24px;margin-top:11px}
+    .meta .k{margin-top:10px;font-size:7.5px;letter-spacing:.16em}
+    .vert{font-size:7.5px;letter-spacing:.18em}
+    .sil{display:none}
+    .plate{font-size:8px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Extinction — a fog bell sounding across a hundred metres of bank; the pulse dies before the far mark</h1>
+
+  <canvas id="range" aria-hidden="true"></canvas>
+  <div class="bob" id="bob" aria-hidden="true"></div>
+  <div class="grad" id="grad" aria-hidden="true"></div>
+  <div class="foot" id="foot" aria-hidden="true"></div>
+  <div class="datum" id="datum" aria-hidden="true"></div>
+
+  <svg class="bell" id="bell" viewBox="0 0 120 136" aria-hidden="true">
+    <g fill="none" stroke="var(--ink)" stroke-width="2.1">
+      <path d="M24 0.5 H96"/>
+      <path d="M24 0.5 V-5"/>
+      <path d="M96 0.5 V-5"/>
+      <path d="M35 1 L48 27"/>
+      <path d="M85 1 L72 27"/>
+    </g>
+    <path d="M50 27 L53 14 H67 L70 27 Z" fill="var(--ink)"/>
+    <path id="body" d="M16 96 C18 76 34 70 36 54 C38 42 46 32 60 32 C74 32 82 42 84 54 C86 70 102 76 104 96 Z" fill="var(--ink)"/>
+    <clipPath id="domeClip"><path d="M16 96 C18 76 34 70 36 54 C38 42 46 32 60 32 C74 32 82 42 84 54 C86 70 102 76 104 96 Z"/></clipPath>
+    <g clip-path="url(#domeClip)" stroke="#71766e" stroke-width="1.05">
+      <path d="M20 48 H100"/>
+      <path d="M8 62 H112"/>
+      <path d="M4 76 H116"/>
+      <path d="M2 88 H118"/>
+    </g>
+    <path d="M12 96 H108 V104 H12 Z" fill="var(--ink)"/>
+    <path d="M13 104 H107" stroke="var(--g)" stroke-width="2.4"/>
+    <g class="clap" id="clap">
+      <path d="M60 104 V118" stroke="var(--ink)" stroke-width="2.1"/>
+      <circle cx="60" cy="124" r="5.4" fill="var(--ink)"/>
+    </g>
+  </svg>
+
+  <div class="meta">
+    <span class="n">100<span class="cur" id="cur"></span></span>
+    <h1>Extinction</h1>
+    <span class="lab k">The Hundred <em>·</em> Terminal / CRT</span>
+  </div>
+
+  <div class="vert" id="cap">Fog signal</div>
+  <div class="end" id="end" aria-hidden="true"></div>
+  <div class="lab sil" id="sil">Silence</div>
+  <div class="lab far" id="farl">100 m</div>
+  <div class="cap0" id="cap0" aria-hidden="true"></div>
+  <div class="lab orig" id="orig">0</div>
+  <div class="plate" id="plate">00<i>m</i></div>
+</main>
+
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const page = document.getElementById('page');
+  const cv = document.getElementById('range');
+  const ctx = cv.getContext('2d');
+  const clap = document.getElementById('clap');
+  const capEl = document.getElementById('cap');
+  const silEl = document.getElementById('sil');
+  const farEl = document.getElementById('farl');
+  const datumEl = document.getElementById('datum');
+  const footEl = document.getElementById('foot');
+  const plate = document.getElementById('plate');
+
+  const R = { w: innerWidth, h: innerHeight, m: innerWidth <= 760 };
+  let packets = [], lastStrike = -1e9;
+
+  const FADE = () => R.w * 0.29;
+  const SPEED = () => 300 * Math.max(.6, Math.min(1.2, R.w / 1100));
+  const EXT = () => R.w * 0.215;
+
+  const env = (x, t) => {
+    let o = 0;
+    for (const p of packets) {
+      const age = (t - p.t0) / 1000;
+      if (age <= 0 || age > 9) continue;
+      const front = p.x0 + p.dir * p.speed * age;
+      const d = (x - front) * p.dir;
+      if (d > p.win * .5 || d < -p.win * 1.6) continue;
+      const amp = p.amp * Math.exp(-Math.abs(front - p.x0) / FADE()) * Math.min(1, age * 7);
+      if (amp < .1) continue;
+      const g = Math.exp(-Math.pow(d + .25 * p.win, 2) / (2 * Math.pow(.44 * p.win, 2)));
+      o += amp * g * Math.cos(d * p.k);
+    }
+    return o * Math.min(1, x / 26) * Math.min(1, (R.w - x) / 26);
+  };
+
+  const strike = (x, s = 1) => {
+    const t = performance.now();
+    if (t - lastStrike < 560) return;
+    lastStrike = t;
+    for (const dir of [-1, 1])
+      packets.push({ x0: x, t0: t, dir, speed: SPEED(), amp: (R.m ? 6 : 9.5) * s, win: R.m ? 28 : 54, k: 2 * Math.PI / (R.m ? 24 : 44) });
+    if (packets.length > 12) packets.splice(0, packets.length - 12);
+    const bell = document.getElementById('bell');
+    bell.animate && bell.animate(
+      [{ transform: 'translate(-50%,0) rotate(0deg)' }, { transform: 'translate(-50%,0) rotate(-.55deg)', offset: .18 },
+       { transform: 'translate(-50%,0) rotate(.42deg)', offset: .46 }, { transform: 'translate(-50%,0) rotate(-.2deg)', offset: .72 },
+       { transform: 'translate(-50%,0) rotate(0deg)' }],
+      { duration: 3200, easing: 'ease-out' });
+    clap.animate && clap.animate(
+      [{ transform: 'rotate(0deg)' }, { transform: 'rotate(12deg)', offset: .15 }, { transform: 'rotate(-8deg)', offset: .38 },
+       { transform: 'rotate(4.5deg)', offset: .6 }, { transform: 'rotate(-1.5deg)', offset: .8 }, { transform: 'rotate(0deg)' }],
+      { duration: 2600, easing: 'ease-out' });
+  };
+
+  const extinction = (dx) => Math.exp(-Math.pow(dx / EXT(), 1.5));
+
+  const draw = (t) => {
+    const { w, h, ly, dpr } = R;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const x0 = R.mx, x1 = w - R.mx, span = x1 - x0;
+
+    /* range staff: minor ticks each metre, major each ten, both eaten by the bank */
+    for (let i = 0; i <= 200; i++) {
+      const x = x0 + span * i / 200;
+      const d = Math.abs(x - R.bx);
+      const major = i % 20 === 0;
+      const a = .92 * extinction(d);
+      if (a < .06 || (!major && a < .30)) continue;
+      const ht = (major ? 15 : 5) * (.4 + .6 * extinction(d));
+      const o = env(x, t);
+      ctx.strokeStyle = `rgba(224,227,222,${(major ? Math.min(1, a) : a * .62).toFixed(3)})`;
+      ctx.lineWidth = major ? 1.2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(x) + .5, Math.round(ly - ht) + .5);
+      ctx.lineTo(Math.round(x) + .5, Math.round(ly) + .5);
+      ctx.stroke();
+    }
+
+    /* the hairline: its own weight falls away with distance */
+    for (let c = 0; c < w; c += 60) {
+      const mid = c + 30;
+      const a = .60 * (.45 + .55 * Math.exp(-Math.pow(Math.abs(mid - R.bx) / (w * .55), 1.2)));
+      ctx.beginPath();
+      for (let x = c, first = true; x <= Math.min(w, c + 60.5); x += 2, first = false) {
+        const o = env(x, t);
+        const y = Math.abs(o) < .45 ? Math.round(ly) + .5 : ly + o;
+        first ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(224,227,222,${a.toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    /* the pulse, in the strike colour, while it lives */
+    for (const p of packets) {
+      const age = (t - p.t0) / 1000;
+      if (age <= 0 || age > 9) continue;
+      const front = p.x0 + p.dir * p.speed * age;
+      const alive = Math.exp(-Math.abs(front - p.x0) / FADE());
+      if (alive < .05) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(front - 95, 0, 190, h);
+      ctx.clip();
+      ctx.beginPath();
+      const a = Math.max(0, front - 97), b = Math.min(w, front + 97);
+      for (let x = a, first = true; x <= b; x += 2, first = false) {
+        const y = ly + env(x, t);
+        first ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(161,229,108,${(.95 * alive).toFixed(3)})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      const cy = ly + env(front, t);
+      ctx.beginPath();
+      ctx.moveTo(Math.round(front) + .5, Math.round(cy) + .5);
+      ctx.lineTo(Math.round(front) + .5, Math.round(cy - 11) + .5);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    packets = packets.filter((p) => (t - p.t0) / 1000 < 9);
+
+    /* readout rides the crest */
+    let best = null;
+    for (const p of packets) {
+      const age = (t - p.t0) / 1000;
+      if (age <= 0) continue;
+      const front = p.x0 + p.dir * p.speed * age;
+      if (front < R.mx + 12 || front > w - R.mx - 12) continue;
+      const alive = Math.exp(-Math.abs(front - p.x0) / FADE());
+      if (alive < .1) continue;
+      if (!best || alive > best.alive) best = { front, alive };
+    }
+    if (best) {
+      const metres = Math.round(Math.abs(best.front - R.bx) / span * 100);
+      plate.firstChild.nodeValue = String(metres).padStart(2, '0');
+      plate.style.left = best.front + 'px';
+      plate.style.top = (ly - 23) + 'px';
+      plate.style.opacity = Math.min(1, best.alive * 2.4).toFixed(2);
+    } else plate.style.opacity = 0;
+  };
+
+  const layout = () => {
+    R.w = innerWidth; R.h = innerHeight; R.m = R.w <= 760;
+    R.dpr = Math.min(2, devicePixelRatio || 1);
+    R.mx = R.m ? 18 : Math.round(R.w * .03);
+    R.my = R.m ? 24 : Math.round(R.h * .062);
+    R.mb = R.m ? 22 : Math.round(R.h * .049);
+    R.ly = Math.round(R.h * (R.m ? .25 : .20));
+    R.bx = Math.round(R.mx + (R.w - 2 * R.mx) * (R.m ? .26 : .15));
+    R.bw = Math.round(R.m ? R.w * .205 : 138);
+    R.bh = Math.round(R.bw * 136 / 120);
+
+    cv.width = Math.round(R.w * R.dpr);
+    cv.height = Math.round(R.h * R.dpr);
+    cv.style.width = R.w + 'px';
+    cv.style.height = R.h + 'px';
+    for (const [k, v] of Object.entries({ '--bx': R.bx, '--ly': R.ly, '--mx': R.mx, '--my': R.my, '--mb': R.mb, '--bw': R.bw, '--bh': R.bh }))
+      page.style.setProperty(k, v + 'px');
+
+    const meta = document.querySelector('.meta');
+    const metaTop = meta.getBoundingClientRect().top;
+
+    const dropTop = R.ly + R.bh * .925;
+    const dropH = Math.max(0, metaTop - 26 - dropTop);
+    footEl.style.left = (R.bx + .5) + 'px';
+    footEl.style.top = dropTop + 'px';
+    footEl.style.height = dropH + 'px';
+    const bob = document.getElementById('bob');
+    bob.style.top = (dropTop + dropH - 3) + 'px';
+    bob.style.left = (R.bx + 1) + 'px';
+    const grad = document.getElementById('grad');
+    grad.textContent = '';
+    grad.style.left = (R.bx + 1) + 'px';
+    grad.style.top = (dropTop + 4) + 'px';
+    grad.style.height = Math.max(0, dropH - 6) + 'px';
+    for (let y = 0; y < dropH - 40; y += 46) {
+      const i = document.createElement('i');
+      i.style.top = (dropH * (y + 24) / Math.max(1, dropH)) + 'px';
+      grad.appendChild(i);
+    }
+
+    capEl.style.left = (R.bx + 24) + 'px';
+    capEl.style.top = (dropTop + Math.max(40, (metaTop - dropTop) * .42)) + 'px';
+
+    let lastX = R.bx;
+    for (let i = 0; i <= 200; i++) {
+      const x = R.mx + (R.w - 2 * R.mx) * i / 200;
+      if (.92 * extinction(Math.abs(x - R.bx)) >= .06) lastX = Math.max(lastX, x);
+    }
+    silEl.style.left = (lastX + 15) + 'px';
+    silEl.style.top = (R.ly + 15) + 'px';
+    const endEl = document.getElementById('end');
+    endEl.style.left = (lastX + .5) + 'px';
+    endEl.style.top = (R.ly - 6) + 'px';
+    endEl.style.height = '13px';
+
+    const dx = R.w - R.mx;
+    datumEl.style.left = (dx - .5) + 'px';
+    datumEl.style.top = (R.ly - 13) + 'px';
+    datumEl.style.height = '26px';
+    farEl.style.left = (dx - 9) + 'px';
+    farEl.style.top = (R.ly + 23) + 'px';
+    const orig = document.getElementById('orig');
+    orig.style.left = (R.mx + 1) + 'px';
+    orig.style.top = (R.ly + 23) + 'px';
+    const c0 = document.getElementById('cap0');
+    c0.style.left = (R.mx + .5) + 'px';
+    c0.style.top = (R.ly - 10) + 'px';
+    c0.style.height = '20px';
+
+    draw(performance.now());
+  };
+
+  addEventListener('resize', layout);
+  layout();
+
+  if (!RM) {
+    setTimeout(() => strike(R.bx, 1), 380);
+    setInterval(() => strike(R.bx, 1), 5600);
+    const loop = (t) => { draw(t); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+
+    let pm = 0;
+    addEventListener('pointermove', (e) => {
+      if (Math.abs(e.clientY - R.ly) > Math.min(240, R.h * .3)) return;
+      const t = performance.now();
+      if (t - pm < 700) return;
+      pm = t;
+      strike(e.clientX, 1.15);
+    }, { passive: true });
+    addEventListener('pointerdown', (e) => strike(e.clientX, 1.3));
+    document.getElementById('cur').animate(
+      [{ opacity: 1 }, { opacity: 1, offset: .54 }, { opacity: 0, offset: .55 }, { opacity: 0, offset: .99 }],
+      { duration: 1120, iterations: Infinity });
+  } else {
+    document.getElementById('cur').style.opacity = .6;
+  }
+})();
+</script>
+</body>
+</html>
