@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>069 — Concordance</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --pale:#e2e9e6;
+    --ink:#213129;
+    --mag:#d31772;
+    --grn:#22774e;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--pale);color:var(--ink)}
+  body{
+    font-family:"Space Grotesk",system-ui,sans-serif;
+    font-weight:400;font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+
+  /* ---------- the index entries: two clipped copies, one per field ---------- */
+  .type{position:absolute;inset:0;z-index:2;pointer-events:none}
+  .type.ink{color:var(--pale)}
+  .row{position:absolute;display:flex;align-items:flex-end;line-height:1;white-space:nowrap}
+  .row .sw{
+    display:block;width:.5em;height:.5em;flex:none;margin-right:.6em;
+    border:1px solid currentColor;margin-bottom:.1em;
+  }
+  .row .w{
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+    font-weight:400;font-size:1em;letter-spacing:.005em;
+  }
+  .row .lead{
+    flex:1 1 auto;height:.46em;margin:0 .6em .14em;
+    background-image:radial-gradient(circle,currentColor 1.1px,transparent 1.6px);
+    background-size:.34em .46em;background-position:0 100%;background-repeat:repeat-x;
+  }
+  .row .h{font-size:.38em;font-weight:500;letter-spacing:.18em;padding-bottom:.2em}
+
+  /* ---------- furniture ---------- */
+  .lab{
+    position:absolute;z-index:4;font-size:9px;line-height:1.5;
+    letter-spacing:.23em;text-transform:uppercase;font-weight:500;white-space:nowrap;
+  }
+  .folio{left:2.6vw;top:2.9vh}
+  .folio b{font-weight:700;color:var(--ink)}
+  .folio span{color:rgba(33,49,41,.72);margin-left:.7em}
+  .name{left:2.6vw;top:calc(2.9vh + 15px);color:rgba(33,49,41,.72)}
+  .mov{right:2.6vw;top:2.9vh;text-align:right;color:rgba(33,49,41,.72)}
+  .foot{left:2.6vw;bottom:2.8vh;color:rgba(226,233,230,.82)}
+
+  @media (max-width:760px){
+    .lab{font-size:8px;letter-spacing:.2em}
+    .folio{left:5.5vw;top:3.4vh}
+    .name{left:5.5vw;top:calc(3.4vh + 13px)}
+    .mov{right:auto;left:5.5vw;top:calc(3.4vh + 26px);text-align:left}
+    .foot{left:5.5vw;bottom:2.2vh}
+    .row .h{font-size:.44em;letter-spacing:.14em}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <canvas id="plate" aria-hidden="true"></canvas>
+
+  <div class="type pale" id="typePale"></div>
+  <div class="type ink" id="typeInk" aria-hidden="true"></div>
+
+  <div class="lab folio"><b>069</b><span>/ 100</span></div>
+  <div class="lab name">The Hundred</div>
+  <div class="lab mov">Album sleeve</div>
+  <div class="lab foot">Concordance</div>
+</main>
+
+<script>
+(() => {
+  const PALE = '#e2e9e6', INK = '#213129', MAG = '#d31772', GRN = '#22774e';
+  const cvs = document.getElementById('plate');
+  const ctx = cvs.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const ENTRIES = [
+    ['Field',  'e2e9e6', PALE],
+    ['Ink',    '213129', INK],
+    ['Signal', 'd31772', MAG],
+    ['Rule',   '22774e', GRN]
+  ];
+
+  const G = 14, PER = 5;              // 14 groups of 5 rules = a 70-line index
+  let W = 0, H = 0, D = 1, L = {};
+  let rowF = 4, rowT = 4, py = null, lastMove = -1e9;
+
+  const seamY = (x) => L.a + L.b * x;
+  const seamX = (y) => (y - L.a) / L.b;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const rowY = (i) => L.y0 + Math.floor(i / PER) * L.pg + (i % PER) * L.rp;
+
+  /* ---------------- layout ---------------- */
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    D = Math.min(2, devicePixelRatio || 1);
+    cvs.width = Math.round(W * D); cvs.height = Math.round(H * D);
+
+    const M = W <= 760;
+    const a = H * (M ? 0.64 : 0.785);
+    const b = -(H * (M ? 0.30 : 0.645)) / W;
+    const topPad = H * (M ? 0.112 : 0.064);
+    const rp = (H - topPad) * 0.985 / (G * 6.4);
+    const fs = M ? 19 : Math.min(42, W * 0.0288);
+
+    L = {
+      M, a, b, rp, fs,
+      pg: rp * 6.4,
+      y0: topPad,
+      ex: M ? 34 : Math.round(W * 0.082),
+      er: M ? W - 30 : W - Math.round(W * 0.082),
+      eTop: M ? H * 0.405 : H * 0.245,
+      eStep: M ? fs * 2.02 : fs * 2.5,
+      eOff: M ? 46 : 124,
+      n: G * PER - 1
+    };
+    L.rows = L.n;
+
+    const poly = (pts) => 'polygon(' + pts.map((q) => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
+    document.getElementById('typePale').style.clipPath =
+      poly([[0, 0], [W, 0], [W, seamY(W)], [0, a]]);
+    document.getElementById('typeInk').style.clipPath =
+      poly([[0, a], [W, seamY(W)], [W, H], [0, H]]);
+
+    const build = (host) => {
+      host.textContent = '';
+      ENTRIES.forEach((e, i) => {
+        const y = L.eTop + i * L.eStep;
+        const xr = clamp(seamX(y) + L.eOff, L.ex + L.fs * 6, L.er);
+        const d = document.createElement('div');
+        d.className = 'row';
+        d.style.top = (y - L.fs * 0.78) + 'px';
+        d.style.left = L.ex + 'px';
+        d.style.width = (xr - L.ex) + 'px';
+        d.style.fontSize = L.fs + 'px';
+        d.innerHTML = '<i class="sw" style="background:' + e[2] + '"></i>' +
+          '<b class="w">' + e[0] + '</b><i class="lead"></i>' +
+          '<span class="h">' + e[1] + '</span>';
+        host.appendChild(d);
+      });
+    };
+    build(document.getElementById('typePale'));
+    build(document.getElementById('typeInk'));
+  }
+
+  function clipField(pale) {
+    ctx.beginPath();
+    if (pale) {
+      ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, seamY(W)); ctx.lineTo(0, L.a);
+    } else {
+      ctx.moveTo(0, L.a); ctx.lineTo(W, seamY(W)); ctx.lineTo(W, H); ctx.lineTo(0, H);
+    }
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  /* ---------------- draw ---------------- */
+  function draw() {
+    const { M, a, b, rp, pg, y0, n } = L;
+    ctx.setTransform(D, 0, 0, D, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+    /* 1 · two fields, one hard diagonal */
+    ctx.fillStyle = PALE; ctx.fillRect(0, 0, W, H);
+    ctx.beginPath();
+    ctx.moveTo(0, a); ctx.lineTo(W, seamY(W)); ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fillStyle = INK; ctx.fill();
+    const grad = ctx.createLinearGradient(0, a, W * 0.55, H);
+    grad.addColorStop(0, 'rgba(33,49,41,0)');
+    grad.addColorStop(1, 'rgba(11,20,16,.55)');
+    ctx.fillStyle = grad; ctx.fill();
+
+    /* the margin rules: left index column, right reading column */
+    const dix = M ? 20 : 26;           // distance of the right margin rule from the edge
+    ctx.save();
+    for (const pale of [true, false]) {
+      ctx.save(); clipField(pale);
+      ctx.strokeStyle = pale ? GRN : PALE;
+      ctx.globalAlpha = pale ? 0.5 : 0.32;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo((M ? 12 : 24) + 0.5, 0); ctx.lineTo((M ? 12 : 24) + 0.5, H);
+      ctx.moveTo(W - dix + 0.5, 0); ctx.lineTo(W - dix + 0.5, H);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    /* 2 · the index: fourteen groups of five rules, each broken at the seam */
+    const nfs = Math.max(5.5, Math.min(9, rp * 0.86));
+    for (let i = 0; i <= n; i++) {
+      const y = Math.round(rowY(i)) + 0.5;
+      const xs = seamX(y);
+      const major = i % PER === 0;
+
+      if (xs > 0) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(Math.min(xs, W), y);
+        const dens = 0.13 + 0.14 * (y / H);
+        ctx.strokeStyle = major ? GRN : INK;
+        ctx.globalAlpha = major ? 0.6 : dens;
+        ctx.lineWidth = major ? 1.3 : 0.7;
+        ctx.stroke();
+      }
+      if (xs < W) {
+        const x0 = Math.max(xs, 0);
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(W, y);
+        ctx.strokeStyle = PALE;
+        ctx.globalAlpha = major ? 0.46 : 0.14;
+        ctx.lineWidth = major ? 1.3 : 0.7;
+        ctx.stroke();
+        const y2 = y + rp * 0.5;
+        if (y2 < H) {
+          ctx.beginPath(); ctx.moveTo(x0, y2); ctx.lineTo(W, y2);
+          ctx.globalAlpha = major ? 0.2 : 0.07;
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      /* 3 · index numerals down the left margin, inverting with the field */
+      const nx = (M ? 12 : 24) + (M ? 6 : 9);
+      const onInk = xs < nx + 12;
+      ctx.font = (major ? '700 ' : '500 ') + nfs + 'px "Space Grotesk"';
+      ctx.fillStyle = onInk
+        ? (major ? 'rgba(226,233,230,.9)' : 'rgba(226,233,230,.52)')
+        : (major ? GRN : 'rgba(33,49,41,.55)');
+      ctx.fillText(String(i + 1).padStart(3, '0'), nx, y - rp * 0.28);
+
+      if (major) {
+        ctx.textAlign = 'right';
+        ctx.font = '500 ' + nfs + 'px "Space Grotesk"';
+        ctx.fillStyle = xs < W - dix ? GRN : 'rgba(226,233,230,.55)';
+        ctx.globalAlpha = 0.75;
+        ctx.fillText(String(i + 1).padStart(3, '0'), W - dix - 8, y - rp * 0.28);
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'left';
+      }
+    }
+
+    /* 4 · the seam: graduation on the pale side, a ribbon of numerals in the ink */
+    const ang = Math.atan(b), ca = Math.cos(ang), sa = Math.sin(ang);
+    const hh = Math.hypot(1, b);
+    const ux = -b / hh, uy = 1 / hh;          // unit normal, into the ink
+    const len = Math.hypot(W, b * W);
+
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(0, seamY(0)); ctx.lineTo(W, seamY(W));
+    ctx.strokeStyle = GRN; ctx.lineWidth = 1.1; ctx.globalAlpha = 0.9; ctx.stroke();
+    ctx.restore();
+
+    /* a hundred graduations, every tenth long */
+    ctx.save();
+    ctx.strokeStyle = GRN; ctx.globalAlpha = 0.75; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const t = (len * i) / 100;
+      const x = ca * t, y = seamY(0) + sa * t;
+      const g2 = i % 10 === 0 ? (M ? 6 : 10) : (M ? 3 : 4.5);
+      ctx.moveTo(x - ux * 1.2, y - uy * 1.2);
+      ctx.lineTo(x - ux * g2, y - uy * g2);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    /* the ribbon: serial numerals riding just inside the ink */
+    ctx.save();
+    ctx.font = '500 ' + (M ? 6 : 7.4) + 'px "Space Grotesk"';
+    ctx.fillStyle = MAG; ctx.globalAlpha = 0.94;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const step = M ? 21 : 26;
+    const cnt = Math.floor(len / step);
+    for (let i = 0; i <= cnt; i++) {
+      const t = i * step + step * 0.5;
+      const x = ca * t, y = seamY(0) + sa * t;
+      const ox = x + ux * (M ? 7 : 9), oy = y + uy * (M ? 7 : 9);
+      if (ox < -24 || ox > W + 24) continue;
+      ctx.save();
+      ctx.translate(ox, oy); ctx.rotate(ang);
+      ctx.fillText(String((i % 100) + 1).padStart(3, '0'), 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    /* 4b · the index thickens into grain away from the seam */
+    ctx.save();
+    clipField(false);
+    ctx.font = '500 ' + (M ? 5.4 : 6.6) + 'px "Space Grotesk"';
+    ctx.fillStyle = PALE;
+    const cstep = M ? 17 : 23;
+    const rstep = rp * 1.35;
+    for (let y = H * 0.20; y < H - 4; y += rstep) {
+      for (let x = 0; x < W; x += cstep) {
+        const d = y - seamY(x);
+        if (d < 158) continue;
+        const a2 = 0.32 * (1 - (d - 158) / (H * 0.44));
+        if (a2 <= 0.008) continue;
+        const v = (Math.round(x / cstep) * 37 + Math.round(y / rstep) * 13) % 100;
+        ctx.globalAlpha = a2;
+        ctx.fillText(String(v + 1).padStart(3, '0'), x, y);
+      }
+    }
+    ctx.restore();
+
+    /* 5 · corner registers, tone-matched */
+    for (const pale of [true, false]) {
+      ctx.save(); clipField(pale);
+      const t = M ? 9 : 15, o = M ? 9 : 15;
+      ctx.strokeStyle = pale ? GRN : PALE;
+      ctx.globalAlpha = pale ? 0.95 : 0.7;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(o + t, o); ctx.lineTo(o, o); ctx.lineTo(o, o + t);
+      ctx.moveTo(W - o - t, o); ctx.lineTo(W - o, o); ctx.lineTo(W - o, o + t);
+      ctx.moveTo(o + t, H - o); ctx.lineTo(o, H - o); ctx.lineTo(o, H - o - t);
+      ctx.moveTo(W - o - t, H - o); ctx.lineTo(W - o, H - o); ctx.lineTo(W - o, H - o - t);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 6 · the reading head: one row lit, one junction on the seam */
+    const yA = Math.round(rowY(rowF)) + 0.5;
+    const xs = clamp(seamX(yA), -60, W + 60);
+
+    for (const pale of [true, false]) {
+      ctx.save(); clipField(pale);
+      ctx.fillStyle = MAG;
+      ctx.globalAlpha = pale ? 0.10 : 0.17;
+      ctx.fillRect(0, yA - rp * 0.55, W, rp * 1.1 + 1);
+      ctx.restore();
+    }
+
+    ctx.beginPath(); ctx.moveTo(0, yA); ctx.lineTo(W, yA);
+    ctx.strokeStyle = MAG; ctx.globalAlpha = 0.9; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    const nx = (M ? 12 : 24) + (M ? 6 : 9);
+    ctx.font = '700 ' + (nfs + 0.6) + 'px "Space Grotesk"';
+    ctx.fillStyle = MAG;
+    ctx.fillText(String(Math.round(rowF) + 1).padStart(3, '0'), nx, yA - rp * 0.28);
+
+    ctx.beginPath();
+    ctx.moveTo(0, yA - 5); ctx.lineTo(M ? 5 : 8, yA); ctx.lineTo(0, yA + 5);
+    ctx.closePath(); ctx.fill();
+
+    /* the page number of the lit row, riding the right margin rule */
+    const tx = W - dix;
+    const tone = (yA > seamY(W - dix)) ? PALE : INK;
+    ctx.font = '700 ' + (M ? 9 : 11) + 'px "Space Grotesk"';
+    ctx.fillStyle = tone; ctx.globalAlpha = 0.95;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(Math.round(rowF) + 1).padStart(3, '0'), tx - 6, yA - 5);
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
+
+    /* junction square where head meets seam */
+    if (xs > -12 && xs < W + 12) {
+      ctx.save();
+      ctx.translate(xs, yA); ctx.rotate(ang);
+      ctx.fillStyle = MAG;
+      ctx.fillRect(-4.5, -4.5, 9, 9);
+      ctx.strokeStyle = PALE; ctx.lineWidth = 1.1;
+      ctx.strokeRect(-4.5, -4.5, 9, 9);
+      ctx.restore();
+    }
+  }
+
+  /* ---------------- live ---------------- */
+  addEventListener('pointermove', (e) => {
+    py = e.clientY; lastMove = performance.now();
+  }, { passive: true });
+  addEventListener('pointerdown', (e) => {
+    py = e.clientY; lastMove = performance.now();
+  }, { passive: true });
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(64, now - prev); prev = now;
+    const held = py !== null && now - lastMove < 1600;
+
+    if (held) {
+      rowT = clamp((py - L.y0) / L.rp, 0, L.rows);
+    } else if (!reduce) {
+      rowT += dt * 0.006;
+      if (rowT > L.rows) { rowT = 0; rowF = 0; }
+    }
+    rowF += (rowT - rowF) * (reduce ? 0.6 : (held ? 0.24 : 0.1));
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
