@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>058 — Inundation</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#252720;
+    --ink:#e1e3de;
+    --lime:#c0e56c;
+    --blue:#59abcf;
+    --micro:8.4px;
+    --rule:rgba(225,227,222,.34);
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg)}
+  body{
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;
+    color:var(--ink);-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  #depth,#line{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #depth{z-index:2}
+  #line{z-index:3}
+
+  .micro{
+    font-size:var(--micro);line-height:1.25;letter-spacing:.2em;text-transform:uppercase;
+    font-weight:500;
+  }
+
+  .frame{position:absolute;inset:20px;border:1px solid var(--rule);z-index:4;pointer-events:none}
+  .cm{position:absolute;z-index:6;pointer-events:none;width:14px;height:14px}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--ink);opacity:.75}
+  .cm::before{width:14px;height:1px}
+  .cm::after{width:1px;height:14px}
+  .cm.a{left:20px;top:20px}.cm.b{right:20px;top:20px}
+  .cm.c{left:20px;bottom:20px}.cm.d{right:20px;bottom:20px}
+  .cm.a::before,.cm.a::after{right:0;bottom:0}
+  .cm.b::before,.cm.b::after{left:0;bottom:0}
+  .cm.c::before,.cm.c::after{right:0;top:0}
+  .cm.d::before,.cm.d::after{left:0;top:0}
+
+  .scale{position:absolute;z-index:5}
+  .scale .bar{display:flex;height:6px;border:1px solid var(--ink)}
+  .scale .bar i{flex:1;border-right:1px solid var(--ink)}
+  .scale .bar i:last-child{border-right:0}
+  .scale .bar i:nth-child(odd){background:var(--ink)}
+  .scale .num{display:flex;justify-content:space-between;margin-top:3px;font-size:7px;letter-spacing:.14em;opacity:.72}
+
+  .key{position:absolute;z-index:5;background:var(--bg);border:1px solid var(--rule);padding:8px 9px 7px}
+  .key .hd{display:flex;justify-content:space-between;gap:16px;margin-bottom:7px;opacity:.8}
+  .key .stk{display:flex;align-items:flex-end}
+  .key .stk i{display:block;width:20px;border-top:1px solid rgba(37,39,32,.6)}
+  .key .stk i+i{border-left:1px solid rgba(37,39,32,.6)}
+  .key .lb{display:flex;margin-top:4px;font-size:7px;letter-spacing:.1em;opacity:.7}
+  .key .lb span{width:20px;text-align:center}
+
+  .foot{
+    position:absolute;left:0;bottom:0;width:100%;z-index:5;
+    background:var(--bg);border-top:1px solid var(--ink);
+    display:grid;grid-template-columns:118px 1fr 190px 246px;align-items:stretch;
+  }
+  .foot>div{padding:11px 16px 14px;display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--rule);min-width:0}
+  .foot>div:last-child{border-right:0}
+  .foot .n{font-size:15px;letter-spacing:.02em;font-weight:700;line-height:1}
+  .foot .n span{font-weight:400;opacity:.45;letter-spacing:.1em;font-size:9px}
+  .foot .ttl{font-size:26px;font-weight:500;letter-spacing:-.01em;line-height:.9;margin-top:3px}
+  .foot .mv{opacity:.62}
+  .foot .stg{align-items:flex-end;text-align:right}
+  .foot .stg .val{font-size:34px;font-weight:700;line-height:.86;color:var(--lime);letter-spacing:-.03em}
+  .foot .stg .val em{font-style:normal;font-size:10px;letter-spacing:.14em;opacity:.7;margin-left:6px;color:var(--ink);font-weight:500}
+  #hydro{display:block;width:100%;height:44px;margin-top:5px}
+
+  .co{position:absolute;z-index:5;opacity:0;transition:opacity .5s}
+  .co.on{opacity:1}
+  .co .bdg{
+    width:15px;height:15px;border:1px solid var(--ink);background:var(--bg);
+    font-size:7.5px;font-weight:700;display:flex;align-items:center;justify-content:center;
+    letter-spacing:0;color:var(--ink);
+  }
+  .idx{position:absolute;z-index:5;line-height:1.9;letter-spacing:.16em;opacity:.82}
+  .idx div{display:flex;gap:9px;white-space:nowrap}
+  .idx b{font-weight:700;opacity:.55;margin-left:8px}
+  .idx b:first-child{margin-left:0}
+  #leaders{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:visible}
+
+  .probe{position:absolute;left:0;top:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .2s}
+  .probe.on{opacity:1}
+  .probe .cx{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border:1px solid var(--ink);border-radius:50%}
+  .probe .cx::before,.probe .cx::after{content:"";position:absolute;background:var(--ink)}
+  .probe .cx::before{left:8px;top:-6px;width:1px;height:6px}
+  .probe .cx::after{left:8px;bottom:-6px;width:1px;height:6px}
+  .probe .rd{position:absolute;left:16px;top:8px;background:var(--bg);border:1px solid var(--ink);padding:3px 6px 2px;white-space:nowrap;font-size:9px;letter-spacing:.1em}
+  .probe .rd b{color:var(--blue);font-weight:700}
+
+  @media (max-width:720px){
+    :root{--micro:7.6px}
+    .frame{inset:11px}
+    .cm{display:none}
+    .foot{grid-template-columns:1fr 1fr}
+    .foot>div{padding:9px 12px 10px}
+    .foot .b{grid-column:1 / -1;order:-1;border-right:0;border-bottom:1px solid var(--rule);padding-bottom:8px}
+    .foot .a{border-right:1px solid var(--rule)}
+    .foot .c{border-right:0}
+    .foot .d{display:none}
+    .foot .ttl{font-size:22px}
+    .foot .n{font-size:13px}
+    .foot .stg .val{font-size:26px}
+    #co2,#co3{display:none}
+    .scale .num{font-size:6px;letter-spacing:.08em}
+    .key{padding:6px 7px 5px}
+    .key .stk i{width:16px}
+    .key .lb span{width:16px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Inundation: a flood cut in four depth planes</h1>
+
+  <canvas id="depth" aria-hidden="true"></canvas>
+  <canvas id="line" aria-hidden="true"></canvas>
+  <svg id="leaders" aria-hidden="true"></svg>
+
+  <div class="frame" aria-hidden="true"></div>
+  <div class="cm a" aria-hidden="true"></div><div class="cm b" aria-hidden="true"></div>
+
+  <div class="scale" id="scale">
+    <div class="micro" style="opacity:.72;margin-bottom:4px">Scale</div>
+    <div class="bar" id="bar"></div>
+    <div class="num" id="barnum"></div>
+  </div>
+
+  <div class="idx micro" id="idx">
+    <div><b>1</b>Channel<b>2</b>Levee<b>3</b>Crevasse</div>
+    <div><b>4</b>Backwater<b>5</b>Holm</div>
+  </div>
+
+  <div class="key micro" id="key">
+    <div class="hd"><span>Depth</span><span>m</span></div>
+    <div class="stk" id="stk"></div>
+    <div class="lb" id="klb"><span>0</span><span>1</span><span>2</span><span>3</span></div>
+  </div>
+
+  <div class="co" id="co1"><div class="bdg micro">1</div></div>
+  <div class="co" id="co2"><div class="bdg micro">2</div></div>
+  <div class="co" id="co3"><div class="bdg micro">3</div></div>
+  <div class="co" id="co4"><div class="bdg micro">4</div></div>
+  <div class="co" id="co5"><div class="bdg micro">5</div></div>
+
+  <div class="probe" id="probe"><div class="cx"></div><div class="rd micro">depth <b id="pval">0&#183;0</b> m</div></div>
+
+  <footer class="foot micro">
+    <div class="a">
+      <div class="n">058<span>&nbsp;/ 100</span></div>
+      <div style="opacity:.55">Plate A</div>
+    </div>
+    <div class="b">
+      <div class="ttl">Inundation</div>
+      <div class="mv" style="letter-spacing:.18em">The Hundred &nbsp;&middot;&nbsp; Cut-Paper Collage</div>
+    </div>
+    <div class="c stg">
+      <div style="opacity:.7;letter-spacing:.18em">Stage</div>
+      <div class="val"><span id="stage">3&#183;7</span><em>m</em></div>
+    </div>
+    <div class="d">
+      <div style="display:flex;justify-content:space-between;opacity:.7"><span>Hydrograph</span><span>24 h</span></div>
+      <canvas id="hydro"></canvas>
+    </div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const BG = '#252720', INK = '#e1e3de', LIME = '#c0e56c', BLUE = '#59abcf';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+  const BGc = rgb(BG), INKc = rgb(INK), LIMEc = rgb(LIME), BLUEc = rgb(BLUE);
+  const BAND = [
+    mix(BGc, LIMEc, 0.36),
+    LIMEc,
+    BLUEc,
+    mix(BLUEc, BGc, 0.26)
+  ];
+  const LEVEL = [0.60, 2.00, 2.70];
+  const PEAK = 3.40;
+
+  const cvs = document.getElementById('depth');
+  const ctx = cvs.getContext('2d');
+  const linec = document.getElementById('line');
+  const lctx = linec.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+
+  let W = 0, H = 0, M = false, footH = 104;
+  let F = { x0: 0, y0: 0, w: 13.2, h: 8.25, ppm: 109 };
+  const S = 2;                 // terrain sample scale (css px per cell)
+  let tw = 0, th = 0, T = null;
+  let img = null;
+
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const gauss = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
+
+  /* ---------- ground: a channel on the diagonal, banks climbing away ---------- */
+  const PX = (x) => (x - F.x0) / F.w * W;
+  const PY = (y) => (y - F.y0) / F.h * H;
+
+  function floor(x, y) {
+    const axis = (y + 0.47 * x - 7.35) / 1.105;
+    const a = Math.abs(axis + 0.62 * Math.sin(x * 0.55 + 0.55) + 0.19 * Math.sin(x * 1.34 + 2.35));
+    let t = 0.05 + 1.50 * Math.pow(a / 2.4, 1.05) + 3.5 * smooth(2.95, 4.3, a);
+    t += 0.09 * Math.sin(x * 0.78 + y * 0.46) + 0.045 * Math.sin(x * 1.62 - y * 1.12);
+    t -= 0.60 * gauss(x, y, 4.15, 6.75, 1.35, 0.85);
+    t -= 0.34 * gauss(x, y, 10.9, 2.35, 1.55, 0.55);
+    // two distributaries feeding the flood
+    if (y < 4.6) {
+      const fx = 1.55 + 0.62 * y + 0.30 * Math.sin(y * 1.9 + 0.4);
+      const dt = (x - fx) / (0.42 + 0.05 * y);
+      t -= 1.15 * Math.exp(-((dt / 1.0) ** 2)) * smooth(0.1, 1.1, y) * (1 - smooth(3.5, 4.6, y));
+    }
+    if (y > 4.9) {
+      const fx = 12.15 - 0.52 * (y - 4.9);
+      const dt = (x - fx) / 0.40;
+      t -= 0.95 * Math.exp(-((dt / 1.0) ** 2)) * smooth(4.9, 5.6, y);
+    }
+    t += 2.95 * gauss(x, y, 7.62, 4.98, 0.98, 0.70);
+    t += 2.10 * gauss(x, y, 9.62, 3.28, 0.52, 0.36);
+    t += 1.35 * gauss(x, y, 5.10, 3.74, 0.46, 0.32);
+    const dl = Math.abs(axis - 2.05 + 0.16 * Math.sin(x * 1.05 + 0.4));
+    t += 0.40 * Math.exp(-((dl / 0.20) ** 2)) * smooth(0.4, 2.4, x) * (1 - smooth(9.6, 11.8, x));
+    return t;
+  }
+
+  /* ---------- layout ---------- */
+  function frame() {
+    W = innerWidth; H = innerHeight; M = W < 720;
+    cvs.width = W; cvs.height = H;
+    linec.width = W; linec.height = H;
+
+    F = M ? { x0: 0.55, y0: 1.15, w: 11.4, h: 5.6 } : { x0: -0.2, y0: -0.7, w: 13.2, h: 8.25 };
+    F.ppmx = W / F.w;
+
+    tw = Math.ceil(W / S) + 3;
+    th = Math.ceil(H / S) + 3;
+    T = new Float32Array(tw * th);
+    for (let j = 0; j < th; j++) {
+      const y = F.y0 + (((j - 1) * S) / H) * F.h;
+      for (let i = 0; i < tw; i++) {
+        const x = F.x0 + (((i - 1) * S) / W) * F.w;
+        T[j * tw + i] = floor(x, y);
+      }
+    }
+    img = ctx.createImageData(W, H);
+    buildMask();
+
+    footH = document.querySelector('.foot').offsetHeight;
+    layoutFurniture();
+    placeCallouts();
+    statics();
+  }
+
+  let mask = null, maskCanvas = null;
+  function buildMask() {
+    if (!maskCanvas) maskCanvas = document.createElement('canvas');
+    maskCanvas.width = W; maskCanvas.height = H;
+    const m = maskCanvas.getContext('2d');
+    m.clearRect(0, 0, W, H);
+    const fs = M ? W * 0.335 : W * 0.196;
+    const cx = M ? W * 0.46 : W * 0.375, cy = M ? H * 0.555 : H * 0.655;
+    m.save();
+    m.translate(cx, cy);
+    m.rotate(M ? 0 : -0.44);
+    m.font = '700 ' + fs + 'px "Space Grotesk"';
+    m.textAlign = 'center';
+    m.textBaseline = 'middle';
+    m.fillStyle = '#fff';
+    m.fillText('058', 0, 0);
+    m.restore();
+    mask = m.getImageData(0, 0, W, H);
+  }
+
+  function layoutFurniture() {
+    const pad = M ? 12 : 20;
+    const sc = $('scale');
+    sc.style.left = (M ? pad + 10 : pad + 150) + 'px';
+    sc.style.top = (M ? pad + 12 : pad + 12) + 'px';
+    const km = M ? 2 : 4;
+    sc.style.width = (km * F.ppmx).toFixed(0) + 'px';
+    const bar = $('bar'), num = $('barnum');
+    let bh = '', nh = '';
+    for (let i = 0; i < km * 2; i++) bh += `<i${i % 2 ? ' class="big"' : ''}></i>`;
+    for (let i = 0; i <= km; i++) nh += `<span>${i}${i === km ? ' km' : ''}</span>`;
+    bar.innerHTML = bh; num.innerHTML = nh;
+
+    const idx = $('idx');
+    if (M) { idx.style.display = 'none'; }
+    else { idx.style.left = (pad + 18) + 'px'; idx.style.top = (pad + 150) + 'px'; }
+
+    const kk = $('key');
+    if (M) { kk.style.left = (pad + 10) + 'px'; kk.style.right = 'auto'; kk.style.top = 'auto'; kk.style.bottom = (footH + 14) + 'px'; }
+    else { kk.style.left = (pad + 18) + 'px'; kk.style.right = 'auto'; kk.style.top = (pad + 22) + 'px'; kk.style.bottom = 'auto'; }
+  }
+
+  function keyStack() {
+    const stk = $('stk');
+    stk.innerHTML = '';
+    const hs = [8, 15, 23, 32];
+    const cs = [mix(BGc, LIMEc, .36), LIMEc, BLUEc, mix(BLUEc, BGc, .26)];
+    cs.forEach((c, i) => {
+      const e = document.createElement('i');
+      e.style.background = `rgb(${c.map(Math.round).join(',')})`;
+      e.style.height = hs[i] + 'px';
+      stk.appendChild(e);
+    });
+  }
+
+  /* ---------- callouts ---------- */
+  const CO = [
+    { id: 'co1', at: [11.15, 2.75], to: [11.88, 2.20], m: [[9.55, 3.30], [10.30, 2.80]] },
+    { id: 'co2', at: [6.62, 2.02], to: [6.10, 2.66] },
+    { id: 'co3', at: [9.58, 3.48], to: [10.04, 2.92] },
+    { id: 'co4', at: [3.78, 3.02], to: [3.05, 3.44], m: [[4.15, 3.05], [3.40, 3.55]] },
+    { id: 'co5', at: [8.40, 4.74], to: [7.74, 5.02], m: [[8.30, 4.60], [7.80, 5.05]] }
+  ];
+
+  function placeCallouts() {
+    const svg = $('leaders');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = '';
+    const NS = 'http://www.w3.org/2000/svg';
+    const px = (m) => PX(m[0]);
+    const py = (m) => PY(m[1]);
+
+    CO.forEach((c) => {
+      if (M && !c.m) return;
+      const a = M ? c.m[0] : c.at, tg = M ? c.m[1] : c.to;
+      const el = $(c.id);
+      const bx = px(a) - 7.5, by = py(a) - 7.5;
+      el.style.left = bx + 'px';
+      el.style.top = by + 'px';
+      el.classList.add('on');
+
+      const tx = px(tg), ty = py(tg);
+      const dx = tx - (bx + 7.5), dy = ty - (by + 7.5);
+      const len = Math.hypot(dx, dy) || 1;
+      const sx = bx + 7.5 + (dx / len) * 9, sy = by + 7.5 + (dy / len) * 9;
+
+      const line = document.createElementNS(NS, 'line');
+      line.setAttribute('x1', sx.toFixed(1)); line.setAttribute('y1', sy.toFixed(1));
+      line.setAttribute('x2', tx.toFixed(1)); line.setAttribute('y2', ty.toFixed(1));
+      line.setAttribute('stroke', INK);
+      line.setAttribute('stroke-width', '1');
+      line.setAttribute('opacity', '.9');
+      svg.appendChild(line);
+
+      const dot = document.createElementNS(NS, 'circle');
+      dot.setAttribute('cx', tx.toFixed(1)); dot.setAttribute('cy', ty.toFixed(1));
+      dot.setAttribute('r', '2.2');
+      dot.setAttribute('fill', INK);
+      svg.appendChild(dot);
+    });
+  }
+
+  /* ---------- graduations ---------- */
+  function statics() {
+    lctx.clearRect(0, 0, W, H);
+    const inset = M ? 11 : 20;
+    const step = 0.5;
+    const bottom = H - footH;
+    lctx.strokeStyle = 'rgba(225,227,222,.32)';
+    lctx.lineWidth = 1;
+    lctx.beginPath();
+    for (let x = Math.ceil(F.x0 / step) * step; x < F.x0 + F.w; x += step) {
+      const px = Math.round(PX(x)) + .5;
+      if (px < inset + 3 || px > W - inset - 3) continue;
+      const big = Math.abs(x - Math.round(x)) < 0.01 && Math.round(x) % 2 === 0;
+      const len = big ? 10 : 4;
+      lctx.moveTo(px, inset); lctx.lineTo(px, inset + len);
+      lctx.moveTo(px, bottom); lctx.lineTo(px, bottom - len);
+    }
+    for (let y = Math.ceil(F.y0 / step) * step; y < F.y0 + F.h; y += step) {
+      const py = Math.round(PY(y)) + .5;
+      if (py < inset + 3 || py > bottom - 3) continue;
+      const big = Math.abs(y - Math.round(y)) < 0.01 && Math.round(y) % 2 === 0;
+      const len = big ? 10 : 4;
+      lctx.moveTo(inset, py); lctx.lineTo(inset + len, py);
+      lctx.moveTo(W - inset, py); lctx.lineTo(W - inset - len, py);
+    }
+    lctx.stroke();
+
+    // graticule
+    lctx.strokeStyle = 'rgba(225,227,222,.14)';
+    lctx.lineWidth = 1;
+    lctx.beginPath();
+    for (let x = Math.ceil(F.x0 / 2) * 2; x < F.x0 + F.w; x += 2) {
+      const gxp = Math.round(PX(x)) + .5;
+      lctx.moveTo(gxp, inset); lctx.lineTo(gxp, bottom);
+    }
+    for (let y = Math.ceil(F.y0 / 2) * 2; y < F.y0 + F.h; y += 2) {
+      const gyp = Math.round(PY(y)) + .5;
+      lctx.moveTo(inset, gyp); lctx.lineTo(W - inset, gyp);
+    }
+    lctx.stroke();
+
+    // spot height on the dry ground
+    if (!M) {
+    const bx = PX(1.62), by = PY(1.30);
+    lctx.strokeStyle = INK;
+    lctx.fillStyle = 'transparent';
+    lctx.lineWidth = 1;
+    lctx.beginPath();
+    lctx.moveTo(bx, by - 6); lctx.lineTo(bx + 5.2, by + 3); lctx.lineTo(bx - 5.2, by + 3);
+    lctx.closePath();
+    lctx.stroke();
+    lctx.font = '500 8.4px "Space Grotesk"';
+    lctx.fillStyle = 'rgba(225,227,222,.72)';
+    lctx.fillText('4\u00b72', bx + 10, by + 4);
+    }
+
+    // north point
+    const nx = W - (M ? 34 : 78), ny = H - footH - (M ? 44 : 74);
+    lctx.beginPath();
+    lctx.moveTo(nx, ny - 17); lctx.lineTo(nx + 4.6, ny + 6); lctx.lineTo(nx, ny + 2.4); lctx.lineTo(nx - 4.6, ny + 6);
+    lctx.closePath();
+    lctx.fillStyle = INK; lctx.fill();
+    lctx.beginPath();
+    lctx.moveTo(nx, ny - 24); lctx.lineTo(nx, ny + 10);
+    lctx.strokeStyle = 'rgba(225,227,222,.5)'; lctx.lineWidth = 1; lctx.stroke();
+    lctx.font = '500 7.6px "Space Grotesk"';
+    lctx.fillStyle = 'rgba(225,227,222,.8)';
+    lctx.fillText('N', nx - 2.6, ny - 28);
+  }
+
+  /* ---------- the water ---------- */
+  const PERIOD = 27;
+  const stageAt = (t) => 2.30 + 1.10 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2));
+  let ph = 0, stage = 3.2, t0 = performance.now();
+
+  function contour(level) {
+    const path = new Path2D();
+    const ST = 2;                       // sample every other terrain cell
+    const nx = (x) => (x - 1) * S, ny = (y) => (y - 1) * S;
+    for (let j = 0; j < th - ST; j += ST) {
+      const r0 = j * tw, r1 = r0 + tw * ST;
+      for (let i = 0; i < tw - ST; i += ST) {
+        const a = T[r0 + i], b = T[r0 + i + ST];
+        const c = T[r1 + i + ST], d = T[r1 + i];
+        let idx = 0;
+        if (a < level) idx |= 1;
+        if (b < level) idx |= 2;
+        if (c < level) idx |= 4;
+        if (d < level) idx |= 8;
+        if (idx === 0 || idx === 15) continue;
+
+        // crossings on the four cell edges
+        const tx = (level - a) / (b - a || 1e-9), rx = (level - b) / (c - b || 1e-9);
+        const bx = (level - d) / (c - d || 1e-9), lx = (level - a) / (d - a || 1e-9);
+        const Tx = nx(i + ST * tx), Ty = ny(j);
+        const Rx = nx(i + ST),       Ry = ny(j + ST * rx);
+        const Bx = nx(i + ST * bx),  By = ny(j + ST);
+        const Lx = nx(i),            Ly = ny(j + ST * lx);
+
+        switch (idx) {
+          case 1: case 14: path.moveTo(Lx, Ly); path.lineTo(Tx, Ty); break;
+          case 2: case 13: path.moveTo(Tx, Ty); path.lineTo(Rx, Ry); break;
+          case 3: case 12: path.moveTo(Lx, Ly); path.lineTo(Rx, Ry); break;
+          case 4: case 11: path.moveTo(Rx, Ry); path.lineTo(Bx, By); break;
+          case 6: case 9:  path.moveTo(Tx, Ty); path.lineTo(Bx, By); break;
+          case 7: case 8:  path.moveTo(Lx, Ly); path.lineTo(Bx, By); break;
+          case 5:
+            path.moveTo(Lx, Ly); path.lineTo(Tx, Ty);
+            path.moveTo(Rx, Ry); path.lineTo(Bx, By); break;
+          case 10:
+            path.moveTo(Tx, Ty); path.lineTo(Rx, Ry);
+            path.moveTo(Bx, By); path.lineTo(Lx, Ly); break;
+        }
+      }
+    }
+    return path;
+  }
+
+  function draw(s) {
+    const d = img.data;
+    const c0 = BAND[0], c1 = BAND[1], c2 = BAND[2], c3 = BAND[3];
+    const BC = [c0, c1, c2, c3];
+    const maskA = mask ? mask.data : null;
+    const inv = 1 / (S * 5);
+
+    const at = (x, y) => {
+      const fx = clamp(x / S + 1, 0, tw - 1.001), fy = clamp(y / S + 1, 0, th - 1.001);
+      const i = fx | 0, j = fy | 0, ux = fx - i, uy = fy - j;
+      const r0 = j * tw + i, r1 = r0 + tw;
+      const t0 = T[r0] + (T[r0 + 1] - T[r0]) * ux;
+      const t1 = T[r1] + (T[r1 + 1] - T[r1]) * ux;
+      return t0 + (t1 - t0) * uy;
+    };
+
+    for (let y = 0; y < H; y++) {
+      const fy = y / S + 1;
+      const j = fy | 0, uy = fy - j;
+      const row0 = j * tw, row1 = row0 + tw;
+      let p = y * W * 4;
+      for (let x = 0; x < W; x++, p += 4) {
+        const fx = x / S + 1;
+        const i = fx | 0, ux = fx - i;
+
+        const a = T[row0 + i], b = T[row0 + i + 1], c = T[row1 + i], e = T[row1 + i + 1];
+        const tA = a + (b - a) * ux;
+        const tB = c + (e - c) * ux;
+        const t = tA + (tB - tA) * uy;
+
+        const dep = s - t;
+        if (dep <= -0.05) { d[p + 3] = 0; continue; }
+
+        const a2 = T[row0 + Math.max(i - 2, 0)], b2 = T[row0 + Math.min(i + 3, tw - 1)];
+        const c2v = T[row1 + Math.max(i - 2, 0)], e3 = T[row1 + Math.min(i + 3, tw - 1)];
+        const d0 = T[Math.max(j - 2, 0) * tw + i], d1 = T[Math.min(j + 3, th - 1) * tw + i];
+        const gx = ((b2 + e3) - (a2 + c2v)) * 0.5 * inv;
+        const gy = (d1 - d0) * 0.5 * inv;
+        const g = Math.sqrt(gx * gx + gy * gy) + 0.00045;
+
+        let col = c0;
+        for (let k = 0; k < 3; k++) {
+          const cv = (dep - LEVEL[k]) / g + 0.5;
+          if (cv <= 0) break;
+          if (cv >= 1) { col = BC[k + 1]; }
+          else {
+            const pv = BC[k + 1];
+            col = [col[0] + (pv[0] - col[0]) * cv, col[1] + (pv[1] - col[1]) * cv, col[2] + (pv[2] - col[2]) * cv];
+            break;
+          }
+        }
+
+        if (maskA) {
+          const ma = maskA[p + 3] / 255;
+          if (ma > 0) col = mix(col, BGc, ma * 0.5);
+        }
+        d[p] = col[0]; d[p + 1] = col[1]; d[p + 2] = col[2]; d[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    // the waterline and the forecast crest, as true vectors
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(225,227,222,.55)';
+    ctx.lineWidth = 1;
+    ctx.stroke(contour(PEAK));
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(37,39,32,.42)';
+    ctx.lineWidth = 0.85;
+    for (const L of LEVEL) ctx.stroke(contour(s - L));
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.7;
+    ctx.stroke(contour(s));
+    ctx.restore();
+
+    // staff gauge standing in the channel
+    if (!M) {
+    const gx2 = PX(10.15), gy2 = PY(7.35 - 0.47 * 10.15);
+    const top = gy2 - 92, len = 116;
+    ctx.strokeStyle = 'rgba(225,227,222,.9)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(Math.round(gx2) + .5, Math.round(top));
+    ctx.lineTo(Math.round(gx2) + .5, Math.round(top + len));
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= 4; i++) {
+      const yy = Math.round(top + i * (len / 4)) + .5;
+      ctx.moveTo(gx2 - (i === 4 ? 6 : 4), yy); ctx.lineTo(gx2 + 3, yy);
+    }
+    ctx.stroke();
+    const wl = top + len - clamp(s - 2.0, 0, 2.2) / 2.2 * len;
+    ctx.beginPath();
+    ctx.moveTo(gx2 + 4, wl); ctx.lineTo(gx2 + 14, wl - 4.5); ctx.lineTo(gx2 + 14, wl + 4.5);
+    ctx.closePath();
+    ctx.fillStyle = LIME;
+    ctx.fill();
+    ctx.font = '500 7.4px "Space Grotesk"';
+    ctx.fillStyle = 'rgba(225,227,222,.8)';
+    ctx.fillText('4', gx2 - 12, top + 3);
+    ctx.fillText('2', gx2 - 12, top + len + 3);
+    }
+  }
+
+  /* ---------- hydrograph ---------- */
+  const hc = $('hydro');
+  function hydro() {
+    const w = hc.clientWidth, h = hc.clientHeight;
+    if (!w || !h) return;
+    const dw = Math.round(w * 2), dh = Math.round(h * 2);
+    if (hc.width !== dw) { hc.width = dw; hc.height = dh; }
+    const c = hc.getContext('2d');
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.clearRect(0, 0, w, h);
+
+    const yOf = (v) => h - 3 - ((v - 2.0) / 2.2) * (h - 8);
+    c.strokeStyle = 'rgba(225,227,222,.24)';
+    c.lineWidth = 1;
+    c.beginPath(); c.moveTo(0, Math.round(yOf(2.1)) + .5); c.lineTo(w, Math.round(yOf(2.1)) + .5); c.stroke();
+
+    c.strokeStyle = 'rgba(225,227,222,.5)';
+    c.beginPath();
+    for (let px = 0; px <= w; px += 2) {
+      const y = yOf(stageAt(px / w));
+      px === 0 ? c.moveTo(px, y) : c.lineTo(px, y);
+    }
+    c.stroke();
+
+    c.strokeStyle = '#c0e56c';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (let px = 0; px <= w * ph; px += 2) {
+      const y = yOf(stageAt(px / w));
+      px === 0 ? c.moveTo(px, y) : c.lineTo(px, y);
+    }
+    c.stroke();
+
+    c.beginPath();
+    c.arc(w * ph, yOf(stageAt(ph)), 3, 0, 6.2832);
+    c.fillStyle = INK; c.fill();
+  }
+
+  /* ---------- pointer ---------- */
+  const probe = $('probe');
+  const pval = $('pval');
+  let probeOn = false, pm = [0, 0];
+  addEventListener('pointermove', (e) => {
+    const mx = F.x0 + (e.clientX / W) * F.w;
+    const my = F.y0 + (e.clientY / H) * F.h;
+    const inside = e.clientX > 0 && e.clientY > 0 && e.clientY < H - footH && mx >= F.x0 && mx <= F.x0 + F.w;
+    if (!inside) { probe.classList.remove('on'); probeOn = false; return; }
+    probeOn = true; pm = [mx, my];
+    probe.classList.add('on');
+    probe.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+  }, { passive: true });
+  addEventListener('pointerleave', () => { probe.classList.remove('on'); probeOn = false; });
+
+  /* ---------- loop ---------- */
+  let last = performance.now(), acc = 0;
+  function tick(now) {
+    const dt = Math.min(80, now - last); last = now;
+    ph = reduce.matches ? 0.33 : ((now - t0) / (PERIOD * 1000)) % 1;
+    stage = stageAt(ph);
+    acc += dt;
+    if (acc > 33) { acc = 0; draw(stage); hydro(); }
+    $('stage').textContent = stage.toFixed(1).replace('.', '\u00b7');
+    if (probeOn) pval.textContent = Math.max(0, stage - floor(pm[0], pm[1])).toFixed(1).replace('.', '\u00b7');
+    requestAnimationFrame(tick);
+  }
+
+  keyStack();
+  frame();
+  addEventListener('resize', frame);
+  document.fonts.ready.then(frame);
+  requestAnimationFrame((t) => { t0 = t - PERIOD * 1000 * 0.33; last = t; requestAnimationFrame(tick); });
+})();
+</script>
+</body>
+</html>
