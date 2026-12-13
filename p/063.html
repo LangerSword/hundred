@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>063 — Second Run</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e9e7e2;
+    --ink:#312d21;
+    --blue:#1743d3;
+    --olive:#776322;
+    --ml:2.8vw; --mr:2.8vw; --mt:4.6vh; --mb:6.6vh;
+    --micro:10px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;color:var(--ink);
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  .sheet{position:fixed;inset:0;overflow:hidden}
+
+  #field{position:fixed;inset:0;display:block;width:100%;height:100%;z-index:1}
+
+  .field{position:absolute;left:var(--ml);right:var(--mr);top:var(--mt);bottom:var(--mb);z-index:2;pointer-events:none}
+  .field > *{position:absolute;opacity:0;transition:opacity .5s ease}
+  .ready .field > *{opacity:1}
+
+  .micro{font-size:var(--micro);line-height:1;letter-spacing:.18em;text-transform:uppercase}
+
+  /* ---- nameplate ---- */
+  .mast{display:flex;align-items:center;justify-content:center}
+  .mast h1{
+    font-family:"Instrument Serif",Georgia,serif;font-weight:400;
+    text-transform:uppercase;letter-spacing:.05em;line-height:.8;
+    font-size:clamp(17px,5.1vh,56px);white-space:nowrap;
+  }
+  .mast .kick{position:absolute;bottom:22%;font-size:var(--micro);letter-spacing:.2em;
+    text-transform:uppercase;color:var(--ink);opacity:.72}
+  .mast .kick.l{left:0}
+  .mast .kick.r{right:0}
+
+  /* ---- lead ---- */
+  .lead{padding:clamp(9px,1.7vh,17px) clamp(11px,1.5vw,22px);
+    display:flex;flex-direction:column;justify-content:space-between;color:var(--paper)}
+  .lead .kick{font-size:var(--micro);letter-spacing:.22em;text-transform:uppercase;opacity:.86;white-space:nowrap}
+  .lead h2{font-weight:500;text-transform:uppercase;line-height:.9;letter-spacing:-.018em;
+    font-size:clamp(19px,4.7vh,50px);max-width:60%;position:relative}
+  .lead h2::before{content:"";position:absolute;left:0;right:0;top:-0.42em;height:1px;
+    background:rgba(233,231,226,.62)}
+  .lead h2 em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;text-transform:none;
+    font-weight:400;letter-spacing:.005em}
+
+  /* ---- margins ---- */
+  .mg{position:fixed;z-index:6;color:var(--ink);white-space:nowrap}
+  .mg.tl{left:var(--ml);top:calc(var(--mt) - 20px)}
+  .mg.tr{right:var(--mr);top:calc(var(--mt) - 20px);color:var(--olive)}
+  .mg.bc{left:50%;transform:translateX(-50%);bottom:calc(var(--mb) - 30px);color:var(--ink);opacity:.62}
+  .mg.bc::before,.mg.bc::after{content:"";position:absolute;top:50%;width:7vw;height:1px;background:var(--ink);opacity:.34}
+  .mg.bc::before{right:calc(100% + 12px)}
+  .mg.bc::after{left:calc(100% + 12px)}
+
+  .rows{position:fixed;left:0;top:var(--mt);width:calc(var(--ml) - 7px);height:calc(100% - var(--mt) - var(--mb));z-index:6}
+  .rows b{position:absolute;right:0;font-weight:400;font-size:8px;letter-spacing:.1em;
+    color:var(--olive);opacity:.85;transform:translateY(-50%)}
+  .rows b::after{content:"";position:absolute;right:-7px;top:50%;width:4px;height:1px;background:var(--olive);opacity:.6}
+
+  .bar{position:fixed;left:var(--ml);bottom:calc(var(--mb) - 30px);display:flex;gap:3px;z-index:6;align-items:flex-end}
+  .bar i{display:block;width:13px;height:13px;border:1px solid var(--ink)}
+  .bar i.a{background:var(--paper)}
+  .bar i.b{background:var(--ink)}
+  .bar i.c{background:var(--blue)}
+  .bar i.d{background:var(--olive)}
+  .bar i.e{background:var(--blue);opacity:.42}
+  .bar i.f{background:var(--olive);opacity:.42}
+
+  .trim{position:fixed;inset:0;z-index:7;pointer-events:none}
+  .trim u{position:absolute;background:var(--ink);opacity:.62}
+  .trim u.h{width:13px;height:1px}
+  .trim u.v{width:1px;height:13px}
+  .trim .a{left:9px;top:9px}.trim .a.v{left:9px;top:9px}
+  .trim .b{right:9px;top:9px}.trim .b.v{right:9px;top:9px}
+  .trim .c{left:9px;bottom:9px}.trim .c.v{left:9px;bottom:9px}
+  .trim .d{right:9px;bottom:9px}.trim .d.v{right:9px;bottom:9px}
+
+  .grain{
+    position:fixed;inset:0;z-index:20;pointer-events:none;opacity:.16;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='0.62'/></svg>");
+    background-size:220px 220px;
+  }
+
+  @media (max-width:760px){
+    :root{--ml:5.4vw;--mr:5.4vw;--mt:5.4vh;--mb:8.4vh;--micro:8.6px}
+    .mg.tl{top:calc(var(--mt) - 17px)}
+    .mg.tr{top:calc(var(--mt) - 17px)}
+    .mast h1{font-size:clamp(15px,3.4vh,26px);letter-spacing:.04em}
+    .mast .kick{display:none}
+    .rows{display:none}
+    .mg.bc{bottom:calc(var(--mb) - 26px);font-size:8.6px;letter-spacing:.14em}
+    .mg.bc::before,.mg.bc::after{width:9vw}
+    .bar{bottom:calc(var(--mb) - 24px)}
+    .bar i{width:11px;height:11px}
+    .lead{padding:11px 12px}
+    .lead h2{font-size:clamp(17px,3.2vh,26px)}
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <canvas id="field" aria-hidden="true"></canvas>
+
+  <div class="field" aria-hidden="true">
+    <div class="mast" id="mast">
+      <span class="kick l">Late edition</span>
+      <h1>The Hundred</h1>
+      <span class="kick r">No.&nbsp;63</span>
+    </div>
+    <div class="lead" id="lead">
+      <span class="kick">Plate 02 &middot; blue</span>
+      <h2>Second<br><em>run</em></h2>
+    </div>
+  </div>
+
+  <div class="mg tl micro">063 / 100</div>
+  <div class="mg tr micro">Darkroom</div>
+  <div class="mg bc micro">Two plates, one run</div>
+
+  <div class="rows" id="rows"></div>
+
+  <div class="bar" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i><i class="f"></i></div>
+
+  <div class="trim" aria-hidden="true">
+    <u class="a h"></u><u class="a v"></u>
+    <u class="b h"></u><u class="b v"></u>
+    <u class="c h"></u><u class="c v"></u>
+    <u class="d h"></u><u class="d v"></u>
+  </div>
+
+  <div class="grain" aria-hidden="true"></div>
+</main>
+
+<script>
+(() => {
+  const C = { paper:'#e9e7e2', ink:'#312d21', blue:'#1743d3', olive:'#776322' };
+  const TAU = Math.PI * 2;
+  const cv = document.getElementById('field');
+  const ctx = cv.getContext('2d');
+  const fieldEl = document.querySelector('.field');
+  const mastEl = document.getElementById('mast');
+  const leadEl = document.getElementById('lead');
+  const rowsEl = document.getElementById('rows');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 0, H = 0, DPR = 1, R = null;
+  let mods = [], spots = [], regs = [], inkCv = null;
+  let px = -1e5, py = -1e5, pmix = 0, lastMove = -1e9;
+
+  const seed = (s) => { let a = s | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+  function layer(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * DPR));
+    c.height = Math.max(1, Math.round(h * DPR));
+    const g = c.getContext('2d');
+    g.scale(DPR, DPR);
+    return [c, g];
+  }
+
+  /* ---------- a column of type, as bars ---------- */
+  function colFill(g, x0, top, colW, bottom, lh, gap, rg) {
+    let y = top;
+    while (y < bottom - lh * 0.45) {
+      const r = rg();
+      if (r < 0.05) { y += lh * 2.05; continue; }
+      let hgt = lh, w = colW * (0.87 + 0.13 * rg());
+      if (r < 0.115) { hgt = lh * 1.75; w = colW * (0.48 + 0.42 * rg()); }
+      else if (r < 0.175) { w = colW * (0.24 + 0.48 * rg()); }
+      if (rg() < 0.11) w = colW * (0.42 + 0.36 * rg());
+      g.fillRect(x0, y, w, hgt);
+      y += hgt + gap;
+    }
+  }
+
+  function textCell(g, m, rg) {
+    const u = Math.max(1.45, Math.min(m.w, m.h) * 0.05);
+    const pad = Math.max(2.6, u * 1.15);
+    const innerW = m.w - pad * 2;
+    let ncol = m.w > 165 ? 3 : m.w > 74 ? 2 : 1;
+    if (rg() < 0.16 && ncol > 1) ncol--;
+    const cg = Math.max(3, u * 1.7);
+    const colW = (innerW - cg * (ncol - 1)) / ncol;
+    const lh = Math.max(1.1, u * 0.78);
+    const gap = Math.max(1.15, u * 0.72);
+    const kind = rg();
+
+    if (m.dark || (kind > 0.235 && kind < 0.298)) {
+      g.fillStyle = C.ink;
+      g.fillRect(0, 0, m.w, m.h);
+      g.fillStyle = C.paper;
+      const cut = m.h * (0.30 + 0.16 * rg());
+      for (let c = 0; c < ncol; c++) {
+        colFill(g, pad + c * (colW + cg), pad, colW, m.h - cut - pad * 0.6, lh, gap, rg);
+      }
+      return;
+    }
+
+    let top = pad;
+    g.fillStyle = C.ink;
+
+    if (kind < 0.115) {
+      const role = rg() < 0.6 ? 'blue' : 'olive';
+      const sh = Math.max(2.4, u * 1.85);
+      (role === 'blue' ? m.blue : m.olive).push({ x: pad, y: pad, w: innerW * (0.52 + 0.4 * rg()), h: sh });
+      top = pad + sh + gap * 1.5;
+    } else if (kind < 0.195) {
+      g.fillRect(pad, pad, innerW, 1);
+      top = pad + 5.5;
+    }
+
+    for (let c = 0; c < ncol; c++) {
+      colFill(g, pad + c * (colW + cg), top, colW, m.h - pad, lh, gap, rg);
+    }
+
+    if (kind > 0.905 && kind < 0.965) {
+      const bw = innerW * 0.46, bh = m.h * 0.20;
+      g.strokeStyle = C.ink; g.lineWidth = 1;
+      g.strokeRect(pad + 0.5, m.h - pad - bh + 0.5, bw - 1, bh - 1);
+      m.olive.push({ x: pad + 1, y: m.h - pad - bh * 0.55, w: bw - 2, h: bh * 0.55 - 1 });
+      for (let i = 0; i < 3; i++) g.fillRect(pad + 4, m.h - pad - bh + 4 + i * (u * 1.5), bw - 12, 1.3);
+    }
+
+    if (kind > 0.965) {
+      const yy = m.h * 0.42;
+      g.fillRect(pad, yy, innerW, 1.4);
+      g.fillRect(pad, yy + u * 1.7, innerW * 0.62, 1.1);
+    }
+  }
+
+  function smooth(x) { return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
+
+  function moonDots(w, h, pitch) {
+    const dots = [];
+    const cx = w * 0.50, cy = h * 0.47;
+    const R = Math.min(w, h) * 0.56;
+    const lx = -0.46, ly = -0.58, lz = 0.67;
+    const cr = [[-0.34, -0.22, 0.30, 0.42], [0.20, 0.16, 0.24, 0.5], [0.02, -0.52, 0.18, 0.35], [-0.52, 0.34, 0.20, 0.33], [0.40, -0.36, 0.16, 0.30]];
+    for (let y = pitch * 0.5; y < h + pitch; y += pitch) {
+      for (let x = pitch * 0.5; x < w + pitch; x += pitch) {
+        const u = (x - cx) / R, v = (y - cy) / R, r2 = u * u + v * v;
+        if (r2 > 1) continue;
+        const wz = Math.sqrt(1 - r2);
+        let lam = Math.max(0, u * lx + v * ly + wz * lz);
+        for (const [a, b, rad, dep] of cr) {
+          const dd = Math.hypot(u - a, v - b) / rad;
+          if (dd < 1) lam -= dep * (1 - dd * dd) * 0.55;
+        }
+        lam = clamp(lam, 0, 1);
+        const r = pitch * 0.52 * Math.pow(1 - lam, 1.25);
+        if (r < 0.3) continue;
+        dots.push([x, y, Math.min(r, pitch * 0.52)]);
+      }
+    }
+    return dots;
+  }
+
+  function drawStory(g, m, rg) {
+    const pad = Math.max(5, m.w * 0.045);
+    const rule = Math.max(1, m.w * 0.006);
+    const hh = Math.max(5, m.w * 0.032);
+
+    g.fillStyle = C.ink;
+    g.fillRect(pad, pad * 0.9, m.w - pad * 2, 1);
+    let y = pad * 2.1;
+    g.fillRect(pad, y, (m.w - pad * 2) * 0.96, hh);
+    g.fillRect(pad, y + hh * 1.55, (m.w - pad * 2) * 0.74, hh);
+    y += hh * 1.55 + hh + m.w * 0.032;
+    g.fillRect(pad, y, m.w - pad * 2, rule);
+    y += m.w * 0.030;
+
+    const ncol = m.w > 220 ? 3 : 2;
+    const cg = Math.max(5, m.w * 0.035);
+    const cw = (m.w - pad * 2 - cg * (ncol - 1)) / ncol;
+    const lh = Math.max(1.4, m.w * 0.0125);
+    for (let c = 0; c < ncol; c++) {
+      colFill(g, pad + c * (cw + cg), y, cw, m.h - pad * 0.9, lh, lh * 0.92, rg);
+    }
+  }
+
+  /* ---------- nameplate, lead edge ---------- */
+  function drawName(g, m) {
+    g.fillStyle = C.ink;
+    g.fillRect(0, 0, m.w, 1);
+    g.fillRect(0, m.h - 2.5, m.w, 2.5);
+    g.fillRect(0, m.h - 6.5, m.w, 1);
+  }
+
+  function drawEdge(g, m) {
+    g.strokeStyle = 'rgba(49,45,33,.42)';
+    g.lineWidth = 1;
+    g.strokeRect(0.5, 0.5, m.w - 1, m.h - 1);
+  }
+
+  function drawBandEdge(g, m) {
+    g.fillStyle = C.ink;
+    g.fillRect(0, 0, m.w, 1);
+    g.fillRect(0, m.h - 1, m.w, 1);
+  }
+
+  /* ---------- blue plate: lead block with stepped screen ---------- */
+  function leadBlue(m) {
+    const [c, g] = layer(m.w, m.h);
+    g.fillStyle = C.blue;
+    g.fillRect(0, 0, m.w, m.h);
+
+    const pw = m.w * 0.36;
+    const px0 = m.w - pw;
+    const pitch = Math.max(6, Math.min(pw / 5.5, m.h / 16));
+    const steps = [0.16, 0.30, 0.44, 0.58, 0.74];
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000';
+    const stripW = pw / steps.length;
+    for (let s = 0; s < steps.length; s++) {
+      const rr = pitch * 0.5 * steps[s] * 1.6;
+      for (let y = pitch * 0.5; y < m.h; y += pitch) {
+        for (let x = px0 + s * stripW + pitch * 0.5; x < px0 + (s + 1) * stripW; x += pitch) {
+          g.beginPath();
+          g.arc(x, y, Math.min(rr, pitch * 0.52), 0, TAU);
+          g.fill();
+        }
+      }
+    }
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(233,231,226,.5)';
+    g.fillRect(px0, 0, 1, m.h);
+    return c;
+  }
+
+  /* ---------- olive plate: the fold band, reversed type ---------- */
+  function bandOlive(m) {
+    const [c, g] = layer(m.w, m.h);
+    g.fillStyle = C.olive;
+    g.fillRect(0, 0, m.w, m.h);
+
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000';
+
+    const nx = clamp(m.w * 0.10, 44, 92);
+    const fs = Math.min(m.h * 0.62, 62);
+    g.font = `italic 400 ${fs}px "Instrument Serif", Georgia, serif`;
+    g.textBaseline = 'alphabetic';
+    g.fillText('II', m.w * 0.035, m.h * 0.5 + fs * 0.36);
+
+    const rg = seed(7717 + m.id);
+    const pad = Math.max(7, m.h * 0.12);
+    const xh = nx + m.w * 0.045;
+    const hw = Math.min(m.w * 0.28, m.h * 2.4);
+    g.fillRect(xh, m.h * 0.20, hw, m.h * 0.20);
+    g.fillRect(xh, m.h * 0.50, hw * (0.58 + 0.22 * rg()), m.h * 0.20);
+    g.fillRect(xh, m.h * 0.80, hw * 0.32, 2.4);
+
+    const x0 = xh + hw + m.w * 0.035;
+    const cols = clamp(Math.round((m.w - x0) / 190), 2, 6);
+    const cg = Math.max(6, m.w * 0.010);
+    const cw = (m.w - x0 - pad - cg * (cols - 1)) / cols;
+    for (let k = 0; k < cols; k++) {
+      const xc = x0 + k * (cw + cg);
+      let y = pad;
+      while (y < m.h - pad - 2) {
+        const r = rg();
+        if (r > 0.90) { y += m.h * 0.09; continue; }
+        let hgt = 2.2, ww = cw * (0.55 + 0.45 * rg());
+        if (r < 0.08) { hgt = Math.max(4.5, m.h * 0.055); ww = cw * (0.40 + 0.42 * rg()); }
+        g.fillRect(xc, y, ww, hgt);
+        y += hgt + Math.max(3.6, m.h * 0.042);
+      }
+    }
+    g.globalCompositeOperation = 'source-over';
+    return c;
+  }
+
+  function photoOlive(m) {
+    const [c, g] = layer(m.w, m.h);
+    g.fillStyle = C.olive;
+    const pitch = clamp(m.w / 26, 3.6, 6.2);
+    for (const [x, y, r] of moonDots(m.w, m.h, pitch)) {
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    return c;
+  }
+
+  /* ---------- build ---------- */
+  function place(el, m) {
+    el.style.left = m.x + 'px';
+    el.style.top = m.y + 'px';
+    el.style.width = m.w + 'px';
+    el.style.height = m.h + 'px';
+  }
+
+  function build() {
+    const fr = fieldEl.getBoundingClientRect();
+    W = innerWidth; H = innerHeight;
+    DPR = clamp(devicePixelRatio || 1, 1, 2);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    R = { x: fr.left, y: fr.top, w: fr.width, h: fr.height };
+
+    const wide = R.w > 700;
+    const ncols = wide ? 16 : 8;
+    const nrows = wide ? 8 : 16;
+    const cw = R.w / ncols, ch = R.h / nrows;
+    const occ = new Uint8Array(ncols * nrows);
+    mods = []; spots = []; regs = [];
+
+    const take = (c0, r0, c1, r1, kind) => {
+      c0 = clamp(c0, 0, ncols); c1 = clamp(c1, 0, ncols);
+      r0 = clamp(r0, 0, nrows); r1 = clamp(r1, 0, nrows);
+      for (let y = r0; y < r1; y++) for (let x = c0; x < c1; x++) occ[y * ncols + x] = 1;
+      const m = {
+        id: mods.length, kind,
+        x: c0 * cw, y: r0 * ch, w: (c1 - c0) * cw, h: (r1 - r0) * ch,
+        blue: [], olive: []
+      };
+      m.cx = m.x + m.w / 2; m.cy = m.y + m.h / 2;
+      mods.push(m);
+      return m;
+    };
+
+    if (wide) {
+      take(0, 0, 16, 1, 'name');
+      take(0, 1, 7, 3, 'lead');
+      take(0, 3, 16, 4, 'band');
+      take(0, 5, 3, 7, 'story');
+      take(11, 6, 14, 8, 'story');
+      take(6, 6, 8, 8, 'photo');
+    } else {
+      take(0, 0, 8, 2, 'name');
+      take(0, 2, 6, 6, 'lead');
+      take(0, 6, 8, 7, 'band');
+      take(1, 8, 6, 11, 'story');
+      take(2, 12, 5, 15, 'photo');
+    }
+
+    const rg = seed(wide ? 6301 : 6302);
+    for (let r = 0; r < nrows; r++) {
+      for (let c = 0; c < ncols; c++) {
+        if (occ[r * ncols + c]) continue;
+        let w = 1;
+        if (rg() < 0.16) w = 2;
+        if (c + w > ncols) w = 1;
+        for (let k = 1; k < w; k++) if (occ[r * ncols + c + k]) w = k;
+        take(c, r, c + w, r + 1, 'text');
+      }
+    }
+
+    const tgt = [R.w * 0.20, R.h * 0.80];
+    let best = null, bd = 1e9;
+    for (const m of mods) {
+      if (m.kind !== 'text' || m.w > R.w * 0.2) continue;
+      const d = Math.hypot(m.cx - tgt[0], m.cy - tgt[1]);
+      if (d < bd) { bd = d; best = m; }
+    }
+    if (best) best.dark = true;
+
+    /* ---- ink plate ---- */
+    const [ic, ig] = layer(R.w, R.h);
+    inkCv = ic;
+    ig.fillStyle = C.paper;
+    ig.fillRect(0, 0, R.w, R.h);
+
+    ig.fillStyle = 'rgba(49,45,33,.13)';
+    for (let c = 1; c < ncols; c++) ig.fillRect(Math.round(c * cw), 0, 1, R.h);
+    ig.fillStyle = 'rgba(49,45,33,.09)';
+    for (let r = 1; r < nrows; r++) ig.fillRect(0, Math.round(r * ch), R.w, 1);
+
+    for (const m of mods) {
+      const r2 = seed(1013 + m.id * 7919 + (wide ? 17 : 29));
+      ig.save();
+      ig.translate(m.x, m.y);
+      if (m.kind === 'name') drawName(ig, m);
+      else if (m.kind === 'lead') drawEdge(ig, m);
+      else if (m.kind === 'band') drawBandEdge(ig, m);
+      else if (m.kind === 'story') drawStory(ig, m, r2);
+      else if (m.kind === 'photo') {
+        ig.fillStyle = C.paper;
+        ig.fillRect(0, 0, m.w, m.h);
+        drawEdge(ig, m);
+      }
+      else textCell(ig, m, r2);
+      ig.restore();
+
+      if (m.kind === 'lead') {
+        spots.push({ cv: leadBlue(m), x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, sign: 1 });
+      } else if (m.kind === 'photo') {
+        spots.push({ cv: photoOlive(m), x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, sign: -1 });
+      } else if (m.kind === 'band') {
+        spots.push({ cv: bandOlive(m), x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, sign: -1 });
+      } else if (m.kind === 'text') {
+        if (m.blue.length) {
+          const [c2, g2] = layer(m.w, m.h);
+          g2.fillStyle = C.blue;
+          for (const s of m.blue) g2.fillRect(s.x, s.y, s.w, s.h);
+          spots.push({ cv: c2, x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, sign: 1 });
+        }
+        if (m.olive.length) {
+          const [c2, g2] = layer(m.w, m.h);
+          g2.fillStyle = C.olive;
+          for (const s of m.olive) g2.fillRect(s.x, s.y, s.w, s.h);
+          spots.push({ cv: c2, x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, sign: -1 });
+        }
+      }
+    }
+
+    const ins = 15;
+    const pts = [[ins, ins], [R.w - ins, ins], [ins, R.h - ins], [R.w - ins, R.h - ins]];
+    ig.strokeStyle = C.ink;
+    ig.lineWidth = 1;
+    for (const [x, y] of pts) {
+      regs.push({ x, y });
+      ig.beginPath();
+      ig.moveTo(x - 12, y); ig.lineTo(x - 4, y);
+      ig.moveTo(x + 4, y); ig.lineTo(x + 12, y);
+      ig.moveTo(x, y - 12); ig.lineTo(x, y - 4);
+      ig.moveTo(x, y + 4); ig.lineTo(x, y + 12);
+      ig.stroke();
+      ig.beginPath();
+      ig.arc(x, y, 3.5, 0, TAU);
+      ig.stroke();
+    }
+
+    place(mastEl, mods.find((m) => m.kind === 'name'));
+    place(leadEl, mods.find((m) => m.kind === 'lead'));
+
+    rowsEl.innerHTML = Array.from({ length: nrows }, (_, i) =>
+      `<b style="top:${((i + 0.5) / nrows * 100).toFixed(2)}%">${String(i * ncols + 1).padStart(2, '0')}</b>`).join('');
+
+    document.body.classList.add('ready');
+  }
+
+  /* ---------- render ---------- */
+  function off(cx, cy, sign, now) {
+    const t = reduce ? 0 : now;
+    let ox = Math.sin(t * 0.00042) * 1.7 * sign;
+    let oy = Math.cos(t * 0.00033) * 1.4 * sign;
+    if (pmix > 0.002) {
+      const dx = cx + R.x - px, dy = cy + R.y - py;
+      const d = Math.hypot(dx, dy) || 1;
+      const p = Math.exp(-(d * d) / (2 * 340 * 340)) * pmix;
+      ox += (dx / d) * 8 * p * sign;
+      oy += (dy / d) * 8 * p * sign;
+    }
+    return [ox, oy];
+  }
+
+  function render(now) {
+    pmix += (((now - lastMove) < 2400 ? 1 : 0) - pmix) * 0.07;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = C.paper;
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(inkCv, R.x, R.y, R.w, R.h);
+
+    for (const s of spots) {
+      const [ox, oy] = off(s.cx, s.cy, s.sign, now);
+      ctx.drawImage(s.cv, R.x + s.x + ox, R.y + s.y + oy, s.w, s.h);
+    }
+
+    ctx.strokeStyle = C.blue;
+    ctx.lineWidth = 1.4;
+    for (const r of regs) {
+      const [ox, oy] = off(r.x, r.y, 1, now);
+      const x = R.x + r.x + ox, y = R.y + r.y + oy;
+      ctx.beginPath();
+      ctx.arc(x, y, 10.5, 0, TAU);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - 16, y); ctx.lineTo(x - 6.5, y);
+      ctx.moveTo(x + 6.5, y); ctx.lineTo(x + 16, y);
+      ctx.moveTo(x, y - 16); ctx.lineTo(x, y - 6.5);
+      ctx.moveTo(x, y + 6.5); ctx.lineTo(x, y + 16);
+      ctx.stroke();
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  addEventListener('pointermove', (e) => {
+    px = e.clientX; py = e.clientY; lastMove = performance.now();
+  }, { passive: true });
+
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 90); });
+
+  document.fonts.ready.then(() => {
+    build();
+    requestAnimationFrame(render);
+  });
+})();
+</script>
+</body>
+</html>
