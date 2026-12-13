@@ -1,0 +1,9 @@
+{
+  "n": 13,
+  "file": "013.html",
+  "title": "Squall Line",
+  "movement": "De Stijl",
+  "subject": "a storm front",
+  "tech": "dom field + svg, pointer-driven",
+  "palette": ["#f6f4f4", "#281915", "#b8391e", "#8b7a23"]
+}

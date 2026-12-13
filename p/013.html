@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>013 — Squall Line</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --paper:#f6f4f4;
+  --ink:#281915;
+  --red:#b8391e;
+  --olive:#8b7a23;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden}
+.stage{position:fixed;inset:0;overflow:hidden;background:var(--paper);touch-action:none}
+
+.field{position:absolute;inset:0;z-index:1}
+.cell{position:absolute;overflow:hidden}
+.bar{position:absolute;top:0;height:100%;background:var(--ink);transform-origin:50% 0;
+  transform:scaleY(.08);transition:transform .5s cubic-bezier(.25,.9,.2,1),background-color .3s linear;
+  will-change:transform}
+.bar.up{transform-origin:50% 100%}
+.front{position:absolute;top:0;height:100%;width:11px;background:var(--red);opacity:0;
+  transition:opacity .3s linear}
+
+.lattice{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lattice line{stroke:var(--ink);vector-effect:non-scaling-stroke}
+
+.core{position:absolute;z-index:3;background:var(--ink);overflow:hidden}
+.numsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.numtext{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;font-size:15.2vw;
+  letter-spacing:-.04em;fill:var(--paper)}
+.unit,.corelbl,.corefolio{position:absolute;color:var(--paper);font-size:9.5px;letter-spacing:.2em;
+  text-transform:uppercase;font-weight:500;line-height:1.7;white-space:nowrap}
+.unit{left:14px;bottom:12px;opacity:.72}
+.corelbl{left:16px;top:14px;font-size:13px;letter-spacing:.26em}
+.corelbl em{font-style:normal;display:block;opacity:.6;font-size:9px;letter-spacing:.2em;margin-top:7px}
+
+
+.lbl{position:absolute;z-index:4;font-size:9.5px;line-height:1.75;font-weight:500;
+  letter-spacing:.17em;text-transform:uppercase;white-space:nowrap}
+.lbl span{display:block}
+.n{font-variant-numeric:tabular-nums}
+.scalebar{position:absolute;z-index:4;height:7px;display:flex;width:96px}
+.scalebar i{flex:1;border:1px solid var(--ink)}
+.scalebar i:nth-child(1),.scalebar i:nth-child(4){background:var(--ink)}
+.cm{position:absolute;width:20px;height:20px;z-index:4;pointer-events:none;opacity:.55}
+.cm::before,.cm::after{content:"";position:absolute;background:var(--ink)}
+.cm::before{width:100%;height:1px;top:0}
+.cm::after{height:100%;width:1px;left:0}
+.cm.tl{top:9px;left:9px}
+.cm.br{right:9px;bottom:9px;transform:rotate(180deg)}
+
+.scale{position:absolute;left:0;right:0;bottom:0;height:12px;z-index:2;
+  background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 24px)}
+.scale::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--ink)}
+
+@media (max-width:700px){
+  .numtext{font-size:22vw}
+  .unit,.corelbl,.corefolio{font-size:7.5px;letter-spacing:.13em}
+  .unit{left:9px;bottom:8px}
+  .corelbl{left:10px;top:9px;font-size:10px;letter-spacing:.2em}
+
+  .lbl{font-size:8px;letter-spacing:.1em}
+  .scalebar{display:none}
+  .front{width:6px}
+  .scale{height:8px}
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <div class="field" id="field" aria-hidden="true"></div>
+  <div class="core" id="core">
+    <svg class="numsvg" id="numsvg" aria-hidden="true"><text id="num" class="numtext" text-anchor="end">992</text></svg>
+    <span class="unit">hPa · centre</span>
+    <span class="corelbl">Storm Front <em>N 51° West</em></span>
+  </div>
+  <svg class="lattice" id="lattice" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <polyline id="frontline" fill="none" stroke="var(--red)" stroke-width="9" vector-effect="non-scaling-stroke"></polyline>
+  </svg>
+  <div class="scalebar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="cm tl" aria-hidden="true"></div>
+  <div class="cm br" aria-hidden="true"></div>
+  <div class="scale" aria-hidden="true"></div>
+
+  <div class="lbl" id="l2"><span>De Stijl</span><span>1924</span></div>
+  <div class="lbl" id="l3"><span class="n">Gust 084 Kt</span><span class="n">Rain 12 Mm</span></div>
+  <div class="lbl" id="l4"><span>013 / 100</span></div>
+</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const field = document.getElementById('field');
+  const lattice = document.getElementById('lattice');
+  const core = document.getElementById('core');
+  const num = document.getElementById('num');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const frontLine = document.getElementById('frontline');
+  const isNarrow = () => innerWidth < 700;
+
+  const COLS = [0, 5.4, 13.2, 21, 27.4, 35.8, 43.6, 51.2, 58.4, 66.6, 74.2, 82.4, 90.2, 100];
+  const ROWS = [0, 7, 15, 22, 29, 37, 45, 53, 61, 70, 79, 89, 100];
+  const CWT  = [12, 1, 1, 6, 1, 6, 1, 3, 1, 6, 1, 1, 3, 12];
+  const RWT  = [12, 1, 6, 1, 3, 1, 6, 1, 3, 1, 6, 1, 12];
+  const SOLID = new Set(['8,1', '10,2', '5,0', '11,3', '9,1', '10,6', '3,7', '4,5', '10,7']);
+  const QUIET = new Set(['1,8', '8,9', '10,10']);
+  const QUIET_M = new Set(['1,14', '2,14', '5,15', '6,15', '6,16', '7,16']);
+
+  const CORE = { x0: 43.6, x1: 100, y0: 0, y1: 22 };
+  const SPINE = 62.6;
+
+  const MCOLS = [0, 9, 20, 31, 42, 53, 64, 75, 86, 100];
+  const MROWS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 95, 100];
+
+  let cells = [], columns = [];
+  const hash = (i, j, k = 0) => {
+    const s = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453;
+    return s - Math.floor(s);
+  };
+
+  function build() {
+    field.innerHTML = '';
+    cells.length = 0;
+    const C = isNarrow() ? MCOLS : COLS;
+    const R = isNarrow() ? MROWS : ROWS;
+
+    for (let i = 0; i < C.length - 1; i++) {
+      for (let j = 0; j < R.length - 1; j++) {
+        const x = C[i], y = R[j], w = C[i + 1] - C[i], h = R[j + 1] - R[j];
+        const cx = x + w / 2, cy = y + h / 2;
+        if (cx > (isNarrow() ? -1 : CORE.x0) && cx < CORE.x1 && cy > CORE.y0 && cy < (isNarrow() ? 21 : CORE.y1)) continue;
+
+        const el = document.createElement('div');
+        el.className = 'cell';
+        el.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+
+        const solid = !isNarrow() && SOLID.has(i + ',' + j);
+        const quiet = QUIET.has(i + ',' + j) || (isNarrow() && QUIET_M.has(i + ',' + j));
+        const bars = [];
+        if (solid) {
+          el.style.background = 'var(--ink)';
+        } else if (quiet) {
+
+        } else {
+          const n = 2 + Math.floor(hash(i, j) * 2.6);
+          for (let k = 0; k < n; k++) {
+            const bw = 6 + hash(i, j, k + 1) * 10;
+            const left = (k / n) * 84 + hash(i, j, k + 2) * 10;
+            const b = document.createElement('i');
+            b.className = 'bar';
+            b.style.cssText = `left:${left.toFixed(1)}%;width:${bw.toFixed(1)}%`;
+            el.appendChild(b);
+            bars.push({ el: b, lvl: 0.5 + hash(i, j, k + 5) * 0.5,
+              lvl2: 0.25 + hash(i, j, k + 8) * 0.75, off: hash(i, j, k + 11) * 42,
+              col: 'var(--ink)' });
+          }
+        }
+        const fr = document.createElement('i');
+        fr.className = 'front';
+        fr.style.left = (hash(i, j, 9) > 0.5 ? 0 : 58) + '%';
+        el.appendChild(fr);
+
+        field.appendChild(el);
+        cells.push({ bar: bars, fr, cx, cy, h, col: i, row: j, x0: x, x1: x + w, y0: y,
+          sparse: hash(i, j, 12) > 0.8 });
+      }
+    }
+
+    /* columns, ordered top to bottom */
+    columns = [];
+    const byCol = new Map();
+    for (const c of cells) {
+      if (!byCol.has(c.col)) byCol.set(c.col, []);
+      byCol.get(c.col).push(c);
+    }
+    for (const [, list] of [...byCol.entries()].sort((a, b) => a[0] - b[0])) {
+      list.sort((a, b) => a.cy - b.cy);
+      const jit = (hash(list[0].col, 3.4) * 2 - 1) * 3 + Math.sin(list[0].col * 1.1) * 1.6;
+      list.forEach((c, k) => { c.idx = k; c.jit = jit; });
+      columns.push(list);
+    }
+
+    const cr = isNarrow() ? { x0: 0, x1: 100, y0: 0, y1: 21 } : CORE;
+    core.style.left = cr.x0 + '%';
+    core.style.top = cr.y0 + '%';
+    core.style.width = (cr.x1 - cr.x0) + '%';
+    core.style.height = (cr.y1 - cr.y0) + '%';
+    const ch = core.getBoundingClientRect().height;
+    const cw2 = core.getBoundingClientRect().width;
+    num.setAttribute('x', cw2 + (isNarrow() ? 10 : 6));
+    num.setAttribute('y', ch - (isNarrow() ? 10 : 16));
+
+    const put = (node, ci, cj, dx = 11, dy = 10) => {
+      node.style.left = `calc(${C[Math.min(ci, C.length - 2)]}% + ${dx}px)`;
+      node.style.top = `calc(${R[Math.min(cj, R.length - 2)]}% + ${dy}px)`;
+    };
+    put(document.getElementById('l3'), isNarrow() ? 1 : 1, isNarrow() ? 14 : 8, isNarrow() ? 8 : 11, 9);
+    put(document.getElementById('l2'), isNarrow() ? 5 : 8, isNarrow() ? 15 : 9, isNarrow() ? 8 : 11, 9);
+    put(document.getElementById('l4'), isNarrow() ? 6 : 10, isNarrow() ? 16 : 10, isNarrow() ? 8 : 11, 9);
+    const sb = document.querySelector('.scalebar');
+    sb.style.left = `calc(${C[1]}% + ${isNarrow() ? 8 : 11}px)`;
+    sb.style.top = `calc(${R[isNarrow() ? 14 : 8]}% + ${isNarrow() ? 60 : 52}px)`;
+    sb.style.width = (isNarrow() ? 62 : 96) + 'px';
+  }
+
+  function rules() {
+    for (const l of [...lattice.querySelectorAll('line')]) l.remove();
+    const C = isNarrow() ? MCOLS : COLS;
+    const R = isNarrow() ? MROWS : ROWS;
+    const cw = isNarrow() ? C.map((_, i) => (i === 0 || i === C.length - 1 ? 7 : [1, 3, 1, 2, 1, 3, 2, 1, 1][i % 9])) : CWT;
+    const rw = isNarrow() ? R.map((_, i) => (i === 0 || i === R.length - 1 ? 7 : [1, 3, 1, 2, 1, 1, 3, 2, 1][i % 9])) : RWT;
+    const fw = isNarrow() ? 9 : 14;
+    const frame = [[CORE.x0, 0, CORE.x0, CORE.y1], [CORE.x0, CORE.y1, 100, CORE.y1]];
+    for (const [x1, y1, x2, y2] of frame) {
+      const l = document.createElementNS(svgNS, 'line');
+      l.setAttribute('x1', x1); l.setAttribute('x2', x2);
+      l.setAttribute('y1', y1); l.setAttribute('y2', y2);
+      l.setAttribute('stroke-width', fw);
+      lattice.insertBefore(l, frontLine);
+    }
+    C.forEach((x, i) => {
+      const l = document.createElementNS(svgNS, 'line');
+      l.setAttribute('x1', x); l.setAttribute('x2', x);
+      l.setAttribute('y1', 0); l.setAttribute('y2', 100);
+      l.setAttribute('stroke-width', cw[i] || 1);
+      lattice.insertBefore(l, frontLine);
+    });
+    R.forEach((y, i) => {
+      const l = document.createElementNS(svgNS, 'line');
+      l.setAttribute('y1', y); l.setAttribute('y2', y);
+      l.setAttribute('x1', 0); l.setAttribute('x2', 100);
+      l.setAttribute('stroke-width', rw[i] || 1);
+      lattice.insertBefore(l, frontLine);
+    });
+  }
+
+  let A = 35, B = 8, tA = 35, tB = 8, drift = 0;
+  const frontAt = (x) => A + ((x - 50) / 50) * B;
+
+  const env = (x) => 0.55 + 0.45 * Math.exp(-Math.pow((x - 62) / 30, 2));
+
+
+  function place() {
+    const pts = [];
+    for (const list of columns) {
+      let best = null, bd = Infinity;
+      const jit = list[0].jit;
+      for (const c of list) {
+        if (!c.bar.length) continue;
+        const d = Math.abs(frontAt(c.cx) + jit - c.cy);
+        if (d < bd) { bd = d; best = c; }
+      }
+      if (!best) continue;
+      const bi = best.idx;
+
+      for (const c of list) {
+        const e = env(c.cx);
+        let state;
+        if (c.idx < bi) state = 'cloud';
+        else if (c.idx === bi) state = 'front';
+        else if (c.idx === bi + 1) state = 'warm';
+        else state = 'clear';
+
+        for (const b of c.bar) {
+          let sc, col;
+          if (state === 'cloud') { sc = 0.5 + 0.5 * b.lvl * e; col = 'var(--ink)'; }
+          else if (state === 'warm') { sc = 0.14 + 0.34 * b.lvl * e; col = 'var(--olive)'; }
+          else if (state === 'front') { sc = 0.05; col = 'var(--red)'; }
+          else if (c.sparse) { sc = 0; col = 'var(--ink)'; }
+          else { sc = 0.03 + 0.56 * b.lvl2 * b.lvl * e; col = 'var(--ink)'; }
+          const shift = (state === 'clear' && !c.sparse && !c.alt) ? ` translateY(${b.off.toFixed(1)}%)` : '';
+          b.el.style.transform = `scaleY(${sc.toFixed(3)})${shift}`;
+          b.el.classList.toggle('up', state === 'warm' || (state === 'clear' && c.alt && !c.sparse));
+          if (b.col !== col) { b.el.style.background = col; b.col = col; }
+        }
+      }
+      pts.push([best.x0, best.y0], [best.x1, best.y0]);
+    }
+    if (pts.length) {
+      const clean = [];
+      for (const p of pts) {
+        const last = clean[clean.length - 1];
+        if (!last || Math.abs(last[0] - p[0]) > 0.01 || Math.abs(last[1] - p[1]) > 0.01) clean.push(p);
+      }
+      frontLine.setAttribute('points', clean.map(p => p.join(',')).join(' '));
+    }
+  }
+
+  const t0 = performance.now();
+  function frame(t) {
+    if (!reduced) drift = Math.sin((t - t0) / 7000) * 2.6;
+    A += (tA + drift - A) * 0.07;
+    B += (tB - B) * 0.07;
+    place();
+    requestAnimationFrame(frame);
+  }
+
+  function onMove(e) {
+    const r = stage.getBoundingClientRect();
+    const fx = (e.clientX - r.left) / r.width;
+    const fy = (e.clientY - r.top) / r.height;
+    tA = Math.max(20, Math.min(52, 20 + fy * 32));
+    tB = (fx - 0.5) * 22;
+    if (reduced) { A = tA; B = tB; place(); }
+  }
+
+  stage.addEventListener('pointermove', onMove, { passive: true });
+  stage.addEventListener('pointerdown', onMove);
+
+  let rt;
+  const rebuild = () => { build(); rules(); place(); };
+  rebuild();
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(rebuild, 120); });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
