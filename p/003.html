@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>003 — Governor</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --paper:#EDEBE3;
+  --ink:#12120F;
+  --red:#C8300F;
+  --mid:#635F56;
+  --col:calc(100vw / 12);
+  --pad:26px;
+  --small:10.5px;
+  --tr:.13em;
+  --lh:1.85;
+  --edge:58.3333%;                 /* the photograph begins on column 7 */
+  --edgew:58.3333vw;
+  --toprule:62px;
+  --botrule:56px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Space Grotesk",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+.page{position:fixed;inset:0;background:var(--paper);overflow:hidden;isolation:isolate}
+
+/* ---------- the measure: a square module grid, lines only ---------- */
+.grid{
+  position:absolute;left:0;top:0;bottom:0;width:var(--edge);pointer-events:none;
+  background-image:
+    repeating-linear-gradient(90deg,rgba(18,18,15,.17) 0 1px,transparent 1px var(--col)),
+    repeating-linear-gradient(180deg,rgba(18,18,15,.10) 0 1px,transparent 1px var(--col));
+}
+
+/* ---------- the photograph ---------- */
+.field{position:absolute;top:0;right:0;bottom:0;left:var(--edge);background:var(--ink);overflow:hidden}
+#gov{position:absolute;inset:0;width:100%;height:100%;display:block}
+.plate-grid{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    repeating-linear-gradient(90deg,rgba(237,235,227,.075) 0 1px,transparent 1px var(--col)),
+    repeating-linear-gradient(180deg,rgba(237,235,227,.045) 0 1px,transparent 1px var(--col));
+}
+.grain{
+  position:absolute;inset:0;pointer-events:none;opacity:.14;mix-blend-mode:screen;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.45'/></svg>");
+}
+
+/* ---------- hairlines ---------- */
+.rule{position:absolute;height:1px;background:var(--ink);pointer-events:none;left:0;right:calc(100% - var(--edge))}
+.rule.a{top:var(--toprule)}
+.rule.b{bottom:var(--botrule)}
+.rule.c{top:calc(var(--toprule) + (100vh - var(--toprule) - var(--botrule)) / 2)}
+
+/* crop marks */
+.cm{position:absolute;width:15px;height:15px;pointer-events:none;opacity:.5}
+.cm::before,.cm::after{content:"";position:absolute;background:var(--ink)}
+.cm::before{width:15px;height:1px}
+.cm::after{width:1px;height:15px}
+.cm.tl{left:11px;top:11px}
+.cm.tr{left:calc(var(--edge) - 26px);top:11px}
+.cm.bl{left:11px;bottom:11px}
+.cm.br{left:calc(var(--edge) - 26px);bottom:11px}
+.cm.tl::before{left:0;top:0}.cm.tl::after{left:0;top:0}
+.cm.tr::before{right:0;top:0}.cm.tr::after{right:0;top:0}
+.cm.bl::before{left:0;bottom:0}.cm.bl::after{left:0;bottom:0}
+.cm.br::before{right:0;bottom:0}.cm.br::after{right:0;bottom:0}
+
+/* ---------- one small size, tracked caps ---------- */
+.lbl{
+  position:absolute;font-size:var(--small);font-weight:500;letter-spacing:var(--tr);
+  text-transform:uppercase;line-height:var(--lh);white-space:nowrap;
+}
+.mast{left:calc(var(--col) + 12px);top:calc(var(--toprule) - 9px - var(--small) * var(--lh));white-space:nowrap}
+.ticks-t{position:absolute;left:0;top:var(--toprule);width:var(--edge);height:9px;pointer-events:none;
+  background-image:repeating-linear-gradient(90deg,rgba(18,18,15,.55) 0 1px,transparent 1px var(--col))}
+.ticks-l{position:absolute;left:0;top:var(--toprule);bottom:var(--botrule);width:9px;pointer-events:none;
+  background-image:repeating-linear-gradient(180deg,rgba(18,18,15,.45) 0 1px,transparent 1px var(--col))}
+.mast em{font-style:normal;color:var(--mid)}
+.edge-hd{top:calc(var(--toprule) - 9px - var(--small) * var(--lh));right:calc(100% - var(--edge) + var(--pad));text-align:right;color:var(--mid)}
+
+.dim{position:absolute;left:var(--pad);top:var(--dimy,63.7vh);width:calc(var(--edge) - var(--pad) * 2);height:1px;background:var(--ink)}
+.dim::before,.dim::after{content:"";position:absolute;top:-6px;width:1px;height:13px;background:var(--ink)}
+.dim::before{left:0}
+.dim::after{right:0}
+.dim .k{position:absolute;top:-11px;left:0;transform:translateY(-100%)}
+.dim .cap{position:absolute;top:11px;left:0;color:var(--mid)}
+
+/* ---------- the ruler on the seam ---------- */
+.scale{position:absolute;right:calc(100% - var(--edge));top:calc(var(--toprule) + 18px);bottom:calc(var(--botrule) + 18px);width:14px;pointer-events:none}
+.scale::before{content:"";position:absolute;top:0;bottom:0;right:0;width:14px;
+  background-image:repeating-linear-gradient(180deg,var(--ink) 0 1px,transparent 1px var(--col))}
+.scale::after{content:"";position:absolute;top:0;bottom:0;right:0;width:6px;
+  background-image:repeating-linear-gradient(180deg,rgba(18,18,15,.5) 0 1px,transparent 1px calc(var(--col) / 4))}
+.level{position:absolute;right:0;height:2px;background:var(--red);width:calc(var(--edgew) - var(--pad))}
+.level::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:var(--red);border-right:0}
+.level::before{content:"";position:absolute;left:0;top:-4px;width:1px;height:10px;background:var(--red)}
+.level .v{position:absolute;left:var(--pad);bottom:6px;color:var(--red);font-weight:700}
+.level .u{position:absolute;left:calc(var(--pad) + 3.1em);bottom:6px;color:var(--mid)}
+
+/* ---------- the word ---------- */
+.idx-block{position:absolute;left:0;top:var(--toprule);width:var(--col);height:var(--col);background:var(--ink);pointer-events:none}
+.idx-block span{position:absolute;left:12px;bottom:9px;color:var(--paper);font-size:var(--small);font-weight:700;letter-spacing:var(--tr)}
+.capline{position:absolute;left:0;right:calc(100% - var(--edge));height:1px;background:var(--ink);pointer-events:none;opacity:.9}
+.word{
+  position:absolute;left:0;bottom:calc(var(--botrule) + 1.6vh);top:auto;
+  font-size:19vw;line-height:.75;font-weight:700;letter-spacing:-.05em;
+  color:#fff;mix-blend-mode:difference;white-space:nowrap;pointer-events:none;z-index:1;
+}
+
+/* ---------- foot ---------- */
+.foot{bottom:calc(var(--botrule) - 9px - var(--small) * var(--lh));left:var(--pad)}
+.foot2{bottom:calc(var(--botrule) - 9px - var(--small) * var(--lh));right:calc(100% - var(--edge) + var(--pad))}
+.drag{color:var(--red);font-weight:700}
+.drag::after{content:"→";padding-left:.8em;letter-spacing:0}
+
+
+
+/* ---------- reversed labels in the plate ---------- */
+.pv{position:absolute;left:0;right:0;top:0;padding:calc(var(--toprule) + 9px) var(--pad) 0;color:var(--paper);pointer-events:none}
+.pv::before{content:"";position:absolute;left:var(--pad);right:var(--pad);top:calc(var(--toprule) + 8px);height:1px;background:rgba(237,235,227,.28)}
+.pv .row{display:flex;justify-content:space-between;align-items:baseline;width:100%}
+.pv .row span{position:static;display:inline-block}
+.pv .row span:last-child{color:rgba(237,235,227,.55)}
+
+@media (max-width:720px){
+  :root{--pad:13px;--small:9px;--tr:.1em;--col:calc(100vw / 6);--toprule:0px;--botrule:40px;--edge:100%;--edgew:100vw}
+  .field{left:0;bottom:auto;height:52vh}
+  .grid{width:100%;top:52vh;height:48vh;bottom:auto}
+  .plate-grid{
+    background-image:
+      repeating-linear-gradient(90deg,rgba(237,235,227,.075) 0 1px,transparent 1px var(--col)),
+      repeating-linear-gradient(180deg,rgba(237,235,227,.045) 0 1px,transparent 1px var(--col));}
+  .rule.a,.rule.c,.cm,.ticks-l{display:none}
+  .rule.b{bottom:var(--botrule)}
+  .ticks-t{top:52vh;width:100%}
+  .mast{top:calc(52vh + 9px);left:calc(var(--col) + 9px)}
+  .idx-block{top:52vh;height:calc(var(--col) * .62)}
+  .edge-hd{display:none}
+  .dim{left:var(--pad);width:calc(100% - var(--pad) * 2)}
+  .dim .k{top:-10px}
+  .dim .cap{top:9px}
+  .scale{top:calc(52vh + 160px);bottom:calc(var(--botrule) + 66px);width:12px}
+  .level{width:calc(100vw - var(--pad))}
+  .level .v{bottom:5px}
+  .word{font-size:24vw;letter-spacing:-.045em}
+  .capline{right:0}
+  .foot{bottom:12px}
+  .foot2{bottom:12px;right:var(--pad)}
+  .pv{padding:9px var(--pad) 0}
+  .pv::before{top:8px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="field" id="field">
+    <svg id="gov" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <radialGradient id="ballA" cx="33%" cy="27%" r="76%">
+          <stop offset="0" stop-color="#FCFBF5"/>
+          <stop offset=".30" stop-color="#E3DED0"/>
+          <stop offset=".62" stop-color="#928D80"/>
+          <stop offset=".88" stop-color="#3A382F"/>
+          <stop offset="1" stop-color="#16150F"/>
+        </radialGradient>
+        <radialGradient id="ballB" cx="33%" cy="27%" r="78%">
+          <stop offset="0" stop-color="#F7F4EA"/>
+          <stop offset=".32" stop-color="#CFC9B7"/>
+          <stop offset=".66" stop-color="#787366"/>
+          <stop offset=".9" stop-color="#2C2A23"/>
+          <stop offset="1" stop-color="#12110C"/>
+        </radialGradient>
+        <linearGradient id="fan" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#D8411C"/>
+          <stop offset=".55" stop-color="#C8300F"/>
+          <stop offset="1" stop-color="#9E2206"/>
+        </linearGradient>
+        <linearGradient id="rod" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#6E6A5F"/>
+          <stop offset=".45" stop-color="#F5F2E8"/>
+          <stop offset="1" stop-color="#7C776A"/>
+        </linearGradient>
+        <radialGradient id="vig" cx="46%" cy="38%" r="70%">
+          <stop offset=".5" stop-color="#000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".6"/>
+        </radialGradient>
+      </defs>
+      <g id="cam">
+        <path id="arcMax" fill="none" stroke="#EDEBE3" stroke-opacity=".22" stroke-width="1"/>
+        <line id="axis" stroke="#EDEBE3" stroke-opacity=".14" stroke-width="1" stroke-dasharray="2 7"/>
+        <path id="wedge" fill="url(#fan)" fill-opacity=".97"/>
+        <line id="levelIn" stroke="#EDEBE3" stroke-opacity=".62" stroke-width="1" stroke-dasharray="7 5"/>
+        <line id="linkL" stroke="#EDEBE3" stroke-opacity=".5" stroke-width="2"/>
+        <line id="linkR" stroke="#EDEBE3" stroke-opacity=".5" stroke-width="2"/>
+        <line id="spindle" stroke="url(#rod)" stroke-width="10"/>
+        <line id="armL" stroke="url(#rod)" stroke-width="7" stroke-linecap="round"/>
+        <line id="armR" stroke="url(#rod)" stroke-width="7" stroke-linecap="round"/>
+        <g id="collar">
+          <rect x="-33" y="-12" width="66" height="24" fill="#12120F"/>
+          <rect x="-33" y="-12" width="66" height="24" fill="none" stroke="#EDEBE3" stroke-opacity=".75" stroke-width="1.2"/>
+          
+        </g>
+        <circle id="ballL" fill="url(#ballA)"/>
+        <circle id="ballR" fill="url(#ballB)"/>
+        <circle id="pivot" r="8" fill="#EDEBE3"/>
+        <rect id="vig" x="-900" y="-900" width="2600" height="2800" fill="url(#vig)"/>
+      </g>
+    </svg>
+    <div class="plate-grid"></div>
+    <div class="grain"></div>
+    <div class="pv">
+      <div class="row">
+        <span class="lbl">Watt, 1788</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" aria-hidden="true"></div>
+
+  <div class="rule a"></div>
+  <div class="rule b"></div>
+  <div class="rule c"></div>
+
+  <div class="cm tl"></div><div class="cm tr"></div><div class="cm bl"></div><div class="cm br"></div>
+
+  <div class="idx-block"><span>003</span></div>
+  <div class="lbl mast"><em>The Hundred</em></div>
+  <div class="lbl edge-hd">International Typographic Style</div>
+
+  <div class="ticks-t"></div>
+  <div class="ticks-l"></div>
+
+  <div class="dim">
+    <span class="lbl k">Centrifugal governor</span>
+    <span class="lbl cap">Ball path 610 &#183; spindle 1:4</span>
+  </div>
+
+  <div class="scale">
+    <div class="level" id="level">
+      <span class="lbl u">rpm</span>
+      <span class="lbl v" id="rpm">128</span>
+    </div>
+  </div>
+
+  <div class="lbl foot">003 / 100</div>
+  <div class="lbl foot2"><span class="drag">drag</span></div>
+
+  <div class="capline" id="capline"></div>
+  <div class="word" id="word">GOVERNOR</div>
+</div>
+
+<script>
+(() => {
+  const svg = document.getElementById('gov');
+  const field = document.getElementById('field');
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    armL:$('armL'), armR:$('armR'), linkL:$('linkL'), linkR:$('linkR'),
+    ballL:$('ballL'), ballR:$('ballR'), spindle:$('spindle'), collarEl:$('collar'),
+    wedge:$('wedge'), arcMax:$('arcMax'), axis:$('axis'),
+    pivot:$('pivot'), levelIn:$('levelIn'), rpm:$('rpm'), level:$('level'),
+    word:$('word'), cam:$('cam')
+  };
+
+  const P = { x: 450, y: 272, L: 340, Lc: 142, k: 0.55, r: 70 };
+  const A0 = 13, A1 = 47;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let v = 0.42, target = 0.42;
+
+  function setFrame() {
+    const b = field.getBoundingClientRect();
+    const aspect = b.width / Math.max(1, b.height);
+    let vh = 860, vw = vh * aspect;
+    if (vw > 660) { vw = 660; vh = vw / aspect; }
+    if (window.innerWidth <= 720) { vw = 505; vh = vw / aspect; }
+    else if (vw < 480) { vw = 480; vh = vw / aspect; }
+    const yBottom = window.innerWidth <= 720 ? 620 : 995;
+    svg.setAttribute('viewBox', `${(P.x - vw / 2).toFixed(1)} ${(yBottom - vh).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+  }
+
+  function arcPath(cx, cy, r, a, b, n) {
+    let d = '';
+    for (let i = 0; i <= n; i++) {
+      const t = a + (b - a) * (i / n);
+      d += (i ? 'L' : 'M') + (cx + r * Math.sin(t)).toFixed(2) + ',' + (cy + r * Math.cos(t)).toFixed(2);
+    }
+    return d;
+  }
+
+  function draw(val) {
+    const t = (A0 + (A1 - A0) * val) * Math.PI / 180;
+    const bx = P.L * Math.sin(t), by = P.L * Math.cos(t);
+    const lx = P.x - bx, ly = P.y + by, rx = P.x + bx, ry = P.y + by;
+    const ax = bx * P.k, ay = by * P.k;
+    const collarY = P.y + ay + Math.sqrt(Math.max(9, P.Lc * P.Lc - ax * ax));
+
+    el.armL.setAttribute('x1', P.x); el.armL.setAttribute('y1', P.y);
+    el.armL.setAttribute('x2', lx.toFixed(1)); el.armL.setAttribute('y2', ly.toFixed(1));
+    el.armR.setAttribute('x1', P.x); el.armR.setAttribute('y1', P.y);
+    el.armR.setAttribute('x2', rx.toFixed(1)); el.armR.setAttribute('y2', ry.toFixed(1));
+
+    el.linkL.setAttribute('x1', P.x); el.linkL.setAttribute('y1', collarY.toFixed(1));
+    el.linkL.setAttribute('x2', (P.x - ax).toFixed(1)); el.linkL.setAttribute('y2', (P.y + ay).toFixed(1));
+    el.linkR.setAttribute('x1', P.x); el.linkR.setAttribute('y1', collarY.toFixed(1));
+    el.linkR.setAttribute('x2', (P.x + ax).toFixed(1)); el.linkR.setAttribute('y2', (P.y + ay).toFixed(1));
+
+    el.ballL.setAttribute('cx', lx.toFixed(1)); el.ballL.setAttribute('cy', ly.toFixed(1)); el.ballL.setAttribute('r', P.r);
+    el.ballR.setAttribute('cx', rx.toFixed(1)); el.ballR.setAttribute('cy', ry.toFixed(1)); el.ballR.setAttribute('r', P.r);
+
+    el.collarEl.setAttribute('transform', `translate(${P.x} ${collarY.toFixed(1)})`);
+    el.pivot.setAttribute('cx', P.x); el.pivot.setAttribute('cy', P.y);
+
+    const R = P.L;
+    el.wedge.setAttribute('d',
+      `M${P.x},${P.y}L${(P.x - R * Math.sin(t)).toFixed(1)},${(P.y + R * Math.cos(t)).toFixed(1)}` +
+      `A${R},${R} 0 0 0 ${(P.x + R * Math.sin(t)).toFixed(1)},${(P.y + R * Math.cos(t)).toFixed(1)}Z`);
+
+    /* the level line: continues the seam ruler into the photograph */
+    const vb = svg.viewBox.baseVal;
+    el.levelIn.setAttribute('x1', vb.x); el.levelIn.setAttribute('x2', P.x);
+    el.levelIn.setAttribute('y1', collarY); el.levelIn.setAttribute('y2', collarY);
+
+    /* the ruler marker sits at the collar's true screen height */
+    const sc = el.level.parentElement.getBoundingClientRect();
+    let y;
+    if (window.innerWidth <= 720) {
+      y = (1 - val) * sc.height;
+    } else {
+      const ctm = el.cam.getScreenCTM();
+      const pt = svg.createSVGPoint();
+      pt.x = P.x; pt.y = collarY;
+      y = pt.matrixTransform(ctm).y - sc.top;
+    }
+    y = Math.max(0, Math.min(sc.height, y));
+    el.level.style.top = y.toFixed(1) + 'px';
+    el.rpm.textContent = Math.round(38 + 210 * val);
+  }
+
+  function build() {
+    el.arcMax.setAttribute('d', arcPath(P.x, P.y, P.L * Math.sin(A1 * Math.PI / 180) + P.r + 8, -0.86, 0.86, 30));
+    el.axis.setAttribute('x1', P.x); el.axis.setAttribute('x2', P.x);
+    el.axis.setAttribute('y1', -300); el.axis.setAttribute('y2', 1400);
+    el.spindle.setAttribute('x1', P.x); el.spindle.setAttribute('x2', P.x);
+    el.spindle.setAttribute('y1', P.y - 4); el.spindle.setAttribute('y2', 1400);
+  }
+
+  /* the word is set to the full measure, flush left and flush right,
+     and set down on the foot rule like a baseline */
+  const ctx = document.createElement('canvas').getContext('2d');
+  function fitWord() {
+    const w = el.word;
+    w.style.fontSize = '100px';
+    const at100 = w.getBoundingClientRect().width;
+    const tr = window.innerWidth <= 720 ? -0.045 : -0.05;   /* em of trailing letter-space */
+    const F = window.innerWidth / (at100 / 100 - tr);
+    w.style.fontSize = F.toFixed(2) + 'px';
+    ctx.font = `700 ${F}px "Space Grotesk", system-ui, sans-serif`;
+    const m = ctx.measureText('GOVERNOR');
+    const half = (0.75 * F - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2;
+    const ruleY = document.querySelector('.rule.b').getBoundingClientRect().bottom;
+    w.style.top = (ruleY - (half + m.fontBoundingBoxAscent)).toFixed(1) + 'px';
+    w.style.bottom = 'auto';
+    const capTop = ruleY - (m.actualBoundingBoxAscent || F * 0.725);
+    document.getElementById('capline').style.top = capTop.toFixed(1) + 'px';
+    const dimY = window.innerWidth <= 720 ? window.innerHeight * 0.52 + 80 : capTop - Math.max(40, window.innerHeight * 0.055);
+    document.documentElement.style.setProperty('--dimy', dimY.toFixed(1) + 'px');
+  }
+
+  let raf = 0;
+  function loop() {
+    v += (target - v) * 0.085;
+    draw(v);
+    if (Math.abs(target - v) < 0.0012) { v = target; draw(v); raf = 0; return; }
+    raf = requestAnimationFrame(loop);
+  }
+  function kick() {
+    if (reduce.matches) { v = target; draw(v); return; }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    target = Math.min(1, Math.max(0, e.clientX / window.innerWidth));
+    kick();
+  }, { passive: true });
+  window.addEventListener('pointerdown', (e) => {
+    target = Math.min(1, Math.max(0, e.clientX / window.innerWidth));
+    kick();
+  }, { passive: true });
+  window.addEventListener('resize', () => { setFrame(); fitWord(); draw(v); });
+
+  build();
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    setFrame(); fitWord(); draw(v);
+  });
+  fitWord();
+})();
+</script>
+</body>
+</html>

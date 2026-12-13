@@ -1,0 +1,9 @@
+{
+  "n": 3,
+  "file": "003.html",
+  "title": "Governor",
+  "movement": "International Typographic Style",
+  "subject": "a centrifugal governor",
+  "tech": "svg + dom",
+  "palette": ["#EDEBE3", "#12120F", "#C8300F", "#9E2206", "#635F56"]
+}
