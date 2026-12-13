@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>047 — Forme</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --bg:#e8ead7; --ink:#431d19; --red:#b82414; --blue:#2255a0;
+  --split:33.6vw; --m:3.1vw; --base:72vh; --cap:0px;
+  --micro:9.4px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+body{font-family:"Instrument Sans",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.page{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* the divide: a hard rule, graduated */
+.seam{position:absolute;left:var(--split);top:0;bottom:0;width:2px;background:var(--ink);z-index:4}
+.seam::before,.seam::after{content:"";position:absolute;left:2px;top:0;bottom:0;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 var(--cap),transparent var(--cap),transparent var(--base),#000 var(--base),#000 100%);
+  mask-image:linear-gradient(to bottom,#000 0,#000 var(--cap),transparent var(--cap),transparent var(--base),#000 var(--base),#000 100%)}
+.seam::before{width:6px;background:repeating-linear-gradient(to bottom,rgba(34,85,160,.55) 0 1px,transparent 1px 10px)}
+.seam::after{width:14px;background:repeating-linear-gradient(to bottom,rgba(34,85,160,.9) 0 1px,transparent 1px 60px)}
+
+/* the gauge across the head, the baseline every line sits on */
+.gauge{position:absolute;left:0;right:0;height:1px;background:var(--ink);z-index:4}
+.gauge::before,.gauge::after{content:"";position:absolute;top:0;left:0;right:0}
+.gauge::before{height:6px;background:repeating-linear-gradient(to right,rgba(34,85,160,.7) 0 1px,transparent 1px 9px)}
+.gauge::after{height:14px;background:repeating-linear-gradient(to right,#2255a0 0 1px,transparent 1px 72px)}
+.base{position:absolute;left:0;right:0;top:var(--base);height:2px;background:var(--ink);z-index:4}
+
+/* the plate: a hard block the type is cut into */
+.plate{position:absolute;inset:0;width:100%;height:100%;z-index:3;overflow:visible}
+.plate text{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}
+#ghost{mix-blend-mode:multiply}
+
+.micro{font-size:var(--micro);line-height:1.25;letter-spacing:.24em;text-transform:uppercase;font-weight:500}
+.lab{position:absolute;z-index:5;white-space:nowrap}
+
+.folio{left:var(--m);display:flex;align-items:baseline;gap:7px}
+.folio b{font-family:"Space Grotesk",sans-serif;font-size:2.3vw;font-weight:700;letter-spacing:-.05em;line-height:.8}
+.folio span{font-size:9.6px;letter-spacing:.2em;opacity:.78}
+
+.title{right:var(--m);text-align:right;display:flex;flex-direction:column;gap:4px}
+.title span{opacity:.78}
+.title em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:26px;line-height:1.05;opacity:1}
+
+.keys{position:absolute;z-index:5;display:flex;align-items:flex-end}
+.keys i{display:block;background:var(--ink)}
+.keys i.hot{background:var(--red)}
+
+.reg{right:var(--m);z-index:5;text-align:right}
+.reg .top{border-top:1px solid var(--ink);padding-top:6px;display:flex;justify-content:space-between;align-items:baseline;gap:26px}
+.reg b{font-family:"Space Grotesk",sans-serif;font-size:3.1vw;font-weight:700;letter-spacing:-.035em;line-height:.86}
+.reg .k{opacity:.78}
+
+.bar{left:var(--m);display:flex;z-index:5}
+.bar i{display:block;background:var(--c);outline:1px solid rgba(67,29,25,.42);outline-offset:-1px}
+
+.marks{position:absolute;inset:0;z-index:6;pointer-events:none}
+.marks b{position:absolute;background:var(--ink)}
+.marks b.v{width:1px;height:15px}
+.marks b.h{width:15px;height:1px}
+.marks .c1{left:14px;top:14px}.marks .c2{right:14px;top:14px}
+.marks .c3{left:14px;bottom:14px}.marks .c4{right:14px;bottom:14px}
+
+@media (max-width:720px){
+  :root{--micro:8px}
+  .folio b{font-size:8.6vw}
+  .folio span{font-size:7.4px}
+  .title em{font-size:18px}
+  .reg b{font-size:8vw}
+  .marks b.v{height:10px}.marks b.h{width:10px}
+  .marks .c1{left:9px;top:9px}.marks .c2{right:9px;top:9px}
+  .marks .c3{left:9px;bottom:9px}.marks .c4{right:9px;bottom:9px}
+}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Forme — a printing press: one word, half cut into the plate, half printed on the sheet</h1>
+
+  <div class="seam" aria-hidden="true"></div>
+  <div class="gauge" id="gauge" aria-hidden="true"></div>
+  <div class="base" aria-hidden="true"></div>
+
+  <svg class="plate" id="plate" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <clipPath id="cpBlock"><rect id="cpBlockR" x="0" y="0" width="0" height="0"/></clipPath>
+      <clipPath id="cpSheet"><rect id="cpSheetR" x="0" y="0" width="0" height="0"/></clipPath>
+    </defs>
+
+    <rect id="block" x="0" y="0" width="0" height="0" fill="#431d19"/>
+
+    <g clip-path="url(#cpSheet)"><text id="ghost" fill="#b82414" opacity="0.9">IMPRINT</text></g>
+    <g clip-path="url(#cpBlock)"><text id="knock" fill="#e8ead7">IMPRINT</text></g>
+    <g clip-path="url(#cpSheet)"><text id="head" fill="#431d19">IMPRINT</text></g>
+
+    <g id="measure" fill="#2255a0">
+      <rect id="m1" x="0" y="0" width="0" height="3"/>
+      <rect id="m2" x="0" y="0" width="0" height="3"/>
+      <path id="m1t" stroke="#2255a0" stroke-width="1.4" fill="none"/>
+      <path id="m2t" stroke="#2255a0" stroke-width="1.4" fill="none"/>
+    </g>
+
+    <g id="target2">
+      <circle r="13" fill="none" stroke="#431d19" stroke-width="1"/>
+      <circle r="7" fill="none" stroke="#2255a0" stroke-width="1.6"/>
+      <path d="M-21 0H-8M8 0H21M0 -21V-8M0 8V21" stroke="#431d19" stroke-width="1"/>
+    </g>
+
+    <g id="target">
+      <circle r="21" fill="none" stroke="#431d19" stroke-width="1"/>
+      <circle r="12" fill="none" stroke="#2255a0" stroke-width="2"/>
+      <path d="M-32 0H-14M14 0H32M0 -32V-14M0 14V32" stroke="#431d19" stroke-width="1"/>
+      <circle r="2.4" fill="#b82414"/>
+    </g>
+  </svg>
+
+  <div class="lab micro folio" id="folio"><b>047</b><span>/ 100</span></div>
+
+  <div class="lab micro title" id="title">
+    <span>The Hundred</span>
+    <span>Vorticism</span>
+    <em>Forme</em>
+  </div>
+
+  <div class="lab micro" id="keysLbl">Ink</div>
+  <div class="keys" id="keys" aria-hidden="true"></div>
+
+  <div class="lab reg" id="reg">
+    <div class="top"><span class="k">Register</span><b id="count">000</b></div>
+  </div>
+
+  <div class="lab bar" id="bar" aria-hidden="true">
+    <i style="--c:#e8ead7"></i><i style="--c:#431d19"></i><i style="--c:#b82414"></i><i style="--c:#2255a0"></i>
+  </div>
+
+  <div class="marks" aria-hidden="true">
+    <b class="v c1"></b><b class="h c1"></b>
+    <b class="v c2"></b><b class="h c2"></b>
+    <b class="v c3"></b><b class="h c3"></b>
+    <b class="v c4"></b><b class="h c4"></b>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ghost = $('ghost'), head = $('head'), knock = $('knock');
+  const keys = $('keys'), keysLbl = $('keysLbl'), reg = $('reg');
+  const target = $('target'), folio = $('folio'), title = $('title');
+  const gauge = $('gauge'), bar = $('bar'), count = $('count');
+  const block = $('block'), cpB = $('cpBlockR'), cpS = $('cpSheetR');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mob = () => innerWidth <= 720;
+
+  const HEIGHTS = [.42,.62,.84,.52,.30,.70,.94,.48,.66,.36];
+  const HOT = 6;
+  let G = {};
+  let imp = 0, dx = 0, dy = 0, tx = 0, ty = 0, kick = 0;
+
+  function layout() {
+    const w = innerWidth, h = innerHeight, m = mob();
+    const pad = Math.round(w * (m ? 0.046 : 0.031));
+    const sp = Math.round(w * (m ? 0.40 : 0.336));
+    const base = Math.round(h * (m ? 0.60 : 0.72));
+    const r = document.documentElement.style;
+    r.setProperty('--m', pad + 'px');
+    r.setProperty('--split', sp + 'px');
+    r.setProperty('--base', base + 'px');
+
+    /* the word: set from the margin, cropping at the trim */
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = 'italic 400 100px "Instrument Serif"';
+    const wAll = c.measureText('IMPRINT').width || 314;
+    const fs = (w * (m ? 1.055 : 1.013) - pad) / (wAll / 100);
+    const cap = (c.measureText('I').actualBoundingBoxAscent / 100) * fs;
+    const capTop = base - cap;
+    G = { w, h, pad, sp, base, fs, cap, capTop };
+    r.setProperty('--cap', Math.round(capTop) + 'px');
+
+    for (const t of [ghost, head, knock]) {
+      t.setAttribute('x', pad);
+      t.setAttribute('y', base);
+      t.setAttribute('font-size', fs.toFixed(2));
+    }
+
+    /* the plate block: the cap band plus its shoulder, in the narrow column */
+    const by = Math.round(capTop - cap * (m ? 0.46 : 0.11));
+    const bh = Math.round(cap * (m ? 1.6 : 1.17));
+    block.setAttribute('y', by);
+    block.setAttribute('width', sp);
+    block.setAttribute('height', bh);
+    cpB.setAttribute('y', by); cpB.setAttribute('width', sp); cpB.setAttribute('height', bh);
+    cpS.setAttribute('x', sp); cpS.setAttribute('width', w - sp); cpS.setAttribute('height', h);
+    G.blockBottom = by + bh;
+
+    /* head: gauge, folio, title */
+    const gy = Math.round(h * (m ? 0.115 : 0.117));
+    gauge.style.top = gy + 'px';
+    folio.style.top = Math.round(h * 0.036) + 'px';
+    title.style.top = Math.round(h * 0.033) + 'px';
+    reg.style.width = Math.max(148, Math.min(w - sp - pad * 2, m ? w * 0.5 : 246)) + 'px';
+
+    $('target2').setAttribute('transform', `translate(${sp} ${gy})`);
+
+    /* the two measures, marked across the head */
+    const my = gy - 5;
+    const lx0 = pad, lx1 = sp - pad * 0.55, rx0 = sp + pad * 0.55, rx1 = w - pad;
+    $('m1').setAttribute('x', lx0); $('m1').setAttribute('y', my); $('m1').setAttribute('width', Math.max(0, lx1 - lx0));
+    $('m2').setAttribute('x', rx0); $('m2').setAttribute('y', my); $('m2').setAttribute('width', Math.max(0, rx1 - rx0));
+    $('m1t').setAttribute('d', `M${lx0} ${my - 4} V${my + 8} M${lx1} ${my - 4} V${my + 8}`);
+    $('m2t').setAttribute('d', `M${rx0} ${my - 4} V${my + 8} M${rx1} ${my - 4} V${my + 8}`);
+
+    /* ink keys hang from the top edge of the plate */
+    const n = m ? 6 : 10;
+    const gapm = m ? 6 : 12;
+    const kw = (sp - pad - gapm * (n - 1) - (m ? 4 : 0)) / n;
+    const kh = m ? 40 : 72;
+    keys.innerHTML = HEIGHTS.slice(0, n).map((v, i) =>
+      `<i class="${i === HOT ? 'hot' : ''}" style="width:${kw.toFixed(1)}px;height:${(v * kh).toFixed(1)}px;margin-left:${i ? gapm : 0}px"></i>`).join('');
+    keys.style.left = pad + 'px';
+    keys.style.top = (by - kh) + 'px';
+    keys.style.width = (sp - pad) + 'px';
+    keysLbl.style.left = pad + 'px';
+    keysLbl.style.top = (by - kh - (m ? 14 : 18)) + 'px';
+
+    /* the printed colour bar runs the width of the wide column, off its foot */
+    const bl = sp, br = w - pad, barH = m ? 19 : 26;
+    bar.style.left = bl + 'px';
+    bar.style.width = (br - bl) + 'px';
+    bar.querySelectorAll('i').forEach((e) => {
+      e.style.width = ((br - bl) / 4).toFixed(1) + 'px';
+      e.style.height = barH + 'px';
+    });
+
+    if (m) {
+      reg.style.top = (gy + 22) + 'px';
+      reg.style.right = pad + 'px';
+      reg.style.bottom = 'auto';
+      bar.style.top = 'auto';
+      bar.style.bottom = Math.round(h * 0.062) + 'px';
+    } else {
+      reg.style.right = (w - sp + 16) + 'px';
+      reg.style.bottom = Math.round(h * 0.062) + 'px';
+      bar.style.top = Math.round(reg.getBoundingClientRect().top) + 'px';
+      bar.style.bottom = 'auto';
+    }
+
+    /* register target at the foot corner of the plate */
+    target.setAttribute('transform', `translate(${sp} ${(m ? h * 0.71 : G.blockBottom + 46).toFixed(0)})`);
+  }
+
+  addEventListener('pointermove', (e) => {
+    tx = (e.clientX / innerWidth - 0.5) * (mob() ? 10 : 18);
+    ty = (e.clientY / innerHeight - 0.5) * (mob() ? 6 : 11);
+  }, { passive: true });
+  addEventListener('pointerdown', () => {
+    imp = Math.min(999, imp + 1);
+    count.textContent = String(imp).padStart(3, '0');
+    kick = 1;
+  });
+
+  let prev = performance.now(), t = 0;
+  function frame(now) {
+    const dt = Math.min(64, now - prev); prev = now;
+    t += dt / 1000;
+    kick *= 0.92;
+    dx += (tx - dx) * 0.085;
+    dy += (ty - dy) * 0.085;
+    const sx = 5 + dx + (reduce ? 0 : Math.sin(t * 0.5) * 1.4) + kick * 6;
+    const sy = 3 + dy + (reduce ? 0 : Math.cos(t * 0.37) * 1.1) + kick * 2;
+    const ang = (reduce ? 0.34 : 0.34 + Math.sin(t * 0.31) * 0.05) + dx * 0.008 + kick * 0.22;
+    ghost.setAttribute('transform', `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) rotate(${ang.toFixed(3)} ${G.pad} ${G.base})`);
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((n) => { prev = n; frame(n); });
+})();
+</script>
+</body>
+</html>
