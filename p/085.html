@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>085 — Nine Blades</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{--paper:#f4f5f6;--ink:#152428;--cy:#1e9bb8;--bl:#23328b}
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden}
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  #mast{position:absolute;z-index:6}
+  #mast .k{font-size:8.5px;font-weight:500;letter-spacing:.30em;text-transform:uppercase;line-height:1.4}
+  #mast .n{font-size:clamp(40px,3.6vw,58px);font-weight:700;letter-spacing:-.06em;line-height:.78;color:var(--bl);margin:8px 0 10px}
+  #mast .t{font-size:9.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;line-height:1.2}
+  #mast .r{height:1px;background:var(--ink);margin:8px 0 7px}
+  #mast .m{font-size:8.5px;font-weight:500;letter-spacing:.30em;text-transform:uppercase;line-height:1.4}
+
+  .note{position:absolute;z-index:6;white-space:nowrap;font-size:9px;font-weight:500;
+    letter-spacing:.26em;text-transform:uppercase;line-height:1;transform-origin:0 50%}
+  .note b{font-weight:700;letter-spacing:.1em;margin-right:8px}
+
+  #read{position:absolute;z-index:6;font-size:34px;font-weight:700;line-height:.82;
+    letter-spacing:-.05em;color:var(--ink);font-variant-numeric:tabular-nums}
+  #read b{font-weight:400;letter-spacing:-.02em}
+
+  #scale{position:absolute;z-index:6}
+  #scale .bar{position:relative;height:1px;background:var(--ink)}
+  #scale .bar i{position:absolute;bottom:0;width:1px;height:7px;background:var(--ink)}
+  #scale .bar i.tall{height:11px}
+  #scale .cap{font-size:7.5px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;margin-top:5px}
+
+  .cm{position:absolute;width:15px;height:15px;z-index:7;pointer-events:none}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--ink)}
+  .cm::before{width:15px;height:1px}.cm::after{width:1px;height:15px}
+  .cm.tl{left:13px;top:13px}.cm.tr{right:13px;top:13px}
+  .cm.bl{left:13px;bottom:13px}.cm.br{right:13px;bottom:13px}
+  .cm.tl::before,.cm.tl::after{left:0;top:0}
+  .cm.tr::before,.cm.tr::after{right:0;top:0}
+  .cm.bl::before,.cm.bl::after{left:0;bottom:0}
+  .cm.br::before,.cm.br::after{right:0;bottom:0}
+
+  @media (max-width:720px){
+    #mast .k{font-size:7px;letter-spacing:.22em}
+    #mast .n{font-size:26px}
+    #mast .t{font-size:8px;letter-spacing:.12em}
+    #mast .m{font-size:7px;letter-spacing:.22em}
+    .note{font-size:7.5px;letter-spacing:.18em}
+    .note b{margin-right:5px}
+    #scale .cap{font-size:6.5px;letter-spacing:.2em}
+    #read{font-size:20px}
+    #mast .r{display:none}
+    #mast .m{margin-top:9px}
+    .cm{width:10px;height:10px}.cm::before{width:10px}.cm::after{height:10px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Nine Blades — a camera iris, drawn as a specimen plate over a cropped field of its own name</h1>
+  <svg id="plate" aria-hidden="true"></svg>
+
+  <div id="mast">
+    <div class="k">The Hundred</div>
+    <div class="n">085</div>
+    <div class="t">Nine Blades</div>
+    <div class="r"></div>
+    <div class="m">Scientific plate</div>
+  </div>
+
+  <div id="scale">
+    <div class="bar" id="scaleBar"></div>
+    <div class="cap">10 mm</div>
+  </div>
+
+  <div id="notes"></div>
+  <div id="read"><b>f/</b><span>4</span></div>
+  <div class="cm tl"></div><div class="cm tr"></div><div class="cm bl"></div><div class="cm br"></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const INK = '#152428', PAPER = '#f4f5f6', CY = '#1e9bb8', BL = '#23328b';
+  const N = 9;
+  const FIELD = 'IRISIRISIRISIRISIRISIRIS';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const svg = document.getElementById('plate');
+  const $ = (id) => svg.querySelector('#' + id);
+
+  let W = 0, H = 0, M = false;
+  const C = { x: 0, y: 0 };
+  let R = 0, HUB = 0, BAND = 0;
+  let readBox = null;
+
+  let openNow = 0.66, openTarget = 0.66, lastMove = -1e9, pointerIn = false;
+
+  svg.innerHTML = `
+    <defs>
+      <clipPath id="hole"><polygon id="holePoly" points=""/></clipPath>
+      <clipPath id="disc"><circle id="discClip" r="0" cx="0" cy="0"/></clipPath>
+    </defs>
+    <g id="gStrip"></g>
+    <g id="gType"></g>
+    <g clip-path="url(#disc)"><g id="gBlades"></g></g>
+    <g clip-path="url(#hole)">
+      <rect x="0" y="0" width="100%" height="100%" fill="${CY}"/>
+      <g id="gTypeHole"></g>
+      <g id="gCross"></g>
+    </g>
+    <g id="gHousing"></g>
+    <g id="gDim"></g>
+    <g id="gNotes"></g>
+    <g id="gRead"></g>`;
+
+  const holePoly = $('holePoly'), gType = $('gType'), gTypeHole = $('gTypeHole');
+  const gBlades = $('gBlades'), gHousing = $('gHousing'), gNotes = $('gNotes');
+  const gRead = $('gRead'), gDim = $('gDim'), discClip = $('discClip');
+  const gCross = $('gCross'), strip = $('gStrip');
+
+  const el = (name, attrs) => {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+  const pt = (r, a) => ({ x: C.x + Math.cos(a) * r, y: C.y + Math.sin(a) * r });
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const TXT = (attrs) => el('text', Object.assign({
+    'font-family': '"Space Grotesk",sans-serif', 'font-weight': 500, 'text-anchor': 'middle'
+  }, attrs));
+
+  /* --------- the field: one word, set past the trim, row upon row --------- */
+  function rowSet(m) {
+    return m
+      ? [{ s: .42 * W, x: -.34 * W, y: .475 * H, o: false },
+         { s: .36 * W, x: -.66 * W, y: .630 * H, o: true },
+         { s: .42 * W, x: -.20 * W, y: .785 * H, o: false },
+         { s: .36 * W, x: -.50 * W, y: .940 * H, o: false },
+         { s: .32 * W, x: .10 * W, y: 1.095 * H, o: true }]
+      : M ? [] : [{ s: .335 * H, x: -.245 * W, y: .520 * H, o: false, ls: -.062 },
+         { s: .300 * H, x: -.070 * W, y: .745 * H, o: true, ls: -.062 },
+         { s: .255 * H, x: -.360 * W, y: .950 * H, o: false, ls: -.062 },
+         { s: .215 * H, x: -.030 * W, y: 1.110 * H, o: false, ls: -.005 }];
+  }
+
+  function makeType(parent, cfg, fill, stroke, sw) {
+    while (parent.firstChild) parent.removeChild(parent.firstChild);
+    for (const r of cfg) {
+      const t = el('text', {
+        x: r.x, y: r.y, 'font-family': '"Space Grotesk",sans-serif', 'font-weight': 700,
+        'font-size': r.s, 'letter-spacing': (r.ls === undefined ? '-0.062em' : r.ls + 'em')
+      });
+      if (r.o) { t.setAttribute('fill', 'none'); t.setAttribute('stroke', stroke); t.setAttribute('stroke-width', sw); }
+      else t.setAttribute('fill', fill);
+      t.textContent = FIELD;
+      parent.appendChild(t);
+    }
+  }
+
+  /* --------- build --------- */
+  function build() {
+    W = innerWidth; H = innerHeight; M = W < 720;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    R = M ? W * 0.305 : H * 0.372;
+    BAND = M ? 20 : 38;
+    HUB = R + BAND;
+    C.x = M ? W * 0.700 : W * 0.742;
+    C.y = M ? H * 0.318 : H * 0.352;
+
+    discClip.setAttribute('cx', C.x); discClip.setAttribute('cy', C.y); discClip.setAttribute('r', R);
+
+    const rc = rowSet(M);
+    makeType(gType, rc, BL, BL, M ? 1.3 : 2);
+    makeType(gTypeHole, rc, PAPER, PAPER, M ? 1.3 : 2);
+    gTypeHole.setAttribute('opacity', '.15');
+
+    buildStrip();
+    buildCross();
+    buildHousing();
+    buildDim();
+    buildMast();
+    buildRead();
+    buildScale();
+    buildNotes();
+  }
+
+  function buildRead() {
+    const r = document.getElementById('read');
+    r.style.left = (M ? W * 0.775 : W * 0.392) + 'px';
+    r.style.top = (M ? H * 0.034 : H * 0.118) + 'px';
+    readBox = r.getBoundingClientRect();
+  }
+
+  function buildMast() {
+    const m = document.getElementById('mast');
+    m.style.left = (M ? 16 : 30) + 'px';
+    m.style.top = (M ? 16 : 22) + 'px';
+    m.style.width = (M ? 112 : 178) + 'px';
+  }
+
+  function buildScale() {
+    const sc = document.getElementById('scale');
+    const wn = M ? 78 : 132;
+    sc.style.width = wn + 'px';
+    sc.style.left = (M ? 16 : 30) + 'px';
+    sc.style.right = 'auto';
+    sc.style.bottom = 'auto';
+    sc.style.top = (M ? 104 : 152) + 'px';
+    const bar = document.getElementById('scaleBar');
+    while (bar.firstChild) bar.removeChild(bar.firstChild);
+    for (let i = 0; i <= 4; i++) {
+      const t = document.createElement('i');
+      if (i % 4 === 0) t.className = 'tall';
+      t.style.left = (i / 4 * wn) + 'px';
+      bar.appendChild(t);
+    }
+  }
+
+  function buildStrip() {
+    const y = M ? 0.176 * H : 0.232 * H;
+    while (strip.firstChild) strip.removeChild(strip.firstChild);
+    strip.appendChild(el('line', { x1: 0, y1: y + .5, x2: W, y2: y + .5, stroke: INK, 'stroke-width': 1 }));
+    const n = M ? 22 : 58;
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round((i / n) * W) + .5;
+      const big = i % 5 === 0;
+      strip.appendChild(el('line', {
+        x1: x, y1: y - 1, x2: x, y2: y - 1 - (big ? (M ? 7 : 12) : (M ? 4 : 6)),
+        stroke: INK, 'stroke-width': 1, opacity: big ? .9 : .4
+      }));
+    }
+  }
+
+  function buildCross() {
+    while (gCross.firstChild) gCross.removeChild(gCross.firstChild);
+    const L = M ? 8 : 12;
+    gCross.appendChild(el('line', { x1: C.x - L, y1: C.y + .5, x2: C.x + L, y2: C.y + .5, stroke: PAPER, 'stroke-width': 1.1 }));
+    gCross.appendChild(el('line', { x1: C.x + .5, y1: C.y - L, x2: C.x + .5, y2: C.y + L, stroke: PAPER, 'stroke-width': 1.1 }));
+  }
+
+  /* --------- the dimension chord, drawn over the blades --------- */
+  const DIM_A = -0.472;
+  function buildDim() {
+    while (gDim.firstChild) gDim.removeChild(gDim.firstChild);
+    const u = { x: Math.cos(DIM_A), y: Math.sin(DIM_A) };
+    const n = { x: -u.y, y: u.x };
+    const A = pt(R, DIM_A + Math.PI), B = pt(R, DIM_A);
+    gDim.appendChild(el('line', { x1: A.x, y1: A.y, x2: B.x, y2: B.y, stroke: PAPER, 'stroke-width': 1.5 }));
+    for (const [P, sgn] of [[A, 1], [B, -1]]) {
+      gDim.appendChild(el('line', {
+        x1: P.x - n.x * 7 * sgn, y1: P.y - n.y * 7 * sgn, x2: P.x + u.x * 9 * sgn * -1 + (sgn > 0 ? -u.x * 0 : 0),
+        y2: P.y + u.y * 9 * sgn * -1, stroke: PAPER, 'stroke-width': 1.2
+      }));
+      gDim.appendChild(el('circle', { cx: P.x, cy: P.y, r: 1.8, fill: PAPER }));
+    }
+    const along = R * (M ? 0.60 : 0.68), off = M ? 10 : 13;
+    const p = { x: C.x + Math.cos(DIM_A + Math.PI) * along - n.x * off, y: C.y + Math.sin(DIM_A + Math.PI) * along - n.y * off };
+    if (!M) {
+      const t = TXT({
+        x: p.x, y: p.y, 'font-size': 10.5, fill: PAPER, 'letter-spacing': 2.8,
+        transform: `rotate(${DIM_A * 180 / Math.PI} ${p.x} ${p.y})`
+      });
+      t.textContent = 'Ø 42 MM';
+      gDim.appendChild(t);
+    }
+  }
+
+  function buildHousing() {
+    while (gHousing.firstChild) gHousing.removeChild(gHousing.firstChild);
+    const ann = `M${C.x} ${C.y - HUB}A${HUB} ${HUB} 0 1 1 ${C.x} ${C.y + HUB}A${HUB} ${HUB} 0 1 1 ${C.x} ${C.y - HUB}Z` +
+                `M${C.x} ${C.y - R}A${R} ${R} 0 1 0 ${C.x} ${C.y + R}A${R} ${R} 0 1 0 ${C.x} ${C.y - R}Z`;
+    gHousing.appendChild(el('path', { d: ann, fill: PAPER, 'fill-rule': 'evenodd' }));
+
+    for (let i = 0; i < 144; i++) {
+      const a = i * 2.5 * Math.PI / 180;
+      const major = i % 6 === 0;
+      const p0 = pt(HUB - (major ? (M ? 11 : 17) : (M ? 6 : 9)), a), p1 = pt(HUB - 2, a);
+      gHousing.appendChild(el('line', {
+        x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, stroke: INK,
+        'stroke-width': major ? 1 : .7, opacity: major ? .92 : .42
+      }));
+    }
+    gHousing.appendChild(el('circle', { cx: C.x, cy: C.y, r: HUB - BAND * 0.62, fill: 'none', stroke: INK, 'stroke-width': .8, opacity: .5 }));
+    gHousing.appendChild(el('circle', { cx: C.x, cy: C.y, r: R + 1, fill: 'none', stroke: INK, 'stroke-width': 1.1 }));
+    gHousing.appendChild(el('circle', { cx: C.x, cy: C.y, r: HUB, fill: 'none', stroke: INK, 'stroke-width': 1.5 }));
+    gHousing.appendChild(el('circle', { cx: C.x, cy: C.y, r: HUB + (M ? 3 : 4.5), fill: 'none', stroke: INK, 'stroke-width': .8, opacity: .4 }));
+
+    for (const deg of [162, 342]) {
+      const p = pt((R + HUB) / 2, deg * Math.PI / 180);
+      const rr = M ? 3 : 4.2;
+      gHousing.appendChild(el('circle', { cx: p.x, cy: p.y, r: rr, fill: PAPER, stroke: INK, 'stroke-width': 1 }));
+      gHousing.appendChild(el('line', {
+        x1: p.x - rr * .72, y1: p.y + rr * .5, x2: p.x + rr * .72, y2: p.y - rr * .5, stroke: INK, 'stroke-width': .9
+      }));
+    }
+  }
+
+  /* --------- blades --------- */
+  function drawBlades(open) {
+    while (gBlades.firstChild) gBlades.removeChild(gBlades.firstChild);
+    gBlades.appendChild(el('circle', { cx: C.x, cy: C.y, r: R, fill: INK }));
+    const rA = R * (0.050 + 0.520 * open);
+    const rot = -0.12 + 0.12 * open;
+    const step = Math.PI * 2 / N;
+    const verts = [];
+    for (let i = 0; i < N; i++) verts.push(pt(rA, rot + i * step));
+    holePoly.setAttribute('points', verts.map(v => `${v.x.toFixed(2)},${v.y.toFixed(2)}`).join(' '));
+
+    for (let i = 0; i < N; i++) {
+      const a0 = rot + i * step;
+      const P0 = verts[i], P1 = verts[(i + 1) % N];
+      const dx = P1.x - P0.x, dy = P1.y - P0.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const E = { x: P1.x + (dx / len) * len * 0.30, y: P1.y + (dy / len) * len * 0.30 };
+      const eR = Math.hypot(E.x - C.x, E.y - C.y) || 1;
+      const kQ = Math.min(1, (R * 0.985) / eR);
+      const Q = { x: C.x + (E.x - C.x) * kQ, y: C.y + (E.y - C.y) * kQ };
+      const T = pt(R, a0 - 0.30 * step);
+      const k1 = pt(R * 0.82, a0 - 0.46 * step);
+      const k2 = pt(Math.min(rA * 1.18, R * 0.86), a0 - 0.10 * step);
+      const aQ = Math.atan2(Q.y - C.y, Q.x - C.x);
+      const aT = Math.atan2(T.y - C.y, T.x - C.x);
+      let dA = ((aT - aQ + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const sweep = dA >= 0 ? 1 : 0;
+
+      const path = `M${P0.x.toFixed(2)} ${P0.y.toFixed(2)}` +
+                   `L${P1.x.toFixed(2)} ${P1.y.toFixed(2)}` +
+                   `L${E.x.toFixed(2)} ${E.y.toFixed(2)}` +
+                   `L${Q.x.toFixed(2)} ${Q.y.toFixed(2)}` +
+                   `A${R} ${R} 0 0 ${sweep} ${T.x.toFixed(2)} ${T.y.toFixed(2)}` +
+                   `C${k1.x.toFixed(2)} ${k1.y.toFixed(2)} ${k2.x.toFixed(2)} ${k2.y.toFixed(2)} ${P0.x.toFixed(2)} ${P0.y.toFixed(2)}Z`;
+      gBlades.appendChild(el('path', {
+        d: path, fill: INK, stroke: PAPER, 'stroke-width': M ? 1.3 : 1.7, 'stroke-linejoin': 'round'
+      }));
+    }
+    for (let i = 0; i < N; i++) {
+      const a = rot + (i + 0.26) * step;
+      const p = pt(R * 0.845, a);
+      gBlades.appendChild(el('circle', { cx: p.x, cy: p.y, r: M ? 1.9 : 2.5, fill: PAPER, stroke: INK, 'stroke-width': .8 }));
+      gBlades.appendChild(el('circle', { cx: p.x, cy: p.y, r: M ? .55 : .8, fill: INK }));
+    }
+  }
+
+  /* --------- the live stop: an index travelling the barrel --------- */
+  const STOPS = ['1.4', '2', '2.8', '4', '5.6', '8', '11'];
+  function drawReadout(open) {
+    while (gRead.firstChild) gRead.removeChild(gRead.firstChild);
+    const idx = Math.round((1 - open) * 6);
+    const a = (34 + (1 - open) * 92) * Math.PI / 180;
+    const p0 = pt(HUB - BAND * 0.55, a), p1 = pt(HUB, a);
+    gRead.appendChild(el('line', { x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, stroke: CY, 'stroke-width': 3.4 }));
+
+    const rd = document.getElementById('read');
+    rd.lastChild.textContent = STOPS[idx];
+    if (readBox && readBox.width) {
+      const ax = readBox.left + readBox.width + (M ? 6 : 12);
+      const ay = readBox.top + readBox.height * 0.5;
+      gRead.appendChild(el('line', { x1: ax, y1: ay, x2: p0.x, y2: p0.y, stroke: INK, 'stroke-width': .9 }));
+      gRead.appendChild(el('circle', { cx: ax, cy: ay, r: 1.9, fill: INK }));
+    }
+  }
+
+  /* --------- leader notes in the margin --------- */
+  function buildNotes() {
+    const wrap = document.getElementById('notes');
+    while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+    while (gNotes.firstChild) gNotes.removeChild(gNotes.firstChild);
+
+    const set = M
+      ? [{ n: '01', t: 'Blade', ax: .470, ay: .070, a: 206, fr: .58 },
+         { n: '02', t: 'Pin', ax: .470, ay: .112, a: 232, fr: .845 }]
+      : [{ n: '01', t: 'Pin', ax: .246, ay: .050, a: 212, fr: .845 },
+         { n: '02', t: 'Blade', ax: .246, ay: .112, a: 198, fr: .60 },
+         { n: '03', t: 'Ring', ax: .246, ay: .174, a: 184, fr: 1.0 }];
+
+    for (const s of set) {
+      const a = s.a * Math.PI / 180;
+      const p = pt(s.fr > 1 ? HUB : R * s.fr, a);
+      const ax = s.ax * W, ay = s.ay * H;
+      gNotes.appendChild(el('line', { x1: p.x, y1: p.y, x2: ax, y2: ay, stroke: INK, 'stroke-width': .9 }));
+      gNotes.appendChild(el('circle', { cx: p.x, cy: p.y, r: 2.0, fill: INK }));
+      const d = document.createElement('div');
+      d.className = 'note';
+      d.innerHTML = `<b>${s.n}</b>${s.t}`;
+      const right = ax > p.x;
+      d.style.left = ax + 'px';
+      d.style.top = ay + 'px';
+      d.style.transform = right ? 'translate(5px,-50%)' : 'translate(-100%,-50%)';
+      wrap.appendChild(d);
+    }
+  }
+
+  /* --------- pointer --------- */
+  const page = document.getElementById('page');
+  function onMove(e) {
+    const d = Math.hypot(e.clientX - C.x, e.clientY - C.y);
+    openTarget = clamp(0.92 - d / (H * 1.15), 0.12, 1);
+    lastMove = performance.now();
+    pointerIn = true;
+  }
+  page.addEventListener('pointermove', onMove);
+  page.addEventListener('pointerdown', onMove);
+  page.addEventListener('pointerleave', () => { pointerIn = false; });
+
+  /* --------- loop --------- */
+  function frame(t) {
+    if (!pointerIn && !reduced) {
+      const idle = t - lastMove;
+      if (idle > 1200) openTarget = 0.62 + 0.30 * Math.sin((t - 1200) / 2900);
+    }
+    openNow += (openTarget - openNow) * 0.07;
+    drawBlades(openNow);
+    drawReadout(openNow);
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', build);
+  build();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
