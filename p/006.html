@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>006 — Wrought</title>
+<style>
+:root{
+  --acid:#C7F226; --ink:#0A0A0A; --blue:#0A1CFF;
+  --mono: ui-monospace,"SF Mono",SFMono-Regular,"Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+  --cap:56vh;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  --bg:var(--acid); --fg:var(--ink); --live:var(--blue);
+  background:var(--bg); color:var(--fg);
+  font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  overflow:hidden; cursor:crosshair; user-select:none;
+  -webkit-font-smoothing:antialiased;
+  transition:background-color 24ms linear,color 24ms linear;
+}
+body.on{--bg:var(--ink); --fg:var(--acid); --live:#6C7DFF}
+
+.frame{position:fixed;inset:10px;border:3px solid currentColor;pointer-events:none;z-index:30}
+.frame::after{content:"";position:absolute;inset:6px;border:1px solid currentColor;opacity:.45}
+.crop{position:fixed;width:7px;height:7px;border:0 solid currentColor;z-index:31;pointer-events:none}
+.crop.tl{left:2px;top:2px;border-left-width:2px;border-top-width:2px}
+.crop.tr{right:2px;top:2px;border-right-width:2px;border-top-width:2px}
+.crop.bl{left:2px;bottom:2px;border-left-width:2px;border-bottom-width:2px}
+.crop.br{right:2px;bottom:2px;border-right-width:2px;border-bottom-width:2px}
+
+header{position:absolute;left:26px;right:38px;top:22px;display:flex;align-items:flex-start;justify-content:space-between;z-index:6}
+.hgroup{display:flex;align-items:center;gap:14px}
+.folio{background:var(--fg);color:var(--bg);font-weight:700;font-size:13px;letter-spacing:.06em;padding:4px 7px 3px;line-height:1}
+.mv{font-weight:700;letter-spacing:.2em}
+.hrule{display:inline-block;width:72px;height:3px;background:var(--fg)}
+.hright{text-align:right}
+.mast{font-size:clamp(13px,2vw,30px);font-weight:700;letter-spacing:.02em;line-height:1.1;text-transform:uppercase;white-space:nowrap}
+.hint{color:var(--live);letter-spacing:.24em;margin-top:9px;font-size:10px}
+body.on .hint{color:var(--acid)}
+.hright .top-rule{display:block;height:3px;background:var(--fg);margin:0 0 9px auto;width:24vw}
+hr.top{position:absolute;left:16px;right:16px;top:96px;border:0;border-top:3px solid currentColor;z-index:6}
+
+.punch{position:absolute;left:20px;top:10.4vh;display:flex;flex-direction:column;gap:7px;z-index:4}
+.punch i{display:block;width:9px;height:9px;background:var(--fg)}
+.punch i:nth-child(7n){background:transparent;border:1px solid var(--fg);box-sizing:border-box}
+
+.machine{position:absolute;left:7vw;top:12vh;width:86vw;aspect-ratio:1238/270;z-index:5}
+.base{position:absolute;left:21.8%;right:-7.7%;top:83.7%;bottom:0;background:var(--fg)}
+.base::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;
+  background:repeating-linear-gradient(90deg,var(--bg) 0 1.5px,transparent 1.5px 7px);opacity:.55}
+.pedestal{position:absolute;left:64.6%;width:15%;top:72.6%;height:11%;background:var(--fg)}
+.post{position:absolute;background:var(--fg)}
+.post.rear{left:69.4%;width:1.1%;top:44.4%;height:28.2%;z-index:1}
+.post.front{left:73.3%;width:2.3%;top:41.5%;height:31.1%;z-index:4}
+.post.front::after{content:"";position:absolute;left:24%;top:14%;width:52%;height:8%;background:var(--bg)}
+.arm{position:absolute;inset:0;transform-origin:74.5% 52.2%;transition:transform 110ms cubic-bezier(.32,0,.18,1);z-index:3}
+body.on .arm{transform:rotate(1.5deg)}
+.lever{position:absolute;left:.6%;right:4.7%;top:48.9%;height:6.7%;background:var(--fg)}
+.lever::after{content:"";position:absolute;left:0;right:0;top:41%;height:12%;background:var(--bg)}
+.knob{position:absolute;left:.6%;top:8.4%;width:9.7%;aspect-ratio:1;border-radius:50%;background:var(--fg)}
+.knob::after{content:"";position:absolute;inset:13%;border-radius:50%;border:2px solid var(--bg)}
+.blade{position:absolute;left:44.6%;top:55.6%;width:1.2%;height:3%;background:var(--fg)}
+.anvil{position:absolute;left:44.6%;top:58.2%;height:22.2%;width:1.3%;background:var(--fg);z-index:2}
+.anvil::after{content:"";position:absolute;left:-45%;top:-1.2%;width:190%;height:3.2%;background:var(--fg)}
+body.on .anvil::after{background:var(--live);box-shadow:0 0 0 7px var(--live);opacity:.9}
+.spring{position:absolute;left:54.6%;top:57%;width:2.6%;height:26.5%;transform-origin:bottom center;
+  transition:transform 110ms cubic-bezier(.32,0,.18,1);z-index:2}
+.spring i{position:absolute;left:0;width:100%;height:2.4%;background:var(--fg);transform:rotate(-26deg)}
+.spring i:nth-child(2n){transform:rotate(26deg)}
+.spring::before,.spring::after{content:"";position:absolute;left:-22%;width:144%;height:2.6%;background:var(--fg)}
+.spring::before{top:0}.spring::after{bottom:0}
+body.on .spring{transform:scaleY(.32)}
+.switch{position:absolute;left:32.3%;top:83%;width:6.6%;height:2.2%;background:var(--fg);transform:rotate(-31deg);transform-origin:left center}
+.switch::after{content:"";position:absolute;right:-4px;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--fg)}
+.term{position:absolute;top:88.5%;width:1%;height:4.5%;background:var(--bg)}
+.term.l1{left:86.6%}.term.l2{left:94.6%}
+.tlab{position:absolute;top:89.4%;font-size:9px;letter-spacing:.16em;color:var(--bg)}
+.tlab.l1{left:82.4%}.tlab.l2{left:91%}
+
+.tally{position:absolute;left:26px;top:33.5vh;border-collapse:collapse;font-size:10px;letter-spacing:.16em;z-index:6}
+.tally th,.tally td{border:1px solid currentColor;padding:4px 8px;text-align:left;font-weight:400}
+.tally td{text-align:right;font-weight:700;min-width:46px;font-variant-numeric:tabular-nums}
+.tally caption{caption-side:top;text-align:left;font-size:9px;letter-spacing:.22em;padding-bottom:6px;opacity:.65}
+
+.giant{position:absolute;left:10px;bottom:9.6vh;font-size:30.4vw;line-height:.78;font-weight:700;
+  letter-spacing:-.055em;white-space:nowrap;z-index:2;text-transform:uppercase}
+
+.scale{position:absolute;left:10px;right:10px;top:var(--cap);height:44px;z-index:7;pointer-events:none}
+.scale .line{position:absolute;left:0;right:0;top:0;height:2px;background:var(--fg)}
+.scale .t{position:absolute;top:0;width:1px;background:var(--fg)}
+.scale .n{position:absolute;top:-15px;font-size:8px;letter-spacing:.1em;transform:translateX(-50%)}
+
+.busbar{position:absolute;right:10px;top:42.4vh;bottom:9.6vh;width:21px;background:var(--fg);z-index:8}
+.busbar::after{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:9px;
+  background:repeating-linear-gradient(180deg,var(--bg) 0 9px,transparent 9px 17px)}
+body.on .busbar{background:var(--live)}
+
+.sig{position:absolute;left:25.7vw;right:7vw;top:14.6vh;height:40px;z-index:4;pointer-events:none}
+.sig .base{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--fg)}
+.sig .tick{position:absolute;bottom:-7px;width:1px;height:6px;background:var(--fg);opacity:.6}
+.sig i.bar{position:absolute;bottom:1px;height:23px;background:var(--fg)}
+.sig .lab{position:absolute;left:0;top:-13px;font-size:9px;letter-spacing:.22em;opacity:.6}
+
+.grid{position:absolute;top:96px;height:calc(var(--cap) - 96px);width:1px;background:var(--fg);opacity:.32;z-index:1}
+.grid.g1{left:25vw}.grid.g2{left:50vw}.grid.g3{left:75vw}
+
+.tapeband{position:absolute;left:10px;right:10px;bottom:10px;height:9vh;background:var(--fg);color:var(--bg);
+  display:flex;align-items:center;gap:20px;padding:0 18px;z-index:10}
+.tapeband .tag{font-size:9px;letter-spacing:.24em;opacity:.55;flex:none}
+.tape{flex:1;overflow:hidden;white-space:nowrap;display:flex;justify-content:flex-end;align-items:center;
+  font-size:28px;font-weight:700;letter-spacing:0;height:100%;line-height:1}
+.tape span{flex:none}
+.caret{display:inline-block;width:.5ch;height:.8em;background:var(--live);margin-left:.6ch;animation:blk 1s steps(1) infinite}
+@keyframes blk{0%,49%{opacity:1}50%,100%{opacity:0}}
+.out{display:flex;align-items:center;gap:10px;flex:none}
+.out b{display:block;min-width:54px;text-align:center;font-size:26px;line-height:1.1;
+  border:2px solid var(--bg);padding:1px 6px 2px}
+.out .tag{font-size:9px;letter-spacing:.24em;opacity:.55}
+
+@media (prefers-reduced-motion: reduce){.caret{animation:none}.arm,.spring{transition:none}}
+
+@media (max-width:640px){
+  :root{--cap:57vh}
+  header{left:16px;right:16px;top:18px;font-size:8.5px;letter-spacing:.1em;flex-direction:column;gap:5px;align-items:stretch}
+  .hgroup{gap:8px}
+  .hrule{width:22px;height:2px}
+  .hright{text-align:left}
+  .hright .top-rule{display:none}
+  .mast{font-size:9px;letter-spacing:.16em;line-height:1.4}
+  .hint{margin-top:2px;font-size:8.5px}
+  hr.top{left:12px;right:12px;top:84px;border-top-width:2px}
+  .punch{display:none}
+  .sig{left:16px;right:16px;top:11.6vh;height:26px}
+  .sig i.bar{height:12px}
+  .sig .lab{font-size:7px;top:-11px}
+  .grid{top:84px}
+  .grid.g1{left:33vw}.grid.g2{left:66vw}.grid.g3{display:none}
+  .machine{left:0;top:15.2vh;width:131vw}
+  .tally{left:16px;top:32vh;font-size:9px}
+  .tally th,.tally td{padding:3px 6px}
+  .tally td{min-width:34px}
+  .giant{left:-2vw;bottom:9.6vh;font-size:54vw;line-height:.76}
+  .giant span{display:block}
+  .scale{height:30px}
+  .scale .n{top:-11px;font-size:7px}
+  .scale .t{max-height:11px}
+  .busbar{right:9px;width:17px}
+  .busbar::after{left:4px;width:9px}
+  .tapeband{height:9vh;padding:0 10px;gap:10px}
+  .tape{font-size:16px}
+  .out b{min-width:30px;font-size:15px}
+  .tapeband .tag{display:none}
+}
+
+</style>
+</head>
+<body>
+
+<div class="frame"></div>
+<i class="crop tl"></i><i class="crop tr"></i><i class="crop bl"></i><i class="crop br"></i>
+
+<header>
+  <div class="hgroup">
+    <span class="folio">006</span>
+    <span class="mv">Digital Brutalism</span>
+    <span class="hrule"></span>
+  </div>
+  <div class="hright">
+    <span class="top-rule"></span>
+    <div class="mast">A telegraph key</div>
+    <div class="hint">Hold to send</div>
+  </div>
+</header>
+<hr class="top">
+
+<div class="punch" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<div class="machine" aria-label="Telegraph key, side elevation">
+  <div class="base"></div>
+  <i class="pedestal"></i>
+  <i class="post rear"></i>
+  <div class="arm">
+    <div class="lever"></div>
+    <div class="knob"></div>
+    <div class="blade"></div>
+  </div>
+  <i class="post front"></i>
+  <i class="anvil"></i>
+  <div class="spring"><i style="top:12%"></i><i style="top:24%"></i><i style="top:36%"></i><i style="top:48%"></i><i style="top:60%"></i><i style="top:72%"></i><i style="top:84%"></i></div>
+  <div class="switch"></div>
+  <i class="term l1"></i><i class="term l2"></i>
+  <span class="tlab l1">L1</span><span class="tlab l2">L2</span>
+</div>
+
+<table class="tally">
+  <caption>Counter</caption>
+  <tr><th>Dots</th><td id="c-dot">00</td></tr>
+  <tr><th>Dashes</th><td id="c-dash">00</td></tr>
+  <tr><th>Units</th><td id="c-unit">000</td></tr>
+  <tr><th>Letters</th><td id="c-let">00</td></tr>
+</table>
+
+<div class="giant" id="giant"><span>Wrou</span><span>ght</span></div>
+<div class="scale" id="scale"><div class="line"></div></div>
+
+<div class="sig" id="sig" aria-hidden="true"><span class="lab">TX</span><div class="base"></div></div>
+<i class="grid g1"></i><i class="grid g2"></i><i class="grid g3"></i>
+<i class="busbar"></i>
+
+<div class="tapeband">
+  <span class="tag">Tape</span>
+  <div class="tape" id="tape"><span class="caret"></span></div>
+  <div class="out"><span class="tag">Out</span><b id="out">—</b></div>
+</div>
+
+<script>
+const MORSE={".-":"A","-...":"B","-.-.":"C","-..":"D",".":"E","..-.":"F","--.":"G","....":"H","..":"I",".---":"J","-.-":"K",".-..":"L","--":"M","-.":"N","---":"O",".--.":"P","--.-":"Q",".-.":"R","...":"S","-":"T","..-":"U","...-":"V",".--":"W","-..-":"X","-.--":"Y","--..":"Z"};
+const UNIT=115, MAX=22;
+const body=document.body, tapeEl=document.getElementById('tape'), outEl=document.getElementById('out');
+const cDot=document.getElementById('c-dot'), cDash=document.getElementById('c-dash');
+const cUnit=document.getElementById('c-unit'), cLet=document.getElementById('c-let');
+let down=false, downAt=0, prevUp=0, cur='', dots=0, dashes=0, units=0, letters=0, idle=0;
+const pad=(n,w)=>String(n).padStart(w,'0');
+
+function draw(sym,gap){
+  tapeEl.querySelector('.caret')?.remove();
+  const s=document.createElement('span');
+  s.textContent = sym==='-'?'—':'·';
+  s.style.paddingLeft = Math.min(gap,7)+'ch';
+  tapeEl.appendChild(s);
+  while(tapeEl.children.length>MAX) tapeEl.removeChild(tapeEl.firstChild);
+  const c=document.createElement('span'); c.className='caret'; tapeEl.appendChild(c);
+}
+
+function flush(){
+  if(cur && MORSE[cur]){ letters++; outEl.textContent=MORSE[cur]; cLet.textContent=pad(letters,2); }
+  cur='';
+}
+
+function press(){
+  if(down) return;
+  clearTimeout(idle);
+  down=true; downAt=performance.now();
+  const gap = prevUp ? Math.max(1,Math.round((downAt-prevUp)/UNIT)) : 0;
+  if(prevUp && gap>2) flush();
+  body.classList.add('on');
+  draw('.',gap);
+}
+
+function release(){
+  if(!down) return;
+  down=false;
+  const now=performance.now(), d=now-downAt;
+  const sym = d >= UNIT*2 ? '-' : '.';
+  const last=[...tapeEl.children].filter(n=>!n.classList.contains('caret')).pop();
+  if(last) last.textContent = sym==='-'?'—':'·';
+  cur=(cur+sym).slice(-6);
+  if(sym==='-') dashes++; else dots++;
+  units += Math.max(1,Math.round(d/UNIT));
+  cDot.textContent=pad(dots,2); cDash.textContent=pad(dashes,2); cUnit.textContent=pad(units,3);
+  body.classList.remove('on');
+  prevUp=now;
+  clearTimeout(idle);
+  idle=setTimeout(flush, UNIT*3);
+}
+
+addEventListener('pointerdown',(e)=>{ if(e.button===0||e.pointerType!=='mouse') press(); },{passive:true});
+addEventListener('pointerup',release);
+addEventListener('pointercancel',release);
+addEventListener('blur',release);
+addEventListener('keydown',(e)=>{ if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); press(); }});
+addEventListener('keyup',(e)=>{ if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); release(); }});
+addEventListener('contextmenu',(e)=>e.preventDefault());
+
+function calibrate(){
+  const g=document.getElementById('giant');
+  const cs=getComputedStyle(g);
+  const ctx=document.createElement('canvas').getContext('2d');
+  ctx.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const m=ctx.measureText('W'), A=m.fontBoundingBoxAscent, D=m.fontBoundingBoxDescent;
+  const rect=g.getBoundingClientRect(), lh=parseFloat(cs.lineHeight);
+  const baseline=rect.top+(lh-(A+D))/2+A;
+  const capTop=baseline-m.actualBoundingBoxAscent;
+  document.documentElement.style.setProperty('--cap',Math.round(capTop)+'px');
+}
+function buildScale(){
+  const s=document.getElementById('scale'), n=70;
+  for(let i=0;i<=n;i++){
+    const t=document.createElement('i'); t.className='t';
+    t.style.left=(i/n*100)+'%'; t.style.height=(i%8===0?14:i%4===0?9:5)+'px';
+    s.appendChild(t);
+    if(i%10===0){
+      const nb=document.createElement('b'); nb.className='n'; nb.textContent=i*3;
+      nb.style.left=(i/n*100)+'%'; if(i===0) nb.style.transform='translateX(0)'; if(i===n) nb.style.transform='translateX(-100%)';
+      s.appendChild(nb);
+    }
+  }
+}
+function buildSignal(){
+  const el=document.getElementById('sig');
+  const seq=[...'WROUGHT'].map(c=>Object.keys(MORSE).find(k=>MORSE[k]===c));
+  let units=0;
+  const cells=[];
+  seq.forEach((code,ci)=>{
+    [...code].forEach((sym,si)=>{ cells.push({w:sym==='-'?3:1,on:true}); units+=(sym==='-'?3:1); if(si<code.length-1){cells.push({w:1,on:false});units++;} });
+    if(ci<seq.length-1){cells.push({w:3,on:false});units+=3;}
+  });
+  let x=0;
+  cells.forEach(c=>{
+    if(c.on){ const b=document.createElement('i'); b.className='bar';
+      b.style.left=(x/units*100)+'%'; b.style.width=(c.w/units*100)+'%';
+      b.style.marginRight='-1px'; el.appendChild(b); }
+    x+=c.w;
+  });
+  for(let u=0;u<=units;u+=5){ const t=document.createElement('i'); t.className='tick'; t.style.left=(u/units*100)+'%'; el.appendChild(t); }
+}
+
+buildScale(); buildSignal(); calibrate();
+addEventListener('resize',calibrate);
+</script>
+</body>
+</html>
