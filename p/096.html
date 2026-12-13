@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>096 — Descent</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --void:#312a3c;
+    --chalk:#eae7ef;
+    --red:#f3495b;
+    --blue:#6cafda;
+    --r1:6.5vh;
+    --r2:10.29vh;
+    --r3:46.75vh;
+    --r4:6.55vh;
+    --r5:5.61vh;
+    --r6:24.3vh;
+    --mx:clamp(28px,3.9vw,58px);
+    --micro:9.5px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--void)}
+  body{
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;font-weight:500;
+    color:var(--chalk);-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* ---------- the stack ---------- */
+  .fields,.labels{
+    position:absolute;inset:0;display:grid;
+    grid-template-rows:var(--r1) var(--r2) var(--r3) var(--r4) var(--r5) var(--r6);
+  }
+  .fields{z-index:0}
+  .labels{z-index:3;pointer-events:none}
+  .band{position:relative;display:flex;align-items:flex-end}
+  .f{position:relative;overflow:hidden}
+  .f svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+  .f-head{background:var(--void);box-shadow:inset 0 -1px 0 rgba(234,231,239,.45)}
+  .f-cols{background:var(--chalk);box-shadow:inset 0 -1px 0 var(--void)}
+  .f-dend{background:var(--void);box-shadow:inset 0 -1px 0 rgba(234,231,239,.45)}
+  .f-sect{background:var(--chalk);box-shadow:inset 0 -1px 0 var(--void)}
+  .f-need{background:var(--red);box-shadow:inset 0 -1px 0 var(--void)}
+  .f-plate{background:var(--blue)}
+
+  #snow{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+
+  /* ---------- the word inside the specimen band ---------- */
+  .giant{
+    position:absolute;left:-2.4vw;top:-3.5%;white-space:nowrap;
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:18.5vw;line-height:.78;letter-spacing:.006em;
+    color:transparent;-webkit-text-stroke:1.3px rgba(234,231,239,.40);
+    pointer-events:none;user-select:none;
+  }
+
+  /* ---------- the specimen ---------- */
+  #crystal{
+    position:absolute;inset:auto;top:50%;right:1.6vw;left:auto;height:126%;
+    width:auto;aspect-ratio:1/1;transform:translateY(-50%);display:block;overflow:visible;
+  }
+  #crystal .body{fill:var(--chalk)}
+  #crystal .det{fill:none;stroke:var(--void);stroke-width:.006}
+  #crystal .det2{fill:none;stroke:var(--void);stroke-width:.0034;opacity:.45}
+  #crystal .det3{fill:none;stroke:var(--void);stroke-width:.0034;opacity:.4}
+  #crystal .meas{fill:none;stroke:var(--blue);stroke-width:.0055;opacity:.9}
+  #crystal .eye{fill:var(--void);stroke:var(--chalk);stroke-width:.007}
+
+  /* ---------- header ---------- */
+  .head{
+    display:flex;align-items:flex-end;
+    padding:0 var(--mx) 9px calc(var(--mx) - 8px);
+  }
+  .no{font-size:clamp(17px,1.55vw,24px);font-weight:700;letter-spacing:-.03em;line-height:.85}
+  .of{font-size:var(--micro);letter-spacing:.13em;opacity:.5;margin-left:3px}
+  .vrule{width:1px;height:15px;background:rgba(234,231,239,.35);margin:0 16px 1px}
+  .idx{flex:1;height:15px;margin:0 26px 1px 0}
+  .idx svg{display:block;width:100%;height:100%;overflow:visible}
+  .mov{font-size:var(--micro);letter-spacing:.24em;text-transform:uppercase;
+    line-height:1;opacity:.72;white-space:nowrap;padding-bottom:2px}
+
+  /* ---------- band labels ---------- */
+  .lab{position:absolute;left:var(--mx);bottom:0;padding-bottom:clamp(7px,1.5vh,16px)}
+  .lab h2{
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    line-height:.92;letter-spacing:.005em;
+  }
+  .vals{display:flex;gap:13px;align-items:baseline}
+  .vals b{font-weight:700;font-size:var(--micro);letter-spacing:.12em}
+  .vals i{font-style:normal;font-size:var(--micro);letter-spacing:.16em;opacity:.66}
+  .inline{display:flex;align-items:baseline;gap:14px}
+  .h-dend .row{gap:17px}
+  .on-void{color:var(--chalk)}
+  .on-chalk,.on-red{color:var(--void)}
+
+  .h-cols h2{font-size:clamp(23px,2.5vw,38px)}
+  .h-dend h2{font-size:clamp(30px,3.4vw,50px)}
+  .h-plate h2{font-size:clamp(23px,2.5vw,38px)}
+  .h-sect h2{font-size:clamp(16px,1.55vw,23px)}
+  .h-need h2{font-size:clamp(22px,2.2vw,30px);line-height:1}
+  .h-need .vals b,.h-need .vals i{font-size:clamp(17px,1.55vw,20px);letter-spacing:.04em;opacity:1}
+  .h-need .vals i{opacity:.8}
+
+  .row{display:flex;align-items:baseline;gap:15px;flex-wrap:wrap;row-gap:6px}
+  .scale{display:flex;align-items:center;gap:8px;color:var(--blue);position:relative;top:1px;padding-bottom:2px}
+  .scale svg{display:block;height:9px;overflow:visible}
+  .scale span{font-size:9px;letter-spacing:.16em}
+
+  /* ---------- axis ---------- */
+  #axis{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:visible}
+  #axis path{fill:none}
+  #axis text{font-family:"Space Grotesk",sans-serif;font-size:9px;font-weight:500;letter-spacing:.08em}
+
+  /* ---------- crop marks ---------- */
+  .marks{position:absolute;inset:0;z-index:4;pointer-events:none}
+  .marks b{position:absolute;background:var(--chalk);opacity:.45}
+  .marks b.bt{background:var(--void);opacity:.5}
+  .marks b.v{width:1px;height:13px}
+  .marks b.h{width:13px;height:1px}
+  .marks .c1.v{left:13px;top:13px}.marks .c1.h{left:13px;top:13px}
+  .marks .c2.v{right:13px;top:13px}.marks .c2.h{right:13px;top:13px}
+  .marks .c3.v{left:13px;bottom:13px}.marks .c3.h{left:13px;bottom:13px}
+  .marks .c4.v{right:13px;bottom:13px}.marks .c4.h{right:13px;bottom:13px}
+
+  @media (max-width:700px){
+    :root{
+      --r1:7.4vh;--r2:9.8vh;--r3:45.1vh;--r4:6.2vh;--r5:5.5vh;--r6:26vh;
+      --mx:30px;--micro:8px;
+    }
+    .head{padding:0 15px 8px 15px}
+    .no{font-size:17px}
+    .vrule{margin:0 9px 1px}
+    .idx{margin-right:10px}
+    .mov{font-size:7.2px;letter-spacing:.15em}
+    .giant{font-size:44vw;left:-10vw;top:-1%}
+    #crystal{height:84%;top:44.5%;right:-6vw}
+    .h-cols h2{font-size:27px}
+    .h-dend h2{font-size:34px}
+    .h-plate h2{font-size:27px}
+    .h-sect h2{font-size:17px}
+    .h-need h2{font-size:21px}
+    .vals{gap:9px}
+    .lab{padding-bottom:9px}
+    .marks b.v{height:9px}.marks b.h{width:9px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Descent — the share of snow crystals by growth regime, from columns in the coldest air to plates near melting</h1>
+
+  <div class="fields" aria-hidden="true">
+    <div class="f f-head" data-flake="#eae7ef"></div>
+    <div class="f f-cols" data-flake="#312a3c"><svg id="artCols"></svg></div>
+    <div class="f f-dend" data-flake="#eae7ef">
+      <div class="giant">descent</div>
+      <svg id="crystal" viewBox="-1.04 -1.04 2.08 2.08">
+        <defs><clipPath id="grow"><circle cx="0" cy="0" r="1.2"/></clipPath></defs>
+        <g clip-path="url(#grow)">
+          <g id="arms"></g>
+          <g id="core"></g>
+          <g id="meas"></g>
+        </g>
+      </svg>
+    </div>
+    <div class="f f-sect" data-flake="#312a3c"><svg id="artSect"></svg></div>
+    <div class="f f-need" data-flake="#312a3c"><svg id="artNeed"></svg></div>
+    <div class="f f-plate" data-flake="#312a3c"><svg id="artPlate"></svg></div>
+  </div>
+
+  <canvas id="snow"></canvas>
+
+  <div class="labels">
+    <header class="band head">
+      <span class="no">096</span><span class="of">/100</span>
+      <span class="vrule"></span>
+      <div class="idx"><svg id="idx"></svg></div>
+      <span class="mov">Data Graphic</span>
+    </header>
+
+    <section class="band">
+      <div class="lab on-chalk h-cols">
+        <div class="inline"><h2>columns</h2><div class="vals"><b>11%</b><i>&#8722;20&#176;</i></div></div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="lab on-void h-dend">
+        <div class="row"><h2>dendrites</h2><div class="vals"><b>50%</b><i>&#8722;15&#176;</i></div>
+          <div class="scale"><svg id="scale"></svg><span>1 mm</span></div></div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="lab on-chalk h-sect">
+        <div class="inline"><h2>sectored</h2><div class="vals"><b>7%</b><i>&#8722;12&#176;</i></div></div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="lab on-red h-need">
+        <div class="inline"><h2>needles</h2><div class="vals"><b>6%</b><i>&#8722;6&#176;</i></div></div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="lab on-void h-plate">
+        <div class="inline"><h2>plates</h2><div class="vals"><b>26%</b><i>&#8722;2&#176;</i></div></div>
+      </div>
+    </section>
+  </div>
+
+  <svg id="axis"></svg>
+
+  <div class="marks" aria-hidden="true">
+    <b class="c1 v"></b><b class="c1 h"></b>
+    <b class="c2 v"></b><b class="c2 h"></b>
+    <b class="c3 v bt"></b><b class="c3 h bt"></b>
+    <b class="c4 v bt"></b><b class="c4 h bt"></b>
+  </div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const VOID = '#312a3c', CHALK = '#eae7ef', RED = '#f3495b', BLUE = '#6cafda';
+  const $ = (id) => document.getElementById(id);
+  const el = (t, a, p) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    if (p) p.appendChild(e);
+    return e;
+  };
+  const hash = (i, s) => {
+    const x = Math.sin(i * 127.13 + s * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ================= the specimen ================= */
+  const ribbon = (x0, y0, x1, y1, w0, w1, n) => {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1e-6;
+    const px = -dy / L, py = dx / L;
+    const A = [], B = [];
+    n = n || 8;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, w = w0 + (w1 - w0) * Math.pow(t, 0.7);
+      const x = x0 + dx * t, y = y0 + dy * t;
+      A.push([x + px * w, y + py * w]);
+      B.push([x - px * w, y - py * w]);
+    }
+    const pts = A.concat(B.reverse());
+    return 'M' + pts.map((p) => p[0].toFixed(4) + ' ' + p[1].toFixed(4)).join('L') + 'Z';
+  };
+  const hexpath = (cx, cy, r, rot) => {
+    let d = '';
+    rot = rot === undefined ? Math.PI / 6 : rot;
+    for (let i = 0; i < 6; i++) {
+      const a = rot + i * Math.PI / 3;
+      d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(4) + ' ' + (cy + r * Math.sin(a)).toFixed(4);
+    }
+    return d + 'Z';
+  };
+  /* a blade: widest around 45% of its length, drawn to a point */
+  const blade = (x0, y0, ang, len, w0) => {
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const px = -sa, py = ca;
+    const A = [], B = [];
+    const N = 10;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const w = w0 * Math.pow(1 - t, 0.5) * (1 + 0.3 * Math.sin(Math.PI * t));
+      const x = x0 + ca * len * t, y = y0 + sa * len * t;
+      A.push([x + px * w, y + py * w]);
+      B.push([x - px * w, y - py * w]);
+    }
+    const pts = A.concat(B.reverse());
+    return 'M' + pts.map((p) => p[0].toFixed(4) + ' ' + p[1].toFixed(4)).join('L') + 'Z';
+  };
+
+  const armsG = $('arms'), coreG = $('core'), measG = $('meas');
+  const POS = [0.14, 0.26, 0.38, 0.50, 0.61, 0.71, 0.80];
+
+  for (let k = 0; k < 6; k++) {
+    const g = el('g', { transform: `rotate(${12 + k * 60})` }, armsG);
+    let d = ribbon(0.012, 0, 0.952, 0, 0.046, 0.012, 12);
+    d += hexpath(0.952, 0, 0.022, 0);
+    let ridges = '';
+    for (const s of [-1, 1]) {
+      d += blade(0.9, 0, s * (Math.PI / 3) + s * 0.06, 0.062, 0.0085);
+    }
+    POS.forEach((x, j) => {
+      const u = (x - POS[0]) / (POS[POS.length - 1] - POS[0]);
+      const len = (0.155 + 0.30 * Math.sin(Math.PI * Math.pow(x, 0.72))) *
+        (1 - 0.45 * u) * (0.84 + 0.3 * hash(k * 9 + j, 2.3));
+      for (const s of [-1, 1]) {
+        const ang = s * (Math.PI / 3) - 0.07 * s;
+        const ex = x + Math.cos(ang) * len, ey = Math.sin(ang) * len;
+        d += blade(x, 0, ang, len, 0.0125);
+        for (const s2 of [-1, 1]) {
+          const f = s2 < 0 ? 0.4 : 0.68;
+          const bx = x + Math.cos(ang) * len * f, by = Math.sin(ang) * len * f;
+          const a2 = ang + s2 * (Math.PI / 3) * 0.88;
+          d += blade(bx, by, a2, len * (0.24 + 0.14 * hash(j * 3 + k, 5.5)), 0.0055);
+        }
+        ridges += `M${x.toFixed(3)} 0L${ex.toFixed(3)} ${ey.toFixed(3)}`;
+      }
+    });
+    el('path', { d, class: 'body' }, g);
+    el('path', { d: ridges, class: 'det2' }, g);
+    el('path', { d: 'M0.15 0H0.895', class: 'det3' }, g);
+  }
+
+  el('path', { d: hexpath(0, 0, 0.13, 0), class: 'body' }, coreG);
+  let chords = '';
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI / 3 + Math.PI / 6;
+    chords += `M${(0.112 * Math.cos(a)).toFixed(3)} ${(0.112 * Math.sin(a)).toFixed(3)}L${(-0.112 * Math.cos(a)).toFixed(3)} ${(-0.112 * Math.sin(a)).toFixed(3)}`;
+  }
+  el('path', { d: chords, class: 'det' }, coreG);
+  el('path', { d: hexpath(0, 0, 0.115, 0), class: 'det' }, coreG);
+  el('path', { d: hexpath(0, 0, 0.032, 0), class: 'eye' }, coreG);
+  el('path', { d: 'M-0.54 0H0.54M0 -0.54V0.54', class: 'meas' }, measG);
+
+  /* growth */
+  const growCircle = $('grow').firstElementChild;
+  let g0 = 0;
+  const growFrame = (now) => {
+    if (!g0) g0 = now;
+    const p = Math.min(1, (now - g0) / 1600);
+    const e = 1 - Math.pow(1 - p, 3);
+    growCircle.setAttribute('r', (0.09 + e * 1.06).toFixed(3));
+    if (p < 1) requestAnimationFrame(growFrame);
+  };
+  if (reduce.matches) growCircle.setAttribute('r', '1.2');
+  else requestAnimationFrame(growFrame);
+
+  /* ================= band artwork ================= */
+  const box = (node) => { const r = node.getBoundingClientRect(); return { w: r.width, h: r.height }; };
+
+  const artCols = () => {
+    const host = $('artCols'), b = box(host.parentNode);
+    host.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`);
+    host.textContent = '';
+    const n = 11;
+    const compact = b.w < 620;
+    const x0 = b.w * (compact ? 0.46 : 0.53), x1 = b.w * 0.985;
+    const step = (x1 - x0) / n;
+    for (let i = 0; i < n; i++) {
+      const cx = x0 + step * (i + 0.5);
+      const w = Math.min(step * 0.62, b.h * 0.4);
+      const ry = w * 0.32;
+      const top = b.h - b.h * (0.3 + 0.6 * hash(i, 4.1));
+      let d = `M${cx} ${top - ry}`;
+      d += `L${cx + w / 2} ${top - ry * 0.45}L${cx + w / 2} ${top + ry * 0.45}L${cx} ${top + ry}`;
+      d += `L${cx - w / 2} ${top + ry * 0.45}L${cx - w / 2} ${top - ry * 0.45}Z`;
+      d += `M${cx + w / 2} ${top + ry * 0.45}V${b.h}M${cx - w / 2} ${top + ry * 0.45}V${b.h}`;
+      el('path', { d, fill: 'none', stroke: VOID, 'stroke-width': 1, opacity: 0.9 }, host);
+    }
+  };
+
+  const artSect = () => {
+    const host = $('artSect'), b = box(host.parentNode);
+    host.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`);
+    host.textContent = '';
+    const compact = b.w < 620;
+    const r = Math.min(b.h * 0.38, b.w * 0.036);
+    const n = 7;
+    const step = r * 2.35, x1 = b.w * 0.975 - r;
+    const xa = x1 - step * (n - 1);
+    const y = b.h - r - 4;
+    for (let i = 0; i < n; i++) {
+      const cx = xa + step * i;
+      const ah = i * Math.PI / 3;
+      const wedge = `M${cx} ${y}L${(cx + r * Math.cos(ah)).toFixed(2)} ${(y + r * Math.sin(ah)).toFixed(2)}L${(cx + r * Math.cos(ah + Math.PI / 3)).toFixed(2)} ${(y + r * Math.sin(ah + Math.PI / 3)).toFixed(2)}Z`;
+      el('path', { d: wedge, fill: VOID, opacity: 0.14 }, host);
+      el('path', { d: hexpath(cx, y, r, 0), fill: 'none', stroke: VOID, 'stroke-width': 1 }, host);
+      let sp = '';
+      for (let j = 0; j < 6; j++) {
+        const a = j * Math.PI / 3;
+        sp += `M${cx} ${y}L${(cx + r * Math.cos(a)).toFixed(2)} ${(y + r * Math.sin(a)).toFixed(2)}`;
+      }
+      el('path', { d: sp, stroke: VOID, 'stroke-width': 0.7, opacity: 0.38 }, host);
+      el('path', { d: `M${cx} ${y}m${(-3).toFixed(1)} 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0`, fill: VOID, opacity: 0.5 }, host);
+    }
+  };
+
+  const artNeed = () => {
+    const host = $('artNeed'), b = box(host.parentNode);
+    host.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`);
+    host.textContent = '';
+    const compact = b.w < 620;
+    const n = compact ? 80 : 210;
+    const x0 = b.w * (compact ? 0.52 : 0.175), x1 = b.w * 0.995;
+    let d = '', d2 = '';
+    for (let i = 0; i < n; i++) {
+      const x = x0 + (x1 - x0) * hash(i, 1.7);
+      const hh = b.h * (0.45 + 0.55 * hash(i, 9.3));
+      d += `M${x.toFixed(1)} ${b.h}V${(b.h - hh).toFixed(1)}`;
+    }
+    for (let i = 0; i < n / 4; i++) {
+      const x = x0 + (x1 - x0) * hash(i + 40, 3.3);
+      d2 += `M${x.toFixed(1)} ${b.h}V${(b.h - b.h * (0.72 + 0.28 * hash(i, 5.1))).toFixed(1)}`;
+    }
+    el('path', { d, stroke: VOID, 'stroke-width': 1, opacity: 0.85 }, host);
+    el('path', { d: d2, stroke: VOID, 'stroke-width': 2.1, opacity: 0.5 }, host);
+  };
+
+  const artPlate = () => {
+    const host = $('artPlate'), b = box(host.parentNode);
+    host.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`);
+    host.textContent = '';
+    const compact = b.w < 620;
+    const cols = compact ? 9 : 26, rows = compact ? 3 : 1;
+    const x1 = b.w * 0.955;
+    const xa = compact ? b.w * 0.14 : 58;
+    const dx = (x1 - xa - (compact ? 0 : 30)) / (cols - 1);
+    const r = Math.min(dx * 0.36, b.h * (compact ? 0.11 : 0.2));
+    const gap = r * 3.0;
+    const cy0 = b.h * (compact ? 0.48 : 0.5) - (rows - 1) * gap * 0.5;
+    for (let i = 0; i < 26; i++) {
+      const row = Math.floor(i / cols), c = i % cols;
+      if (row >= rows) break;
+      const cx = compact ? xa + r + dx * c : xa + r + dx * c, cy = cy0 + row * gap;
+      const rr = r * (0.84 + 0.3 * hash(i, 11.3));
+      const rot = hash(i, 2.9) < 0.5 ? 0 : Math.PI / 6;
+      el('path', { d: hexpath(cx, cy, rr, rot), fill: 'none', stroke: VOID, 'stroke-width': 1, opacity: 0.92 }, host);
+      el('path', { d: hexpath(cx, cy, rr * 0.32, rot), fill: 'none', stroke: VOID, 'stroke-width': 0.7, opacity: 0.42 }, host);
+    }
+  };
+
+  /* ================= index strip ================= */
+  const buildIndex = () => {
+    const host = $('idx'), b = box(host);
+    host.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`);
+    host.textContent = '';
+    const step = b.w / 100;
+    let d = '';
+    for (let i = 0; i < 100; i++) {
+      const x = (i * step + step * 0.5).toFixed(2);
+      d += `M${x} ${b.h}V${(b.h * 0.52).toFixed(2)}`;
+    }
+    el('path', { d, stroke: CHALK, 'stroke-width': Math.max(0.8, step * 0.3), opacity: 0.32 }, host);
+    el('path', { d: `M${(95 * step + step * 0.5).toFixed(2)} ${b.h}V0`, stroke: RED, 'stroke-width': Math.max(2, step * 1.1) }, host);
+  };
+
+  /* ================= axis ================= */
+  const buildAxis = () => {
+    const host = $('axis'), page = $('page').getBoundingClientRect();
+    const bands = [...document.querySelectorAll('.f')].map((n) => {
+      const r = n.getBoundingClientRect();
+      return { t: r.top - page.top, b: r.bottom - page.top };
+    });
+    host.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
+    host.setAttribute('width', page.width);
+    host.setAttribute('height', page.height);
+    host.textContent = '';
+    const x = page.width < 700 ? 13 : 24;
+    const light = [false, true, false, true, true, true];
+    for (let i = 1; i < bands.length; i++) {
+      const seg = i === 5 ? [bands[5].t + 1, bands[5].b - 1] : [bands[i].t + 1, bands[i].b - 1];
+      el('path', {
+        d: `M${x} ${seg[0]}V${seg[1]}`,
+        stroke: light[i] ? VOID : CHALK, 'stroke-width': 1, opacity: 0.42
+      }, host);
+    }
+    for (let i = 1; i < bands.length; i++) {
+      const y = bands[i].t + 0.5;
+      el('path', { d: `M${x - 5} ${y}H${x}`, stroke: light[i] ? VOID : CHALK, 'stroke-width': 1, opacity: 0.55 }, host);
+    }
+    el('path', { d: `M${x - 5} ${bands[1].b - 1.5}H${x}M${x - 5} ${bands[5].b - 1.5}H${x}`, stroke: VOID, 'stroke-width': 1, opacity: 0.55 }, host);
+    el('path', { d: `M${x - 6} ${bands[1].t + 2}H${x + 4}`, stroke: VOID, 'stroke-width': 1.4, opacity: 0.7 }, host);
+    const y0 = bands[2].t + 4, y1 = bands[2].b - 5;
+    el('path', { d: `M${x} ${y0}V${y1}`, stroke: RED, 'stroke-width': 3 }, host);
+    el('path', { d: `M${x - 6} ${y0}H${x + 5}M${x - 6} ${y1}H${x + 5}`, stroke: RED, 'stroke-width': 1.3 }, host);
+  };
+
+  /* ================= scale bar ================= */
+  const buildScale = () => {
+    const host = $('scale');
+    const cr = $('crystal').getBoundingClientRect();
+    const len = Math.max(26, Math.round(cr.width * 0.5));
+    host.setAttribute('viewBox', `0 0 ${len} 9`);
+    host.setAttribute('width', len);
+    host.setAttribute('height', 9);
+    host.textContent = '';
+    el('path', { d: `M0 8.5H${len}M0.5 3V8.5M${len - 0.5} 3V8.5`, stroke: BLUE, 'stroke-width': 1, fill: 'none' }, host);
+  };
+
+  /* ================= snow ================= */
+  const snow = (() => {
+    const cvs = $('snow'), ctx = cvs.getContext('2d');
+    let W = 0, H = 0, dp = 1, flakes = [], bands = [], wind = 0, windT = 0;
+    let raf = 0, last = 0, still = false;
+
+    const measure = () => {
+      W = innerWidth; H = innerHeight; dp = Math.min(2, devicePixelRatio || 1);
+      cvs.width = Math.round(W * dp); cvs.height = Math.round(H * dp);
+      ctx.setTransform(dp, 0, 0, dp, 0, 0);
+      bands = [...document.querySelectorAll('.f')].map((f) => {
+        const r = f.getBoundingClientRect();
+        return { y0: r.top, y1: r.bottom, c: f.dataset.flake };
+      });
+      const n = Math.round(Math.min(220, Math.max(52, W * H / 8200)));
+      flakes = Array.from({ length: n }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        r: (0.7 + Math.random() * 1.7) * (W < 600 ? 1.15 : 1),
+        v: 0.3 + Math.random() * 0.95,
+        p: Math.random() * 6.283,
+        a: 0.3 + Math.random() * 0.6
+      }));
+    };
+    const colAt = (y) => {
+      for (let i = 0; i < bands.length; i++) if (y >= bands[i].y0 && y < bands[i].y1) return bands[i].c;
+      return bands[bands.length - 1].c;
+    };
+    const paint = (dt) => {
+      ctx.clearRect(0, 0, W, H);
+      const k = Math.min(3, dt / 16.7);
+      for (const f of flakes) {
+        if (!still) {
+          f.y += f.v * k * (0.7 + f.r * 0.3);
+          f.x += (wind * 1.25 * (0.35 + f.r * 0.3) + Math.sin(f.p + f.y * 0.011) * 0.32) * k;
+          if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+          if (f.x < -10) f.x = W + 10;
+          if (f.x > W + 10) f.x = -10;
+        }
+        ctx.globalAlpha = f.a;
+        ctx.fillStyle = colAt(f.y);
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+    const frame = (now) => {
+      const dt = Math.min(48, now - (last || now)); last = now;
+      wind += (windT - wind) * 0.045;
+      paint(dt);
+      raf = requestAnimationFrame(frame);
+    };
+    const start = () => {
+      still = reduce.matches;
+      cancelAnimationFrame(raf);
+      last = 0;
+      measure();
+      if (still) { paint(0); return; }
+      raf = requestAnimationFrame(frame);
+    };
+    addEventListener('pointermove', (e) => {
+      windT = ((e.clientX / innerWidth) * 2 - 1) * 1.15;
+    }, { passive: true });
+    return { start, measure: () => { measure(); if (still) paint(0); } };
+  })();
+
+  const layout = () => {
+    artCols(); artSect(); artNeed(); artPlate();
+    buildIndex(); buildAxis(); buildScale();
+    snow.measure();
+  };
+
+  layout();
+  snow.start();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+})();
+</script>
+</body>
+</html>
