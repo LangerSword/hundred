@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>095 — Catch</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --B:#d7e8ea;
+  --I:#19431e;
+  --G:#14b825;
+  --M:#a02254;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--B);color:var(--I)}
+body{font-family:"Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums}
+.sheet{position:fixed;inset:0;overflow:hidden;isolation:isolate;touch-action:none}
+.caps{font-size:8.5px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;line-height:1.5}
+
+/* the printed scale, cut to the funnel */
+.funnel{position:absolute;inset:0;z-index:1}
+#bands{position:absolute;inset:0;transform-origin:36% 62%;transform:rotate(-1.8deg)}
+.band{position:absolute;left:-10%;width:130%;background:var(--I);overflow:hidden}
+.brow{position:absolute;white-space:nowrap;font-family:"Instrument Serif",Georgia,serif;
+  font-weight:400;color:var(--B);line-height:1;letter-spacing:-.014em;pointer-events:none}
+
+/* the glass */
+.tube{position:absolute;z-index:3;border-left:3px solid var(--I);border-right:3px solid var(--I)}
+.gline{position:absolute;left:0;right:0;height:1px;background:var(--I);opacity:.26}
+.deficit{position:absolute;left:0;right:0;
+  background:repeating-linear-gradient(45deg,rgba(25,67,30,.34) 0 1px,transparent 1px 7px)}
+.water{position:absolute;left:0;right:0;bottom:0;background:var(--G)}
+.water::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--I)}
+.flt{position:absolute;left:0;right:0;height:4px;background:var(--I);z-index:2}
+.collar{position:absolute;z-index:4;background:var(--I)}
+.strain{position:absolute;z-index:4;display:grid;grid-template-columns:repeat(7,1fr);
+  gap:2px;padding:3px;background:var(--I)}
+.strain i{display:block;background:var(--B);opacity:.85}
+
+/* the reading */
+.ptr{position:absolute;z-index:6;height:1px;background:var(--I)}
+.ptxt{position:absolute;z-index:6;font-family:"Instrument Serif",Georgia,serif;font-size:22px;
+  line-height:1;color:var(--I)}
+.tick{position:absolute;z-index:4;height:1px;background:var(--I)}
+.tick.s{opacity:.55}
+.tnum{position:absolute;z-index:6;font-family:"Instrument Serif",Georgia,serif;font-size:13px;
+  line-height:1;color:var(--I)}
+
+/* the threshold */
+.normal{position:absolute;z-index:6;height:1px;background:var(--M)}
+.normal b{position:absolute;left:4.4vw;bottom:5px;color:var(--M)}
+.normal::before{content:"";position:absolute;left:4.4vw;top:-6px;width:1px;height:13px;background:var(--M)}
+
+/* furniture */
+.folio{position:absolute;z-index:7}
+.title{position:absolute;z-index:7}
+.title em{display:block;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:62px;
+  line-height:.84;color:var(--I)}
+.title span{display:block;margin-top:13px}
+.hrule{position:absolute;z-index:7;height:1px;background:var(--I)}
+.foot{position:absolute;z-index:7}
+.margin{position:absolute;z-index:7;width:1px;background:var(--I);opacity:.35}
+.ruler{position:absolute;z-index:7;left:0;top:0;height:100%;width:0}
+.ruler i{position:absolute;left:0;height:1px;background:var(--I);opacity:.42}
+.dim{position:absolute;z-index:7;white-space:nowrap}
+.dim::before{content:"";position:absolute;left:0;top:-8px;width:38px;height:1px;background:var(--I)}
+.dim b{font-family:"Instrument Sans",sans-serif;font-weight:500;font-size:9px;letter-spacing:.26em;
+  text-transform:uppercase;color:var(--I)}
+.weight{position:absolute;z-index:2;right:-2%;background:var(--I);overflow:hidden}
+.wrow{position:absolute;font-family:"Instrument Serif",Georgia,serif;color:var(--B);white-space:nowrap;
+  line-height:1;letter-spacing:-.014em}
+.plinth{position:absolute;z-index:5;left:0;width:0;top:97.6%;height:4%;background:var(--I)}
+#rain{position:absolute;inset:0;z-index:9;pointer-events:none;display:block}
+
+@media (max-width:720px){
+  .caps{font-size:8px;letter-spacing:.2em}
+  .title em{font-size:38px}
+  .ptxt{font-size:15px}
+  .tnum{font-size:10px}
+  .dim b{font-size:8px;letter-spacing:.2em}
+  .strain{gap:1px;padding:2px}
+}
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet" aria-label="Catch — a pluviometer built from its own printed millimetre scale">
+
+  <div class="funnel" id="funnel" aria-hidden="true"><div id="bands"></div></div>
+
+  <div class="tube" id="tube">
+    <div class="deficit" id="deficit"></div>
+    <div class="water" id="water"></div>
+    <div class="flt" id="flt"></div>
+  </div>
+
+  <div class="collar" id="collar"></div>
+  <div class="strain" id="strain"></div>
+
+  <div class="ptr" id="ptr"></div>
+  <div class="ptxt" id="ptxt">24</div>
+
+  <div class="normal" id="normal"><b class="caps">Normal 63 mm</b></div>
+
+  <div class="folio caps" id="folio">
+    <div>095 / 100</div>
+    <div>Pluviometer</div>
+    <div>Data Graphic &middot; Drought</div>
+  </div>
+
+  <div class="title" id="title"><em>Catch</em><span class="caps">The Hundred</span></div>
+  <div class="hrule" id="hrule"></div>
+  <div class="foot caps" id="foot">11 days<br>no rain</div>
+  <div class="margin" id="margin"></div>
+  <div class="ruler" id="ruler"></div>
+  <div class="dim" id="dim"><b>&#8960; 203 mm</b></div>
+
+  <div class="weight" id="weight"><div class="wrow" id="wrow" aria-hidden="true">100&#8197;&#8197;100&#8197;&#8197;100&#8197;&#8197;</div></div>
+  <div class="plinth" id="plinth"></div>
+
+  <canvas id="rain"></canvas>
+</main>
+
+<script>
+(() => {
+  const B = '#d7e8ea', I = '#19431e', G = '#14b825';
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const sheet = $('sheet'), tubeEl = $('tube'), water = $('water');
+  const cvs = $('rain'), ctx = cvs.getContext('2d');
+
+  /* lx/rx mouth · tl/tr throat · ty throat height · top mouth height */
+  const P = {
+    d: { lx: 18, rx: 120, tl: 36, tr: 49, ty: 62, top: -6, rows: 6 },
+    m: { lx: -24, rx: 124, tl: 38, tr: 60, ty: 54, top: 10, rows: 5 }
+  };
+  const N = 100, NORMAL = 63;
+  const S = { W: 0, H: 0, DPR: 1, m: false, T: {}, mm: 24, target: null, drops: [], splash: [] };
+
+  function layout() {
+    S.W = innerWidth; S.H = innerHeight; S.m = S.W < 720;
+    S.DPR = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(S.W * S.DPR); cvs.height = Math.round(S.H * S.DPR);
+    cvs.style.width = S.W + 'px'; cvs.style.height = S.H + 'px';
+    ctx.setTransform(S.DPR, 0, 0, S.DPR, 0, 0);
+
+    const p = S.p = S.m ? P.m : P.d;
+    $('funnel').style.clipPath =
+      `polygon(${p.lx}% ${p.top}%, ${p.rx}% ${p.top}%, ${p.tr}% ${p.ty}%, ${p.tl}% ${p.ty}%)`;
+    buildBands();
+
+    tubeEl.style.left = p.tl + '%';
+    tubeEl.style.width = (p.tr - p.tl) + '%';
+    tubeEl.style.top = p.ty + '%';
+    tubeEl.style.height = (97.6 - p.ty) + '%';
+
+    const tw = p.tr - p.tl;
+    const cw = tw * (S.m ? 1.2 : 1.14);
+    const col = $('collar');
+    col.style.left = (p.tl + tw / 2 - cw / 2) + '%';
+    col.style.width = cw + '%';
+    col.style.top = (p.ty - (S.m ? 1.2 : 0.8)) + '%';
+    col.style.height = (S.m ? 1.1 : 0.8) + 'vh';
+
+    const pl = $('plinth');
+    pl.style.left = (p.tl - tw * 0.14) + '%';
+    pl.style.width = (tw * 1.28) + '%';
+
+    const st = $('strain');
+    const sw = tw * (S.m ? 0.78 : 0.6);
+    st.style.left = (p.tl + tw / 2 - sw / 2) + '%';
+    st.style.width = sw + '%';
+    st.style.top = (p.ty - (S.m ? 4.2 : 3.2)) + '%';
+    st.style.height = (S.m ? 1.3 : 0.95) + 'vh';
+
+    const t = tubeEl.getBoundingClientRect();
+    S.T = { x: t.left, y: t.top, w: t.width, h: t.height, b: t.bottom };
+
+    const nrm = $('normal');
+    nrm.style.top = yPct(NORMAL) + '%';
+    nrm.style.left = '0';
+    nrm.style.right = S.m ? '0' : '14%';
+
+    furniture();
+    buildTicks();
+    paint();
+  }
+
+  const yPx = (mm) => S.T.y + S.T.h * (1 - mm / N);
+  const yPct = (mm) => (yPx(mm) / S.H) * 100;
+
+  function buildBands() {
+    const host = $('bands');
+    host.textContent = '';
+    const p = S.p;
+    const top = S.H * p.top / 100, bot = S.H * p.ty / 100;
+    const pitch = (bot - top) / p.rows;
+    for (let i = 0; i < p.rows; i++) {
+      const y0 = top + i * pitch;
+      const b = document.createElement('div');
+      b.className = 'band';
+      b.style.top = (y0 + 1) + 'px';
+      b.style.height = (pitch - 2) + 'px';
+      const fs = pitch * 1.2;
+      const txt = document.createElement('div');
+      txt.className = 'brow';
+      txt.style.fontSize = fs.toFixed(1) + 'px';
+      txt.style.top = (-(fs - pitch) * 0.34).toFixed(1) + 'px';
+      txt.style.left = (-(3 + (i % 2) * 6.5)) + '%';
+      const v = String(Math.round(100 - i * (100 / (p.rows - 1)))).padStart(3, '0');
+      txt.textContent = (v + '\u2009\u2009\u2009\u2009').repeat(30);
+      b.appendChild(txt);
+      host.appendChild(b);
+    }
+  }
+
+  function buildTicks() {
+    document.querySelectorAll('.tick,.tnum,.unit').forEach((n) => n.remove());
+    const t = S.T;
+    const right = t.x + t.w;
+    for (let v = 5; v < 100; v += 5) {
+      const y = yPx(v);
+      const big = v % 25 === 0;
+      const tk = document.createElement('span');
+      tk.className = 'tick' + (big ? '' : ' s');
+      tk.style.left = (right - (big ? 3 : 2) - (big ? 16 : 9)) + 'px';
+      tk.style.top = y + 'px';
+      tk.style.width = (big ? 16 : 9) + 'px';
+      sheet.appendChild(tk);
+      if (big) {
+        const n = document.createElement('span');
+        n.className = 'tnum';
+        n.textContent = v;
+        n.style.left = (right + (S.m ? 10 : 14)) + 'px';
+        n.style.top = (y - (S.m ? 5 : 6)) + 'px';
+        sheet.appendChild(n);
+      }
+    }
+    const u = document.createElement('span');
+    u.className = 'unit caps';
+    u.style.position = 'absolute';
+    u.style.zIndex = 6;
+    u.style.color = I;
+    u.style.left = (right + (S.m ? 10 : 14)) + 'px';
+    u.style.top = (t.y + (S.m ? 14 : 18)) + 'px';
+    sheet.appendChild(u);
+    u.textContent = 'mm';
+  }
+
+  function furniture() {
+    const p = S.p;
+    const f = $('folio');
+    f.style.left = (S.m ? '6%' : '4.4%');
+    f.style.top = (S.m ? '3.6vh' : '3.8vh');
+
+    const ttl = $('title');
+    ttl.style.left = (S.m ? '6%' : '4.4%');
+    ttl.style.top = (S.m ? '56%' : '55%');
+
+    const hr = $('hrule');
+    hr.style.left = (S.m ? '6%' : '4.4%');
+    hr.style.width = (S.m ? '34%' : '30%');
+    hr.style.top = (S.m ? '78%' : '80.5%');
+
+    const ft = $('foot');
+    ft.style.left = (S.m ? '6%' : '4.4%');
+    ft.style.top = (S.m ? '80.4%' : '82.6%');
+
+    const mg = $('margin');
+    const rl = $('ruler');
+    if (!rl.childElementCount) {
+      for (let y = 0; y <= 100; y += 2.5) {
+        const big = Math.round(y) % 10 === 0;
+        const i = document.createElement('i');
+        i.style.top = y + '%';
+        i.style.width = (big ? 15 : 7) + 'px';
+        rl.appendChild(i);
+      }
+    }
+    rl.style.left = (S.m ? '3.4%' : '2.5%');
+    mg.style.left = (S.m ? '3.4%' : '2.5%');
+    mg.style.top = '0';
+    mg.style.height = '100%';
+
+    // weight block, its top edge on the threshold
+    const w = $('weight');
+    w.style.top = yPct(NORMAL) + '%';
+    w.style.width = (S.m ? '26%' : '14.5%');
+    w.style.height = (100 - yPct(NORMAL) + 2) + '%';
+    const wr = $('wrow');
+    const fs = S.m ? 25 : Math.max(60, S.H * 0.2);
+    wr.style.fontSize = fs + 'px';
+    wr.style.top = (-fs * 0.1) + 'px';
+    wr.style.left = (-fs * 0.14) + 'px';
+
+    const dim = $('dim');
+    dim.style.left = (S.m ? '6%' : '4.4%');
+    dim.style.top = (S.m ? '47.5vh' : '16vh');
+  }
+
+  function paint() {
+    const t = S.T;
+    const y = yPx(S.mm);
+    water.style.height = (t.h * (S.mm / N)) + 'px';
+    const d = $('deficit');
+    const top = yPx(NORMAL);
+    d.style.bottom = (t.h * (S.mm / N)) + 'px';
+    d.style.height = Math.max(0, y - top) + 'px';
+    $('flt').style.top = (y - t.y - 2) + 'px';
+    const ptr = $('ptr');
+    ptr.style.left = (t.x + t.w) + 'px';
+    ptr.style.width = (S.m ? 12 : 22) + 'px';
+    ptr.style.top = y + 'px';
+    const tx = $('ptxt');
+    tx.textContent = String(Math.round(S.mm)).padStart(2, '0');
+    tx.style.left = (t.x + t.w + (S.m ? 26 : 46)) + 'px';
+    tx.style.top = (y - (S.m ? 16 : 23)) + 'px';
+  }
+
+  let last = performance.now(), spawn = 0;
+  function tick(now) {
+    const dt = Math.min(64, now - last); last = now;
+    const t = S.T;
+
+    if (S.target !== null) {
+      S.mm += (S.target - S.mm) * 0.15;
+      if (Math.abs(S.target - S.mm) < 0.06) { S.mm = S.target; S.target = null; }
+    } else if (!reduce.matches) {
+      S.mm -= dt * 0.0011 * (S.mm + 4);
+      if (S.mm < 13) S.mm = 13;
+    }
+
+    if (!reduce.matches && now - spawn > 2400) {
+      spawn = now;
+      S.drops.push({ x: t.x + t.w / 2, y: t.y + 3, vy: 0 });
+    }
+
+    for (let i = S.drops.length - 1; i >= 0; i--) {
+      const dr = S.drops[i];
+      dr.vy += dt * 0.0022;
+      dr.y += dr.vy * dt;
+      const surf = yPx(S.mm) - 2;
+      if (dr.y > surf) {
+        S.splash.push({ x: dr.x, y: surf, t: 0 });
+        S.mm = Math.min(N, S.mm + 1.2);
+        S.drops.splice(i, 1);
+      }
+    }
+    S.splash.forEach((s) => (s.t += dt));
+    S.splash = S.splash.filter((s) => s.t < 360);
+
+    draw();
+    paint();
+    requestAnimationFrame(tick);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, S.W, S.H);
+    const t = S.T;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(t.x + 3, t.y, t.w - 6, t.h); ctx.clip();
+    S.drops.forEach((d) => {
+      const k = Math.min(1.6, 0.6 + d.vy * 0.0018);
+      ctx.fillStyle = G;
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, 2.6, 5.6 * k, 0, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = I; ctx.lineWidth = 1; ctx.stroke();
+    });
+    S.splash.forEach((s) => {
+      const k = s.t / 360;
+      ctx.strokeStyle = G; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, 4 + 12 * k, 1 + 4 * k, 0, Math.PI, 2 * Math.PI);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function pour(e) {
+    const t = S.T;
+    const v = (1 - (e.clientY - t.y) / t.h) * N;
+    S.target = Math.max(2, Math.min(N, v));
+  }
+  sheet.addEventListener('pointermove', (e) => {
+    const t = S.T;
+    if (Math.abs(e.clientX - (t.x + t.w / 2)) < Math.max(150, t.w * 1.9)) pour(e);
+  });
+  sheet.addEventListener('pointerdown', pour);
+
+  addEventListener('resize', layout);
+  layout();
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((n) => { last = n; tick(n); });
+})();
+</script>
+</body>
+</html>
