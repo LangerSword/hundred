@@ -29,7 +29,7 @@ h1 em{font-style:italic;color:var(--acc)}
 .seg:hover{color:var(--ink);border-color:rgba(240,237,230,.4)}
 .seg.on{color:#0A0B0C;background:var(--ink);border-color:var(--ink)}
 .seg:disabled{opacity:.3;cursor:default}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--rule);
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);
   border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .cell{background:var(--bg);padding:16px 16px 14px;display:flex;flex-direction:column;gap:7px;min-height:150px;overflow:hidden;
   transition:background .4s cubic-bezier(.22,1,.36,1)}
@@ -66,7 +66,7 @@ a.cell:hover{background:#121418}
 body.maxgrid .cell{padding:0;min-height:0;gap:0;border:0}
 body.maxgrid .cell__top,body.maxgrid .cell h2,body.maxgrid .cell p,body.maxgrid .cell__foot{display:none}
 body.maxgrid .cell__art{margin:0;border-bottom:0;aspect-ratio:16/10}
-body.maxgrid .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px;background:var(--rule);border:0}
+body.maxgrid .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:var(--rule);border:0}
 body.maxgrid .cell__art img{filter:none}
 body.maxgrid .cell__art:hover{outline:2px solid var(--acc);outline-offset:-2px;position:relative;z-index:2}
 body.maxgrid .cell.empty{display:none}
@@ -74,6 +74,7 @@ body.maxgrid .cell.empty{display:none}
   .bar{padding:10px 14px}
   .k{display:none}
   body.maxgrid .grid{grid-template-columns:repeat(2,1fr);gap:2px}
+  .grid{grid-template-columns:1fr}
 }
 .sw{display:flex;gap:3px;margin-top:auto}
 .sw i{display:block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.14)}
@@ -1544,24 +1545,41 @@ document.querySelectorAll('.cell').forEach((cell) => {
 });
 const cells = [...document.querySelectorAll('.cell')];
 const state = { view: localStorage.getItem('hundred.view') === 'grid' ? 'grid' : 'cards', page: 1 };
-const perPage = () => {
-  const narrow = window.innerWidth <= 700;
-  if (narrow) return 10;          // phones page, 10 at a time
-  return cells.length;            // desktop: the whole hundred, no paging
-};
+// Columns are whatever the grid actually resolved to at this width, so a page
+// is always a whole number of rows and never leaves a grey remainder.
+// Fixed column counts (see the CSS) keep paging deterministic: grid = 6 cols x
+// 5 rows, cards = 4 cols x 4 rows, phones = 10 either way.
+const COLS = () => (window.innerWidth <= 700 ? 2 : state.view === 'grid' ? 6 : 4);
+const perPage = () => (window.innerWidth <= 700 ? 10 : COLS() * (state.view === 'grid' ? 5 : 4));
 const pages = () => Math.max(1, Math.ceil(cells.length / perPage()));
+
+/** Stretch the tail of a final partial row so it fills the full width. */
+const fillLastRow = (shown, cols) => {
+  const remainder = shown.length % cols;
+  shown.forEach((c) => { c.style.gridColumn = ''; });
+  if (remainder === 0 || window.innerWidth <= 700) return;
+  const tail = shown.slice(shown.length - remainder);
+  const base = Math.floor(cols / remainder);
+  let spare = cols - base * remainder;
+  tail.forEach((c) => {
+    const span = base + (spare-- > 0 ? 1 : 0);
+    c.style.gridColumn = 'span ' + span;
+  });
+};
 function render() {
   const n = perPage(), total = pages();
   state.page = Math.min(Math.max(1, state.page), total);
   const from = (state.page - 1) * n, to = from + n;
+  const shown = cells.slice(from, to);
   cells.forEach((c, i) => { c.style.display = i >= from && i < to ? '' : 'none'; });
+  fillLastRow(shown, COLS());
   document.body.classList.toggle('maxgrid', state.view === 'grid');
   document.querySelectorAll('.seg[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === state.view));
   const label = state.page + ' / ' + total;
   document.getElementById('pager').textContent = label;
   const p2 = document.getElementById('pager2'); if (p2) p2.textContent = label;
-  const shown = Math.min(to, cells.length) - from;
-  document.getElementById('count').textContent = shown + ' of ' + cells.length;
+  const visibleCount = Math.min(to, cells.length) - from;
+  document.getElementById('count').textContent = visibleCount + ' of ' + cells.length;
   const fc = document.getElementById('footcount'); if (fc) fc.textContent = 'plates ' + (from + 1) + '–' + Math.min(to, cells.length) + ' of ' + cells.length;
   ['prev', 'prev2'].forEach((id) => { const el = document.getElementById(id); if (el) el.disabled = state.page === 1; });
   ['next', 'next2'].forEach((id) => { const el = document.getElementById(id); if (el) el.disabled = state.page === total; });
