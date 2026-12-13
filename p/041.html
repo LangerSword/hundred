@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>041 — Escapement</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#ead7e3;
+    --ink:#281943;
+    --acc1:#4d14b8;
+    --acc2:#35a022;
+    --sheet:#cbb0c4;
+    --shade:rgba(40,25,67,.20);
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper)}
+  body{
+    color:var(--ink);font-family:"Space Grotesk",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--paper)}
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  .ln{fill:none;stroke:var(--ink);stroke-width:1.3}
+  .ln-s{fill:none;stroke:var(--ink);stroke-width:.9}
+  .hair{fill:none;stroke:rgba(40,25,67,.36);stroke-width:.75}
+  .grid{fill:none;stroke:rgba(40,25,67,.095);stroke-width:.6}
+  .acc-hair{fill:none;stroke:var(--acc1);stroke-width:.9}
+  .acc-stroke{fill:none;stroke:var(--acc1);stroke-width:1.5}
+  .acc-fill{fill:var(--acc1);stroke:none}
+  .cut{fill:currentColor;stroke:none}
+  .cutline{fill:none;stroke:currentColor;stroke-linecap:butt;stroke-linejoin:round}
+
+  text{fill:var(--ink);font-family:"Space Grotesk",Helvetica,Arial,sans-serif;font-weight:500}
+  .t-micro{font-size:9px;letter-spacing:.22em}
+  .t-lab{font-size:9.5px;letter-spacing:.2em}
+  .t-tiny{font-size:8px;letter-spacing:.18em}
+</style>
+</head>
+<body>
+<main class="page" id="page" aria-label="Escapement — plate 041">
+  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Escapement, plate 041</h1>
+  <svg id="plate" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('plate');
+  const TAU = Math.PI * 2;
+
+  const el = (t, a, h) => {
+    const e = document.createElementNS(NS, t);
+    if (a) for (const k in a) e.setAttribute(k, a[k]);
+    if (h) h.appendChild(e);
+    return e;
+  };
+  const pt = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const f = (v) => (+v).toFixed(2);
+  const rad = (d) => d * Math.PI / 180;
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let G = {};
+  let wheelPieceR, wheelShadowR, anchorPieceR, anchorShadowR, stoneG, cursor, ticks = [], tickFill = -1;
+  let t = 0, tTarget = 0, pointerT = null, lastPtr = -1e9;
+  let rock = 0, ang = 0;
+
+  /* ---------- the escape wheel: one cut-out, fifteen teeth ---------- */
+  function wheelShape(host, C, R) {
+    const n = 15, p = TAU / n, Rr = R * 0.858, Ri = R * 0.786;
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const a = i * p;
+      const b0 = pt(C.x, C.y, Rr, a + p * 0.02);
+      const b1 = pt(C.x, C.y, R, a + p * 0.34);
+      const b2 = pt(C.x, C.y, R * 0.986, a + p * 0.47);
+      const b3 = pt(C.x, C.y, Rr, a + p * 0.60);
+      d += `${i ? 'L' : 'M'}${f(b0[0])} ${f(b0[1])}L${f(b1[0])} ${f(b1[1])}L${f(b2[0])} ${f(b2[1])}L${f(b3[0])} ${f(b3[1])}` +
+           `A${f(Rr)} ${f(Rr)} 0 0 1 ${f(b0[0])} ${f(b0[1])}`;
+    }
+    const inner = `M${f(C.x + Ri)} ${f(C.y)}A${f(Ri)} ${f(Ri)} 0 1 0 ${f(C.x - Ri)} ${f(C.y)}` +
+                  `A${f(Ri)} ${f(Ri)} 0 1 0 ${f(C.x + Ri)} ${f(C.y)}Z`;
+    el('path', { d: d + 'Z' + inner, 'fill-rule': 'evenodd', class: 'cut' }, host);
+
+    for (let i = 0; i < 5; i++) {
+      const a = i * TAU / 5 + rad(16);
+      const rh = R * 0.130, rr = R * 0.795;
+      const w1 = R * 0.028, w2 = R * 0.016;
+      const q = [
+        pt(C.x, C.y, rh, a - w1 / rh), pt(C.x, C.y, rr, a - w2 / rr),
+        pt(C.x, C.y, rr, a + w2 / rr), pt(C.x, C.y, rh, a + w1 / rh)
+      ];
+      el('path', { d: `M${q.map((q2) => f(q2[0]) + ' ' + f(q2[1])).join('L')}Z`, class: 'cut' }, host);
+      const m = pt(C.x, C.y, R * 0.762, a);
+      el('circle', { cx: f(m[0]), cy: f(m[1]), r: f(R * 0.020), class: 'cut' }, host);
+    }
+    el('circle', { cx: f(C.x), cy: f(C.y), r: f(R * 0.112), class: 'cut' }, host);
+  }
+
+  /* ---------- the anchor: a strip bent over the teeth ---------- */
+  function anchorPath(C, R, pv) {
+    const palR = R * 1.052;
+    const L = pt(C.x, C.y, palR, rad(-147)), Rp = pt(C.x, C.y, palR, rad(-33));
+    G.pallets = [L, Rp];
+    return `M${f(L[0])} ${f(L[1])}` +
+      `Q${f(pv.x - R * 0.25)} ${f(pv.y - R * 0.10)} ${f(pv.x)} ${f(pv.y - R * 0.06)}` +
+      `Q${f(pv.x + R * 0.25)} ${f(pv.y - R * 0.10)} ${f(Rp[0])} ${f(Rp[1])}`;
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    const W = innerWidth, H = innerHeight;
+    const mob = W <= 760;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.textContent = '';
+
+    const D = mob ? {
+      tilt: -4.0,
+      cx: 0.525, cy: 0.300, r: 0.178,
+      plate: { x: -0.08 * W, y: -0.16 * H, w: 1.16 * W, h: 0.590 * H, deg: -3.6 },
+      num: { x: 0.300 * W, y: 0.578 * H, size: W * 0.255 },
+      tape: { x0: -0.07 * W, x1: 0.620 * W, y0: 0.725 * H, y1: 0.865 * H, deg: -3.2, n: 14, hole: 10 },
+      title: { x: 0.085 * W, y: 0.075 * H, size: W * 0.044 },
+      label: { x: 0.575 * W, y: 0.235 * H }
+    } : {
+      tilt: -4.5,
+      cx: 0.685, cy: 0.405, r: 0.298,
+      plate: { x: -0.070 * W, y: -0.130 * H, w: 1.130 * W, h: 0.705 * H, deg: -3.6 },
+      num: { x: 0.300 * W, y: 0.405 * H, size: Math.min(W * 0.112, H * 0.172) },
+      tape: { x0: -0.05 * W, x1: 0.600 * W, y0: 0.712 * H, y1: 0.892 * H, deg: -5.4, n: 22, hole: 15 },
+      title: { x: 0.055 * W, y: 0.120 * H, size: Math.min(W * 0.0245, H * 0.036) },
+      label: { x: 0.858 * W, y: 0.155 * H }
+    };
+
+    const TILT = D.tilt;
+    const C = { x: W * D.cx, y: H * D.cy };
+    const R = H * D.r;
+    const pv = { x: C.x + (mob ? 9 : 5), y: C.y - R * 1.080 };
+    G = { W, H, mob, C, R, pv, TILT };
+
+    const ca = Math.cos(rad(TILT)), sa = Math.sin(rad(TILT));
+    const toPage = (p) => ({
+      x: W / 2 + (p.x - W / 2) * ca - (p.y - H / 2) * sa,
+      y: H / 2 + (p.x - W / 2) * sa + (p.y - H / 2) * ca
+    });
+
+    const shx = mob ? 9 : 14, shy = mob ? 11 : 17;
+
+    el('rect', { x: 0, y: 0, width: W, height: H, fill: 'var(--paper)' }, svg);
+    const defsEarly = el('defs', {}, svg);
+    const plate = el('g', { transform: `rotate(${f(TILT)} ${f(W / 2)} ${f(H / 2)})` }, svg);
+    const marks = el('g', {}, svg);
+
+    const plane = (p, fill, host, sh) => {
+      const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      const pts = (ox, oy) => {
+        const x0 = p.x + ox, y0 = p.y + oy, x1 = p.x + p.w + ox, y1 = p.y + p.h + oy;
+        return `${x0},${y0} ${x1},${y0} ${x1},${y1} ${x0},${y1}`;
+      };
+      if (sh) el('polygon', {
+        points: pts(sh[0], sh[1]), fill: 'var(--shade)',
+        transform: `rotate(${f(p.deg)} ${f(cx)} ${f(cy)})`
+      }, host);
+      el('polygon', {
+        points: pts(0, 0), fill,
+        transform: `rotate(${f(p.deg)} ${f(cx)} ${f(cy)})`
+      }, host);
+    };
+
+    /* the ghost sits on the paper beneath, so only what hangs past the cut prints */
+    const ghost = el('g', {}, plate);
+    const ghostIn = el('g', { transform: `translate(${f(shx * 0.95)} ${f(shy * 0.95)})` }, ghost);
+
+    plane(D.plate, 'var(--sheet)', plate, [-shx * 0.9, shy]);
+
+    /* drafting grid printed on the plate */
+    {
+      const pp = D.plate;
+      const pcx = pp.x + pp.w / 2, pcy = pp.y + pp.h / 2;
+      const clip = el('clipPath', { id: 'cPlate', clipPathUnits: 'userSpaceOnUse' }, defsEarly);
+      el('polygon', {
+        points: `${pp.x},${pp.y} ${pp.x + pp.w},${pp.y} ${pp.x + pp.w},${pp.y + pp.h} ${pp.x},${pp.y + pp.h}`,
+        transform: `rotate(${f(pp.deg)} ${f(pcx)} ${f(pcy)})`
+      }, clip);
+      const g = el('g', { 'clip-path': 'url(#cPlate)' }, plate);
+      const step = mob ? 30 : 42;
+      for (let x = 0; x <= W; x += step) el('path', { d: `M${f(x)} 0V${f(H)}`, class: 'grid' }, g);
+      for (let y = 0; y <= H; y += step) el('path', { d: `M0 ${f(y)}H${f(W)}`, class: 'grid' }, g);
+    }
+
+
+
+    const defs = defsEarly;
+    const wsDef = el('g', { id: 'wShape' }, defs);
+    wheelShape(wsDef, C, R);
+    const aDef = el('g', { id: 'aShape' }, defs);
+    el('path', { d: anchorPath(C, R, pv), class: 'cutline', 'stroke-width': f(R * 0.074) }, aDef);
+    el('circle', { cx: f(pv.x), cy: f(pv.y), r: f(R * 0.066), class: 'cut' }, aDef);
+
+    el('use', { href: '#wShape', color: 'var(--acc1)', opacity: '.6' }, ghostIn);
+    el('use', { href: '#aShape', color: 'var(--acc1)', opacity: '.6' }, ghostIn);
+
+    /* tooth scale, then the pitch opened out of the hub */
+    const scaleR = R * 1.110;
+    for (let i = 0; i < 30; i++) {
+      const a = i * TAU / 30, long = i % 5 === 0;
+      const p1 = pt(C.x, C.y, scaleR, a), p2 = pt(C.x, C.y, scaleR + (long ? R * 0.048 : R * 0.024), a);
+      el('path', { d: `M${f(p1[0])} ${f(p1[1])}L${f(p2[0])} ${f(p2[1])}`, class: long ? 'ln-s' : 'hair' }, plate);
+    }
+    el('circle', { cx: f(C.x), cy: f(C.y), r: f(scaleR), class: 'hair' }, plate);
+
+    const rayA = rad(-168), rayB = rad(-192), arcR = R * 1.30;
+    const fan = el('g', {}, plate);
+    for (const a of [rayA, rayB]) {
+      const p1 = pt(C.x, C.y, R * 1.13, a), p2 = pt(C.x, C.y, arcR, a);
+      el('path', { d: `M${f(p1[0])} ${f(p1[1])}L${f(p2[0])} ${f(p2[1])}`, class: 'hair', 'stroke-width': 1.1, opacity: '.9' }, fan);
+    }
+    el('path', {
+      d: `M${f(pt(C.x, C.y, arcR, rayA)[0])} ${f(pt(C.x, C.y, arcR, rayA)[1])}` +
+         `A${f(arcR)} ${f(arcR)} 0 0 0 ${f(pt(C.x, C.y, arcR, rayB)[0])} ${f(pt(C.x, C.y, arcR, rayB)[1])}`,
+      class: 'ln-s', 'stroke-width': 1.1
+    }, fan);
+    for (let i = 0; i <= 6; i++) {
+      const a = rayA + (rayB - rayA) * i / 6;
+      const p1 = pt(C.x, C.y, arcR, a), p2 = pt(C.x, C.y, arcR + (i === 0 || i === 6 ? R * 0.055 : R * 0.028), a);
+      el('path', { d: `M${f(p1[0])} ${f(p1[1])}L${f(p2[0])} ${f(p2[1])}`, class: i % 3 ? 'hair' : 'ln-s' }, fan);
+    }
+
+    wheelShadowR = el('g', { transform: `translate(${shx} ${shy})` }, el('g', {}, plate));
+    el('use', { href: '#wShape', color: 'var(--shade)' }, wheelShadowR);
+    anchorShadowR = el('g', { transform: `translate(${shx} ${shy})` }, el('g', {}, plate));
+    el('use', { href: '#aShape', color: 'var(--shade)' }, anchorShadowR);
+
+    wheelPieceR = el('g', {}, plate);
+    el('use', { href: '#wShape', color: 'var(--ink)' }, wheelPieceR);
+    anchorPieceR = el('g', {}, plate);
+    el('use', { href: '#aShape', color: 'var(--ink)' }, anchorPieceR);
+
+    el('circle', { cx: f(C.x), cy: f(C.y), r: f(R * 0.034), class: 'acc-fill' }, plate);
+    stoneG = el('g', {}, plate);
+    for (const [p, a] of [[G.pallets[0], -147], [G.pallets[1], -33]]) {
+      el('rect', {
+        x: f(-R * 0.025), y: f(-R * 0.041), width: f(R * 0.050), height: f(R * 0.082), class: 'acc-fill',
+        transform: `translate(${f(p[0])} ${f(p[1])}) rotate(${f(a + 90)})`
+      }, stoneG);
+    }
+    el('path', { d: `M${f(pv.x)} ${f(pv.y)}V${f(-H * 0.08)}`, stroke: 'var(--ink)', 'stroke-width': 3 }, plate);
+
+    cursor = el('g', {}, plate);
+    el('path', { d: `M${f(-R * 0.030)} ${f(-R * 0.019)}L${f(R * 0.030)} ${f(-R * 0.019)}L0 ${f(R * 0.026)}Z`, class: 'acc-fill' }, cursor);
+    el('path', { d: `M0 ${f(R * 0.026)}V${f(-R * 0.055)}`, class: 'acc-hair' }, cursor);
+
+    el('text', {
+      x: f(D.num.x), y: f(D.num.y), 'font-size': f(D.num.size), 'font-weight': 700,
+      'letter-spacing': f(-D.num.size * 0.036), 'text-anchor': 'middle',
+      'dominant-baseline': 'central'
+    }, plate).textContent = '24\u00B0';
+
+    /* --- the page's own layer --- */
+    const lab = (s, x, y, cls, anchor) => {
+      const e = el('text', { x: f(x), y: f(y), class: cls || 't-lab' }, marks);
+      if (anchor) e.setAttribute('text-anchor', anchor);
+      e.textContent = s;
+      return e;
+    };
+
+    const T = D.tape;
+    const tape = el('g', { transform: `rotate(${f(T.deg)} ${f((T.x0 + T.x1) / 2)} ${f((T.y0 + T.y1) / 2)})` }, marks);
+    el('rect', { x: f(T.x0 + 12), y: f(T.y0 + 14), width: f(T.x1 - T.x0), height: f(T.y1 - T.y0), fill: 'var(--shade)' }, tape);
+    el('rect', { x: f(T.x0), y: f(T.y0), width: f(T.x1 - T.x0), height: f(T.y1 - T.y0), fill: 'var(--acc2)' }, tape);
+
+    const pad = mob ? 24 : 40;
+    const hx0 = T.x0 + pad, hx1 = T.x1 - pad - T.hole;
+    const hp = (hx1 - hx0) / (T.n - 1);
+    const hy = (T.y0 + T.y1) / 2 - T.hole / 2;
+    ticks = [];
+    for (let i = 0; i < T.n; i++) {
+      ticks.push(el('rect', { x: f(hx0 + i * hp), y: f(hy), width: T.hole, height: T.hole, fill: 'var(--paper)' }, tape));
+    }
+    for (const yy of [T.y0 + 7, T.y1 - 12]) {
+      for (let x = T.x0 + 14; x < T.x1 - 10; x += 20) {
+        el('rect', { x: f(x), y: f(yy), width: 4.5, height: 4.5, fill: 'rgba(234,215,227,.55)' }, tape);
+      }
+    }
+    el('text', { x: f(mob ? 16 : 26), y: f(T.y0 - 11), class: 't-tiny' }, tape).textContent = 'BEAT';
+
+    /* a torn-off stub of the same tape */
+    const ST = mob ? { x: 0.630 * W, y: 0.712 * H, w: 0.300 * W, h: 0.066 * H, deg: -8, n: 3, hole: 9 }
+                   : { x: 0.598 * W, y: 0.748 * H, w: 0.180 * W, h: 0.070 * H, deg: -6.5, n: 3, hole: 13 };
+    const stub = el('g', { transform: `rotate(${f(ST.deg)} ${f(ST.x + ST.w / 2)} ${f(ST.y + ST.h / 2)})` }, marks);
+    el('rect', { x: f(ST.x + 10), y: f(ST.y + 12), width: f(ST.w), height: f(ST.h), fill: 'var(--shade)' }, stub);
+    el('rect', { x: f(ST.x), y: f(ST.y), width: f(ST.w), height: f(ST.h), fill: 'var(--acc2)' }, stub);
+    for (let i = 0; i < ST.n; i++) {
+      el('rect', { x: f(ST.x + 16 + i * (ST.hole + 9)), y: f(ST.y + ST.h / 2 - ST.hole / 2), width: ST.hole, height: ST.hole, fill: 'var(--paper)' }, stub);
+    }
+    const t30 = el('text', { x: f(ST.x + ST.w - 8), y: f(ST.y - 10), class: 't-tiny', 'text-anchor': 'end' }, stub);
+    t30.textContent = '30';
+
+    const folioEl = el('text', { x: f(W - (mob ? 20 : 30)), y: f(H - (mob ? 24 : 30)), class: 't-micro', 'text-anchor': 'end' }, marks);
+    folioEl.textContent = '041 / 100';
+
+    el('text', {
+      x: f(D.title.x), y: f(D.title.y), 'font-size': f(D.title.size),
+      'letter-spacing': f(D.title.size * 0.085), 'font-weight': 500
+    }, marks).textContent = 'ESCAPEMENT';
+    lab('THE HUNDRED', D.title.x, D.title.y + D.title.size * 1.12, 't-tiny');
+
+
+    const w2p = pt(C.x, C.y, R * 1.10, rad(-40));
+    const w2 = toPage({ x: w2p[0], y: w2p[1] });
+    if (!mob) {
+      el('path', { d: `M${f(w2.x)} ${f(w2.y)}L${f(D.label.x)} ${f(D.label.y + 4)}`, class: 'hair' }, marks);
+      lab('PALLET FORK', D.label.x, D.label.y, 't-lab');
+    }
+
+    const eL = toPage({ x: G.pallets[0][0], y: G.pallets[0][1] });
+    const eR = toPage({ x: G.pallets[1][0], y: G.pallets[1][1] });
+    lab('ENTRY', eL.x - R * (mob ? 0.05 : 0.14), eL.y + R * (mob ? 0.115 : 0.055), 't-tiny', 'end');
+    lab('EXIT', eR.x + R * 0.12, eR.y + R * 0.055, 't-tiny');
+
+    const rg = el('g', { transform: `translate(${f(W * (mob ? 0.915 : 0.940))} ${f(H * 0.068)})` }, marks);
+    el('circle', { r: f(mob ? 7 : 9), class: 'acc-hair', 'stroke-width': 1.1 }, rg);
+    el('circle', { r: 2.2, class: 'acc-fill' }, rg);
+    el('path', { d: `M${mob ? -12 : -15} 0H${mob ? 12 : 15}M0 ${mob ? -12 : -15}V${mob ? 12 : 15}`, class: 'acc-hair' }, rg);
+
+    const inset = mob ? 11 : 16, len = mob ? 9 : 15;
+    for (const [x, y, sx, sy] of [[inset, inset, 1, 1], [W - inset, inset, -1, 1], [inset, H - inset, 1, -1], [W - inset, H - inset, -1, -1]]) {
+      el('path', { d: `M${f(x + sx * len)} ${f(y)}H${f(x)}V${f(y + sy * len)}`, class: 'hair', 'stroke-width': 1.1 }, marks);
+    }
+
+    update(0, true);
+  }
+
+  /* ---------- motion ---------- */
+  function update(dt, force) {
+    const { C, pv } = G;
+    ang += (t * 12 - ang) * (force ? 1 : 0.17);
+    const frac = t - Math.floor(t);
+    const rk = 2.7 * Math.tanh((frac - 0.5) * 7);
+    rock += (rk - rock) * (force ? 1 : 0.25);
+
+    const w = `rotate(${f(ang)} ${f(C.x)} ${f(C.y)})`;
+    const a = `rotate(${f(rock)} ${f(pv.x)} ${f(pv.y)})`;
+    if (wheelPieceR) wheelPieceR.setAttribute('transform', w);
+    if (wheelShadowR) wheelShadowR.setAttribute('transform', w);
+    if (anchorPieceR) anchorPieceR.setAttribute('transform', a);
+    if (anchorShadowR) anchorShadowR.setAttribute('transform', a);
+    if (stoneG) stoneG.setAttribute('transform', a);
+
+    if (cursor) {
+      const c = pt(C.x, C.y, G.R * 1.112, rad(ang + 90.6));
+      cursor.setAttribute('transform', `translate(${f(c[0])} ${f(c[1])}) rotate(${f(ang + 90)})`);
+    }
+
+    const beats = ((t % 30) + 30) % 30;
+    const filled = Math.min(ticks.length, Math.round((beats / 30) * ticks.length));
+    if (filled !== tickFill) {
+      tickFill = filled;
+      for (let i = 0; i < ticks.length; i++) {
+        ticks[i].setAttribute('fill', i < filled ? 'var(--acc1)' : 'var(--paper)');
+      }
+    }
+  }
+
+  /* ---------- loop ---------- */
+  let prev = performance.now(), acc = 0;
+  const BEAT_MS = 560;
+
+  function frame(now) {
+    const dt = Math.min(64, now - prev); prev = now;
+    const held = now - lastPtr < 1400;
+
+    if (held && pointerT !== null) {
+      tTarget = pointerT;
+    } else if (!reduce.matches) {
+      acc += dt;
+      while (acc > BEAT_MS) { acc -= BEAT_MS; tTarget += 1; }
+    }
+    t += (tTarget - t) * 0.15;
+    update(dt, false);
+    requestAnimationFrame(frame);
+  }
+
+  const page = document.getElementById('page');
+  page.addEventListener('pointermove', (e) => {
+    const { C, W, H, TILT } = G;
+    const ca2 = Math.cos(rad(-TILT)), sa2 = Math.sin(rad(-TILT));
+    const dx = e.clientX - W / 2, dy = e.clientY - H / 2;
+    const wx = W / 2 + dx * ca2 - dy * sa2, wy = H / 2 + dx * sa2 + dy * ca2;
+    const a = Math.atan2(wy - C.y, wx - C.x) * 180 / Math.PI;
+    const base = Math.round(t / 30) * 30;
+    pointerT = base + Math.round((a + 90) / 12 - base);
+    lastPtr = performance.now();
+  }, { passive: true });
+  page.addEventListener('pointerdown', () => {
+    if (reduce.matches) tTarget += 1;
+  });
+
+  addEventListener('resize', layout);
+  layout();
+  requestAnimationFrame((n) => { prev = n; frame(n); });
+})();
+</script>
+</body>
+</html>
