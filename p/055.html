@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>055 — Nil</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#f6f5f4;
+    --ink:#281d15;
+    --rust:#b8611e;
+    --olive:#808b23;
+    --micro:10px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+    color:var(--ink);-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--paper)}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .lab{
+    position:absolute;z-index:6;white-space:nowrap;
+    font-size:var(--micro);line-height:1.4;font-weight:500;
+    letter-spacing:.24em;text-transform:uppercase;
+  }
+  .lab .sub{display:block;letter-spacing:.24em;opacity:.65;font-weight:400}
+
+  .mast{top:26px;right:30px;text-align:right}
+  .mast .k{font-family:"Space Grotesk",sans-serif;font-size:30px;font-weight:700;
+    letter-spacing:-.03em;display:block;line-height:.86;margin-bottom:8px}
+
+  .foot{left:30px;bottom:26px}
+  .foot .t{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:84px;
+    line-height:.78;letter-spacing:-.02em;text-transform:none;display:block;margin-bottom:12px}
+  .foot .f{letter-spacing:.3em}
+
+  .vert{right:26px;transform-origin:100% 100%;transform:rotate(-90deg);text-align:right}
+
+  .datum{color:var(--rust);letter-spacing:.18em;text-align:right}
+
+  @media (max-width:720px){
+    :root{--micro:8.6px}
+    .mast{top:16px;right:16px}
+    .mast .k{font-size:21px;margin-bottom:5px}
+    .foot{left:16px;bottom:16px}
+    .foot .t{font-size:58px;margin-bottom:9px}
+    .vert{right:14px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Nil — a rain gauge reading zero</h1>
+
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <pattern id="pOlive" width="4.6" height="4.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <circle cx="2.3" cy="2.3" r="1.62" fill="var(--olive)"/>
+      </pattern>
+      <pattern id="pRust" width="4.2" height="4.2" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+        <circle cx="2.1" cy="2.1" r="1.4" fill="var(--rust)"/>
+      </pattern>
+      <pattern id="pInk" width="4.8" height="4.8" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+        <circle cx="2.4" cy="2.4" r="1.5" fill="var(--ink)"/>
+      </pattern>
+      <mask id="stencil" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+        <rect id="blockFill" x="0" y="0" width="100%" height="100%" fill="#fff"/>
+        <g id="holes" fill="#000"></g>
+      </mask>
+      <filter id="grain" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11" result="n"/>
+        <feColorMatrix in="n" type="saturate" values="0"/>
+      </filter>
+    </defs>
+
+    <rect x="0" y="0" width="100%" height="100%" fill="var(--paper)"/>
+    <rect id="blockGhost" x="0" y="0" width="100%" height="100%" fill="var(--rust)" opacity=".3" mask="url(#stencil)" transform="translate(6 5)"/>
+    <rect id="block" x="0" y="0" width="100%" height="100%" fill="url(#pOlive)" mask="url(#stencil)"/>
+    <g id="gauge"></g>
+    <g id="marks"></g>
+    <g id="live"></g>
+    <rect x="0" y="0" width="100%" height="100%" filter="url(#grain)" opacity=".05" style="mix-blend-mode:multiply"/>
+  </svg>
+
+  <div class="lab mast"><span class="k">96</span>Days dry<span class="sub">The Hundred</span></div>
+  <div class="lab vert">Rain gauge</div>
+  <div class="lab foot"><span class="t">Nil</span><span class="f">055 / 100</span></div>
+  <div class="lab datum" id="datumLab">0.0 mm</div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const el = (t, a, parent) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) if (a[k] !== undefined) e.setAttribute(k, a[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const txt = (a, parent, s) => { const t = el('text', a, parent); if (s !== undefined) t.textContent = s; return t; };
+
+  let W = 0, H = 0, M = false, G = null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---------------- the instrument ---------------- */
+  function buildGauge(L) {
+    const g = $('gauge'); g.textContent = '';
+    const { gx, bw, rimY, shoulderY, bodyBot } = L;
+    const ink = 'var(--ink)', paper = 'var(--paper)', rust = 'var(--rust)';
+    const bwB = bw * 0.9;
+    const lw = L.lw;
+    const rimRx = bw * 1.55, rimRy = bw * 0.34;
+    const thRX = bw * 0.58, thRY = bw * 0.14;
+    const thY = rimY + rimRy * 1.35;
+
+    const outer = el('g', { transform: `rotate(${L.rot} ${gx} ${L.bodyMid})` }, g);
+
+    const body = `M${gx - bw} ${shoulderY} L${gx - bwB} ${bodyBot} L${gx + bwB} ${bodyBot} L${gx + bw} ${shoulderY} Z`;
+    const fl = `M${gx - rimRx} ${rimY} L${gx - bw} ${shoulderY} L${gx + bw} ${shoulderY} L${gx + rimRx} ${rimY} Z`;
+
+    el('path', { d: fl, fill: rust }, outer);
+    el('path', { d: body, fill: rust }, outer);
+    el('path', { d: fl, fill: 'url(#pInk)', opacity: '.3' }, outer);
+    el('path', { d: body, fill: 'url(#pInk)', opacity: '.3' }, outer);
+
+    // mouth: paper rim band, dark interior, rust throat
+    el('ellipse', { cx: gx, cy: rimY, rx: rimRx, ry: rimRy, fill: paper }, outer);
+    el('ellipse', { cx: gx, cy: rimY + rimRy * 0.14, rx: rimRx * 0.885, ry: rimRy * 0.8, fill: ink }, outer);
+    el('ellipse', { cx: gx, cy: rimY + rimRy * 0.2, rx: rimRx * 0.79, ry: rimRy * 0.68,
+      fill: 'none', stroke: paper, 'stroke-width': .9, opacity: '.4' }, outer);
+    el('ellipse', { cx: gx, cy: thY - rimRy * 0.1, rx: thRX * 1.05, ry: thRY, fill: rust }, outer);
+    el('ellipse', { cx: gx, cy: thY - rimRy * 0.1, rx: thRX * 0.55, ry: thRY * 0.5, fill: ink }, outer);
+
+    el('path', { d: fl, fill: 'none', stroke: ink, 'stroke-width': lw * 1.3 }, outer);
+    el('path', { d: body, fill: 'none', stroke: ink, 'stroke-width': lw * 1.3 }, outer);
+    el('ellipse', { cx: gx, cy: rimY, rx: rimRx, ry: rimRy, fill: 'none', stroke: ink, 'stroke-width': lw * 1.5 }, outer);
+    el('ellipse', { cx: gx, cy: thY, rx: thRX, ry: thRY, fill: 'none', stroke: ink, 'stroke-width': lw * 0.9 }, outer);
+
+    // collar: a thin flange
+    el('rect', { x: gx - bw * 1.12, y: shoulderY - 7, width: bw * 2.24, height: 14, fill: rust }, outer);
+    el('rect', { x: gx - bw * 1.12, y: shoulderY - 7, width: bw * 2.24, height: 14,
+      fill: 'none', stroke: ink, 'stroke-width': lw * 1.1 }, outer);
+    el('path', { d: `M${gx - bw * 1.12} ${shoulderY + 2} H${gx + bw * 1.12}`,
+      stroke: paper, 'stroke-width': .9, opacity: '.55' }, outer);
+
+    el('path', { d: `M${gx - bw * 0.82} ${shoulderY + 12} L${gx - bw * 0.79} ${bodyBot - 10}`,
+      stroke: paper, 'stroke-width': 1.2, opacity: '.28' }, outer);
+
+    // a graduation cut into the body's left flank
+    let ft = '';
+    for (let i = 0; i <= 12; i++) {
+      const y = shoulderY + 26 + (bodyBot - shoulderY - 60) * (i / 12);
+      ft += `M${gx - bw + 2} ${y.toFixed(1)} h${i % 3 === 0 ? -12 : -7} `;
+    }
+    el('path', { d: ft, stroke: paper, 'stroke-width': 1, opacity: '.38', fill: 'none' }, outer);
+
+    // the tube: the one empty thing
+    const tw = bw * (M ? 0.78 : 0.70);
+    const tubeTop = L.tubeTop, tubeBot = L.tubeBot;
+    L.tube = { x: gx, top: tubeTop, bot: tubeBot, w: tw };
+    el('rect', { x: gx - tw / 2, y: tubeTop, width: tw, height: tubeBot - tubeTop, fill: paper }, outer);
+    el('ellipse', { cx: gx, cy: tubeTop, rx: tw / 2, ry: tw * 0.075, fill: ink, opacity: '.55' }, outer);
+    el('path', { d: `M${gx - tw / 2} ${tubeTop} V${tubeBot} M${gx + tw / 2} ${tubeTop} V${tubeBot}`,
+      stroke: ink, 'stroke-width': lw }, outer);
+    el('path', { d: `M${gx - tw / 2} ${tubeTop} A ${tw / 2} ${tw * 0.075} 0 0 1 ${gx + tw / 2} ${tubeTop}`,
+      fill: 'none', stroke: ink, 'stroke-width': lw }, outer);
+
+    const top = tubeTop + (tubeBot - tubeTop) * 0.05;
+    const tx = gx - tw / 2;
+    let ticks = '';
+    for (let i = 0; i <= 20; i++) {
+      const y = tubeBot + (top - tubeBot) * (i / 20);
+      ticks += `M${tx + 1} ${y.toFixed(1)} h${i % 4 === 0 ? 10 : 5.5} `;
+    }
+    el('path', { d: `M${tx + 1} ${tubeBot} V${top} ${ticks}`, stroke: ink, 'stroke-width': .9, fill: 'none' }, outer);
+    const numFs = Math.min(12, Math.max(7.5, tw * 0.2));
+    [0, 10, 20, 30, 40].forEach((v) => {
+      const y = tubeBot + (top - tubeBot) * (v / 50);
+      if (y < top + numFs) return;
+      txt({ x: tx + tw * 0.36, y: y + numFs * 0.32, 'text-anchor': 'start',
+        'font-family': '"Space Grotesk"', 'font-weight': 500, 'font-size': numFs,
+        fill: ink, 'letter-spacing': .3 }, outer, String(v));
+    });
+
+    const nilFs = Math.max(7, tw * 0.135);
+    el('rect', { x: gx - tw / 2, y: tubeBot - 3, width: tw, height: 6, fill: rust }, outer);
+    el('rect', { x: tx + 4, y: tubeBot - nilFs * 2.8, width: nilFs * 3.6, height: nilFs * 1.9, fill: rust }, outer);
+    txt({ x: tx + 4 + nilFs * 0.72, y: tubeBot - nilFs * 1.42, 'text-anchor': 'start',
+      'font-family': '"Instrument Sans"', 'font-weight': 500, 'font-size': nilFs,
+      fill: 'var(--paper)', 'letter-spacing': nilFs * 0.3 }, outer, 'NIL');
+  }
+
+  /* ---------------- layout ---------------- */
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W < 720;
+    $('stage').setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    const gx = W * (M ? 0.575 : 0.665);
+    const bw = W * (M ? 0.095 : 0.06);
+    const rimY = H * 0.105;
+    const shoulderY = H * 0.235;
+    const bodyBot = H * 1.02;
+    const tubeTop = shoulderY + H * 0.028;
+    const tubeBot = H * 0.70;
+    const blockRight = W * (M ? 0.70 : 0.785);
+    const blockBot = H * 0.865;
+    const L = { gx, bw, rimY, shoulderY, bodyBot, tubeTop, tubeBot, bodyMid: H * 0.6,
+      lw: M ? 1.3 : 1.5, rot: M ? -2.6 : -2.2 };
+    G = L;
+
+    /* --- the stencil block: zeros cut out of the print --- */
+    const block = $('block');
+    block.setAttribute('width', blockRight);
+    block.setAttribute('height', blockBot);
+    const bg = $('blockGhost');
+    bg.setAttribute('width', blockRight);
+    bg.setAttribute('height', blockBot);
+    $('blockFill').setAttribute('width', blockRight);
+    $('blockFill').setAttribute('height', blockBot);
+
+    const holes = $('holes'); holes.textContent = '';
+    const size = W * (M ? 0.62 : 0.30);
+    let k = 0;
+    for (let y = blockBot - size * 0.28; y > -size * 0.9; y -= size * 0.82, k++) {
+      txt({
+        x: -W * (k % 2 ? 0.36 : 0.04), y,
+        'font-family': '"Space Grotesk"', 'font-weight': 700,
+        'font-size': size, 'letter-spacing': -size * 0.06
+      }, holes, '0'.repeat(26));
+    }
+
+    txt({
+      x: -W * 0.02, y: blockBot - size * 0.055,
+      'font-family': '"Space Grotesk"', 'font-weight': 700,
+      'font-size': W * (M ? 0.075 : 0.026), 'letter-spacing': W * 0.006
+    }, holes, '0 '.repeat(90));
+
+    buildGauge(L);
+
+    /* --- marks --- */
+    const marks = $('marks'); marks.textContent = '';
+    const zy = L.tubeBot;
+    el('path', { d: `M${gx + bw * 1.15} ${zy} H${W}`, stroke: 'var(--rust)', 'stroke-width': 1.2 }, marks);
+    el('circle', { cx: gx + bw * 1.15, cy: zy, r: 2.6, fill: 'var(--rust)' }, marks);
+
+    el('path', { d: `M${blockRight} 0 V${H}`, stroke: 'var(--ink)', 'stroke-width': 1, opacity: '.22' }, marks);
+
+    const m2 = M ? 12 : 20, r = M ? 6 : 8;
+    const cross = (x, yy) => {
+      el('path', { d: `M${x - r} ${yy} H${x + r} M${x} ${yy - r} V${yy + r}`, stroke: 'var(--ink)', 'stroke-width': 1 }, marks);
+      el('circle', { cx: x, cy: yy, r: r * 0.66, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1 }, marks);
+    };
+    cross(m2 + 4, m2 + 4); cross(W - m2 - 4, m2 + 4);
+    cross(m2 + 4, H - m2 - 4); cross(W - m2 - 4, H - m2 - 4);
+
+    // ink test strip: olive, rust, their overprint, and the key
+    const sq = M ? 9 : 13, gap = M ? 3 : 4;
+    const bx = W - (M ? 18 : 30) - (sq * 4 + gap * 3), by = H - (M ? 18 : 30) - sq;
+    const inks = ['url(#pOlive)', 'url(#pRust)', 'var(--ink)', ''];
+    inks.forEach((f, i) => {
+      el('rect', { x: bx + i * (sq + gap), y: by, width: sq, height: sq,
+        fill: f || 'none', stroke: 'var(--ink)', 'stroke-width': .8 }, marks);
+    });
+    el('rect', { x: bx + 2 * (sq + gap), y: by, width: sq, height: sq,
+      fill: 'var(--rust)', style: 'mix-blend-mode:multiply' }, marks);
+
+    /* --- labels --- */
+    const dl = $('datumLab');
+    dl.style.left = (blockRight + (M ? 12 : 22)) + 'px';
+    dl.style.top = (zy - (M ? 16 : 18)) + 'px';
+    dl.style.width = 'auto';
+    dl.style.textAlign = 'left';
+
+    const v = document.querySelector('.vert');
+    v.style.top = (H * 0.42) + 'px';
+    v.style.right = '26px';
+
+    rest();
+  }
+
+  /* ---------------- live: one bead, falling and drying ---------------- */
+  const live = $('live');
+  let bead = null, ghosts = [], t0 = performance.now(), px = 0.5, drift = 0;
+
+  function rest() {
+    if (!G) return;
+    live.textContent = '';
+    const { x, top, bot, w } = G.tube;
+    const r0 = Math.max(4, w * 0.17);
+    bead = el('circle', { cx: x, cy: top + 10, r: r0, fill: 'var(--rust)' }, live);
+    ghosts = [0, 1, 2].map((i) => el('circle', {
+      cx: x, cy: top + 10, r: r0 * (1 - i * 0.2), fill: 'url(#pRust)', opacity: '0'
+    }, live));
+    if (reduce.matches) {
+      bead.setAttribute('cy', top + (bot - top) * 0.45);
+      bead.setAttribute('opacity', '.9');
+    }
+  }
+
+  let prev = performance.now();
+  function frame(now) {
+    prev = now;
+    if (reduce.matches || !G || !bead) { requestAnimationFrame(frame); return; }
+    const { x, top, bot, w } = G.tube;
+    const cyc = 6000;
+    const p = ((now - t0) % cyc) / cyc;
+
+    drift += ((px - 0.5) * 2 * (w * 0.18) - drift) * 0.04;
+
+    const fall = Math.min(1, p / 0.68);
+    const t = fall * fall * 0.9 + fall * 0.1;
+    const y = top + 9 + t * (bot - top - 20);
+    const evap = Math.max(0, (t - 0.55) / 0.45);
+    const vis = Math.max(0, 1 - Math.pow(evap, 1.6));
+    const r0 = Math.max(4, w * 0.17);
+    const sway = Math.sin(t * 6.2) * w * 0.05 * (1 - t);
+
+    bead.setAttribute('cy', y.toFixed(1));
+    bead.setAttribute('cx', (x + drift * t + sway).toFixed(1));
+    bead.setAttribute('r', (r0 * (1 - evap * 0.6)).toFixed(2));
+    bead.setAttribute('opacity', vis.toFixed(3));
+
+    ghosts.forEach((g, i) => {
+      const tt = Math.max(0, t - (i + 1) * 0.06);
+      const gy = top + 9 + tt * (bot - top - 20);
+      g.setAttribute('cy', gy.toFixed(1));
+      g.setAttribute('cx', (x + drift * tt + Math.sin(tt * 6.2) * w * 0.05 * (1 - tt)).toFixed(1));
+      g.setAttribute('opacity', (vis * (0.45 - i * 0.13)).toFixed(3));
+      g.setAttribute('r', (r0 * (0.62 - i * 0.16) * (1 - evap * 0.4)).toFixed(2));
+    });
+
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', (e) => { px = e.clientX / innerWidth; }, { passive: true });
+
+  layout();
+  document.fonts.ready.then(layout);
+  addEventListener('resize', layout);
+  requestAnimationFrame((t) => { t0 = t; prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
