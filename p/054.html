@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>054 — Pleat</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --field:#e8e7ef;
+    --ink:#2c2a3c;
+    --pink:#f34986;
+    --cyan:#6ccbda;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--field);color:var(--ink)}
+  body{
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;font-weight:500;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  .sheet{position:fixed;inset:0;overflow:hidden}
+  #veil{position:absolute;inset:0;display:block}
+  .lab{position:absolute;white-space:nowrap;text-transform:uppercase;z-index:3}
+
+  .folio{left:4.4vw;top:5.2vh;font-size:10px;letter-spacing:.26em;line-height:1.05}
+  .folio .n{display:block;font-size:12.5px;letter-spacing:.2em}
+  .folio hr{width:58px;height:1px;border:0;background:var(--cyan);margin:10px 0 9px}
+  .folio span{display:block;margin-top:6px}
+  .folio .m{color:rgba(44,42,60,.78);letter-spacing:.24em}
+
+  .title{
+    left:64.5vw;top:63vh;z-index:3;
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:clamp(38px,5.8vw,102px);line-height:.84;letter-spacing:-.012em;text-transform:none;
+  }
+  .trule{position:absolute;height:1px;background:var(--cyan);z-index:3;left:64.5vw;top:60.4vh;width:118px}
+  .cap{right:4.4vw;bottom:4.8vh;font-size:10px;letter-spacing:.26em;text-align:right;line-height:1.7;z-index:3}
+  .cap em{font-style:normal;color:rgba(44,42,60,.78)}
+
+  .num{position:absolute;z-index:3;font-size:9px;letter-spacing:.22em;font-weight:500}
+  .zen{position:absolute;z-index:3;font-size:9px;letter-spacing:.22em;font-weight:500}
+  .pen{position:absolute;width:2px;height:12px;background:var(--pink);z-index:4}
+
+  .cm{position:absolute;width:13px;height:13px;z-index:4;pointer-events:none}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--ink);opacity:.45}
+  .cm::before{width:13px;height:1px}
+  .cm::after{width:1px;height:13px}
+  .cm.tl{left:14px;top:14px}.cm.tr{right:14px;top:14px}
+  .cm.bl{left:14px;bottom:14px}.cm.br{right:14px;bottom:14px}
+  .cm.tl::before,.cm.tl::after{left:0;top:0}
+  .cm.tr::before,.cm.tr::after{right:0;top:0}
+  .cm.bl::before,.cm.bl::after{left:0;bottom:0}
+  .cm.br::before,.cm.br::after{right:0;bottom:0}
+
+  @media (max-width:760px){
+    .trule{left:7.5vw;top:75.4vh;width:74px}
+    .folio{left:6.4vw;top:4.4vh;font-size:9px;letter-spacing:.22em}
+    .folio .n{font-size:11px}
+    .folio hr{width:44px}
+    .title{left:7.5vw;top:78vh;font-size:48px}
+    .cap{right:6.4vw;bottom:4vh;font-size:8.5px;letter-spacing:.2em}
+    .num,.zen{font-size:8px}
+    .cm{width:10px;height:10px}.cm::before{width:10px}.cm::after{height:10px}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" aria-label="Pleat — an aurora drawn as one continuous line">
+  <canvas id="veil" aria-hidden="true"></canvas>
+
+  <div class="lab folio">
+    <span class="n">054 / 100</span>
+    <hr>
+    <span>The Hundred</span>
+    <span class="m">Concrete Art</span>
+  </div>
+
+  <div class="trule"></div>
+  <h1 class="lab title">Pleat</h1>
+
+  <div id="nums"></div>
+  <div class="lab zen" id="zen">zenith</div>
+  <div id="penhost"></div>
+
+  <div class="lab cap"><em>aurora borealis</em><br>one unbroken line</div>
+
+  <div class="cm tl"></div><div class="cm tr"></div><div class="cm bl"></div><div class="cm br"></div>
+</main>
+
+<script>
+(() => {
+  const INK = '#2c2a3c', PINK = '#f34986', CYAN = '#6ccbda';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cvs = document.getElementById('veil');
+  const ctx = cvs.getContext('2d');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const hash = (i, k) => {
+    const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const D2R = Math.PI / 180;
+
+  let W = 0, H = 0, DPR = 1, mobile = false;
+  let P = [], total = 0, cum = null;
+  let knot = { x: 0, y: 0 };
+  let gx = null, gy = null, energy = 0, lastMove = -1e9;
+  let emberS = 0, emberLen = 150, now = 0, lastT = 0;
+  const SIG = 150;
+
+  function build() {
+    W = innerWidth; H = innerHeight; mobile = W <= 760;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(W * DPR);
+    cvs.height = Math.round(H * DPR);
+    cvs.style.width = W + 'px';
+    cvs.style.height = H + 'px';
+
+    const N = mobile ? 100 : 152;
+    const S = mobile ? 10 : 14;
+    const PLEATS = mobile ? 4 : 6;
+    knot = { x: W * (mobile ? 0.600 : 0.600), y: H * (mobile ? 0.150 : 0.096) };
+    const a0 = mobile ? 86 : 84, a1 = mobile ? 171 : 174;
+    const span = a1 - a0;
+
+    const rho = (deg) => {
+      const q = ((deg - a0) / span) * Math.PI * PLEATS;
+      return 0.05 + Math.pow(Math.abs(Math.cos(q)), 3.1);
+    };
+    const acc = [0];
+    let s = 0;
+    for (let i = 0; i < N; i++) { s += rho(a0 + span * (i / (N - 1))); acc.push(s); }
+    const degAt = (frac) => {
+      const target = frac * s;
+      let lo = 0, hi = N;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (acc[mid] < target) lo = mid + 1; else hi = mid; }
+      const a = acc[Math.max(0, lo - 1)], b = acc[lo];
+      const f = b > a ? (target - a) / (b - a) : 0;
+      return a0 + span * ((lo - 1 + f) / (N - 1));
+    };
+
+    P = [];
+    for (let i = 0; i < N; i++) {
+      const u = (i + 0.5) / N;
+      const a = degAt(u) * D2R;
+      const lens = Math.pow(Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), 0.72)), 0.9);
+      const q = u * Math.PI * PLEATS;
+      const pleat = 0.94 + 0.06 * Math.pow(Math.abs(Math.cos(q)), 0.7);
+      const escape = i % 31 === 13;
+      const jag = escape ? 1.12 : 1;
+      const L = H * ((mobile ? 0.14 : 0.17) + (mobile ? 0.50 : 0.98) * lens * pleat) * (0.985 + 0.03 * hash(i, 2)) * jag;
+      const bow = (mobile ? 0.045 : 0.055) * L * (hash(i, 3) > 0.5 ? 1 : -1);
+      const splay = (mobile ? 2.2 : 1.75) * D2R * (0.55 + 0.85 * hash(i, 4));
+      const r0 = (mobile ? 8 : 12) * hash(i, 9);
+
+      const ray = (side, t) => {
+        const sw = side * splay * 0.5 * Math.sin(Math.PI * Math.pow(t, 0.9));
+        const aa = a + sw;
+        const dx = Math.cos(aa), dy = Math.sin(aa);
+        const r = r0 + L * t;
+        const bend = bow * Math.pow(t, 1.6);
+        return { x: knot.x + dx * r - dy * bend, y: knot.y + dy * r + dx * bend, h: t };
+      };
+
+      for (let k = 0; k <= S; k++) P.push(ray(-1, k / S));
+      for (let k = S; k >= 0; k--) P.push(ray(1, k / S));
+    }
+
+    cum = new Float64Array(P.length);
+    let L2 = 0;
+    for (let i = 1; i < P.length; i++) {
+      L2 += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+      cum[i] = L2;
+    }
+    total = L2;
+    emberLen = mobile ? 90 : 200;
+
+    const zen = document.getElementById('zen');
+    zen.style.left = (knot.x + (mobile ? 20 : 34)) + 'px';
+    zen.style.top = (knot.y - (mobile ? 22 : 30)) + 'px';
+    document.getElementById('penhost').innerHTML = '<span class="pen" id="pen"></span>';
+  }
+
+  const pos = (p) => {
+    const t = reduce ? 0 : now;
+    let dx = Math.sin(p.x / W * 5.2 - t * 0.0006 + p.h * 1.5) * 2.4 * p.h;
+    let dy = Math.cos(p.x / W * 3.4 - t * 0.00042 + p.h * 1.1) * 1.8 * p.h;
+    if (energy > 0.004) {
+      const ax = p.x - gx, ay = p.y - gy;
+      const f = Math.exp(-(ax * ax + ay * ay) / (2 * SIG * SIG)) * energy;
+      dx += (ax / 190) * 48 * f;
+      dy += (ay / 190) * 48 * f;
+    }
+    return [p.x + dx, p.y + dy];
+  };
+
+  function strokeWindow(a, b, color, width) {
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < P.length; i++) {
+      if (cum[i] < a || cum[i] > b) continue;
+      const [x, y] = pos(P[i]);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  function frame(t) {
+    now = t;
+    const dt = Math.min(48, t - lastT || 16);
+    lastT = t;
+    emberS = reduce ? total * 0.36 : (emberS + dt * 0.085) % total;
+    const held = gx !== null && t - lastMove < 1700;
+    energy += ((held ? 1 : 0) - energy) * 0.07;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    ctx.strokeStyle = CYAN;
+    ctx.lineWidth = 0.9;
+    ctx.globalAlpha = 0.9;
+    /* the plumb: a cyan meridian dropped from the knot through the light */
+    ctx.beginPath();
+    ctx.moveTo(knot.x, knot.y + 6);
+    ctx.lineTo(knot.x, H);
+    ctx.globalAlpha = 0.85;
+    ctx.stroke();
+    ctx.beginPath();
+    for (let k = 1; k < 9; k++) {
+      const y = knot.y + (H - knot.y) * k / 9;
+      const w = k % 3 === 0 ? 9 : 5;
+      ctx.moveTo(knot.x - w, y);
+      ctx.lineTo(knot.x + w, y);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    /* leader to the knot */
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(knot.x + 5, knot.y + 5);
+    ctx.lineTo(knot.x + (mobile ? 20 : 34), knot.y - (mobile ? 18 : 26));
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    /* the drawing */
+    ctx.beginPath();
+    for (let i = 0; i < P.length; i++) {
+      const [x, y] = pos(P[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    strokeWindow(emberS, Math.min(total, emberS + emberLen), PINK, 1.7);
+
+    const head = Math.min(total, emberS + emberLen);
+    let hi = 0;
+    while (hi < cum.length - 1 && cum[hi] < head) hi++;
+    const pen = document.getElementById('pen');
+    if (pen) {
+      const [hx, hy] = pos(P[hi]);
+      const on = hx > 0 && hx < W && hy > 0 && hy < H;
+      pen.style.display = on ? 'block' : 'none';
+      pen.style.left = (hx - 1).toFixed(1) + 'px';
+      pen.style.top = (hy - 6).toFixed(1) + 'px';
+      pen.style.opacity = reduce ? 0.5 : 1;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  build();
+  addEventListener('resize', build);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
+  addEventListener('pointermove', (e) => { gx = e.clientX; gy = e.clientY; lastMove = performance.now(); }, { passive: true });
+  addEventListener('pointerdown', (e) => { gx = e.clientX; gy = e.clientY; lastMove = performance.now(); }, { passive: true });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
