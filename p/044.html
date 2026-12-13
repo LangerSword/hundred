@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>044 — Volute</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#1a0f17;
+    --ink:#f2eef1;
+    --a1:#ef39c6;
+    --a2:#33cc55;
+    --rule:rgba(242,238,241,.32);
+    --dim:rgba(242,238,241,.78);
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg)}
+  body{
+    color:var(--ink);
+    font-family:"Space Grotesk","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+    cursor:crosshair;
+  }
+  .sheet{position:relative;width:100vw;height:100vh;overflow:hidden}
+
+  .micro{
+    font-size:9px;line-height:1.55;font-weight:500;
+    letter-spacing:.24em;text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .micro .d{color:var(--dim)}
+
+  svg.layer{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+  #field{z-index:2}
+  #live{z-index:3;pointer-events:none}
+
+  .wire{fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:1}
+  .datum{fill:none;stroke:var(--ink);stroke-opacity:.2;stroke-width:1}
+  .pitch{fill:none;stroke:var(--ink);stroke-opacity:.22;stroke-width:1;stroke-dasharray:10 5 1 5}
+  .tick{stroke:var(--ink);stroke-opacity:.42;stroke-width:1}
+  .shaft{fill:none;stroke:var(--ink);stroke-opacity:.72;stroke-width:1}
+  .ax{fill:var(--dim);font:500 8px "Space Grotesk",sans-serif;letter-spacing:.18em}
+
+  #live .flow{fill:none;stroke:var(--a1);stroke-width:1.6;stroke-linejoin:round}
+  #live .gh{fill:none;stroke:var(--a2);stroke-width:1}
+    #live .head{fill:none;stroke:var(--a1);stroke-width:1.5}
+
+  /* ---------- title block ---------- */
+  .tb{position:absolute;left:26px;top:30px;z-index:5;
+    display:flex;flex-direction:column;gap:6px;
+    padding-bottom:8px;
+    border-bottom:1px solid var(--rule);
+  }
+  .tb .n{color:var(--a1);letter-spacing:.32em}
+  .tb h1{
+    font-size:13px;font-weight:500;letter-spacing:.44em;text-transform:uppercase;
+    line-height:1;padding-bottom:2px;
+  }
+  .tb .hr{width:26px;height:1px;background:rgba(242,238,241,.42);margin:1px 0 2px}
+  .tb .sub{color:var(--dim);letter-spacing:.26em}
+  .tb .d{color:rgba(242,238,241,.6)}
+
+  .vert{
+    position:absolute;right:22px;top:42%;z-index:5;
+    writing-mode:vertical-rl;color:var(--dim);
+  }
+
+  /* ---------- the live measurement, dimensioned ---------- */
+  .measure{
+    position:absolute;right:26px;top:40px;z-index:1;
+    display:flex;flex-direction:column;align-items:flex-end;gap:9px;
+  }
+  .measure .num{
+    font-size:clamp(76px,13.4vw,206px);
+    line-height:.82;font-weight:400;letter-spacing:-.04em;
+    width:1.82em;text-align:right;
+    color:transparent;-webkit-text-stroke:1px rgba(242,238,241,.46);
+  }
+  .dim{position:relative;width:100%;height:13px;border-top:1px solid rgba(51,204,85,.8)}
+  .dim i{position:absolute;top:0;width:1px;height:5px;background:var(--a2);opacity:.85}
+  .dim i.l{left:0}
+  .dim i.r{right:0}
+  .dim b{
+    position:absolute;right:0;top:5px;font-weight:500;font-size:8px;
+    letter-spacing:.28em;text-transform:uppercase;color:var(--a2);
+  }
+
+
+
+  @media (max-width:720px){
+    .tb{left:18px;top:20px;gap:4px;padding-bottom:6px;border-bottom:0;border-top:1px solid var(--rule);padding-top:6px}
+    .tb h1{font-size:11px;letter-spacing:.32em}
+    .micro{font-size:8.5px;letter-spacing:.18em}
+    .vert{display:none}
+    .measure{right:16px;top:auto;bottom:40px;gap:7px}
+    .measure .num{font-size:25vw}
+    .dim b{font-size:7.5px}
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <div class="measure" aria-hidden="true">
+    <span class="num" id="big">148</span>
+    <div class="dim"><i class="l"></i><i class="r"></i><b>R mm</b></div>
+  </div>
+
+  <svg class="layer" id="field" aria-hidden="true">
+    <g id="gline"></g>
+    <g id="grig"></g>
+  </svg>
+
+  <svg class="layer" id="live" aria-hidden="true">
+    <path class="gh" id="gArc" d=""/>
+    <path class="gh" id="gLeader" d=""/>
+    <path class="flow" id="flow" d=""/>
+    <circle class="head" id="headC" cx="0" cy="0" r="5.5"/>
+    <path class="head" id="headX" d=""/>
+  </svg>
+
+  <div class="vert micro">One stroke · no fill</div>
+
+  <div class="tb micro" id="tb">
+    <span class="n">044</span>
+    <h1>Volute</h1>
+    <span class="hr"></span>
+    <span class="sub">Nautilus pump</span>
+    <span class="d">Technical blueprint</span>
+  </div>
+
+</main>
+
+<script>
+(() => {
+  const TAU = Math.PI * 2;
+  const NS = 'http://www.w3.org/2000/svg';
+  const gline = document.getElementById('gline');
+  const grig  = document.getElementById('grig');
+  const flowEl = document.getElementById('flow');
+  const headC = document.getElementById('headC');
+  const headX = document.getElementById('headX');
+  const gLead = document.getElementById('gLeader');
+  const gArc  = document.getElementById('gArc');
+  const bigEl = document.getElementById('big');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const el = (name, attrs, parent) => {
+    const n = document.createElementNS(NS, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const f = (v) => v.toFixed(1);
+
+  let P = [];
+  let cx = 0, cy = 0, total = 0;
+  let headS = 0, targetS = 0, mode = 'flow', lastPtr = -1e9;
+  let flowS0 = 0, flowS1 = 1, lastNum = 0, rhoRef = 0;
+
+  function build() {
+    const W = innerWidth, H = innerHeight;
+    const mob = W < 720;
+    cx = W * (mob ? 0.285 : 0.185);
+    cy = H * (mob ? 0.455 : 0.735);
+    const rho0 = mob ? 7.5 : 14;
+    const K = mob ? 1.62 : 1.86, B = Math.log(K) / TAU;
+    const rhoEnd = Math.hypot(W, H) * 1.55;
+    const thMax = Math.log(rhoEnd / rho0) / B;
+    const N = mob ? 17000 : 34000;
+
+    const pos = (r, t) => [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+    P = [];
+    let phi = 0, s = 0, lx = 0, ly = 0;
+
+    for (let i = 0; i <= N; i++) {
+      const th = thMax * i / N;
+      const rho = rho0 * Math.exp(B * th);
+      const p  = pos(rho, th);
+      const p2 = pos(rho0 * Math.exp(B * (th + 0.0016)), th + 0.0016);
+      let tx = p2[0] - p[0], ty = p2[1] - p[1];
+      const L = Math.hypot(tx, ty);
+      tx /= L; ty /= L;
+
+      const lrr = 0.245 * (1 + 0.16 * Math.sin(th * 0.62));
+      const pitch = rho * 0.302;
+      phi += L / pitch * TAU;
+
+      const R = rho * lrr;
+      const per = R * (1 - Math.cos(phi));
+      const lat = R * Math.sin(phi) * 0.62 + 0.16 * R * (1 - Math.cos(phi));
+      const x = p[0] + tx * lat - ty * per;
+      const y = p[1] + ty * lat + tx * per;
+
+      if (i) s += Math.hypot(x - lx, y - ly);
+      P.push({ x, y, s, turn: th / TAU, rho });
+      lx = x; ly = y;
+    }
+    total = s;
+
+    // the pulse rides the longest stretch of the stroke that lies on the sheet
+    const pad = 10;
+    let runA = 0, bestA = 0, bestB = 0, inside = false;
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i];
+      const inNow = q.x > pad && q.x < W - pad && q.y > pad && q.y < H - pad;
+      if (inNow && !inside) { runA = q.s; inside = true; }
+      if (!inNow && inside) {
+        if (q.s - runA > bestB - bestA) { bestA = runA; bestB = q.s; }
+        inside = false;
+      }
+    }
+    if (inside && total - runA > bestB - bestA) { bestA = runA; bestB = total; }
+    flowS0 = bestA; flowS1 = bestB;
+
+    grig.textContent = '';
+    const R0 = Math.min(W, H);
+    let d = 'M' + f(P[0].x) + ' ' + f(P[0].y);
+    for (let i = 1; i < P.length; i++) d += 'L' + f(P[i].x) + ' ' + f(P[i].y);
+    gline.innerHTML = `<path class="wire" d="${d}"/>`;
+
+    el('path', { class: 'datum', d: `M0 ${f(cy)}H${W}M${f(cx)} 0V${H}` }, grig);
+    el('path', { class: 'tick', opacity: .26, d:
+      `M0 ${f(cy - 5)}v10M${W} ${f(cy - 5)}v10M${f(cx - 5)} 0h10M${f(cx - 5)} ${H}h10` }, grig);
+
+    el('text', { class: 'ax', x: W - 20, y: cy - 9, 'text-anchor': 'end' }, grig).textContent = 'X';
+    el('text', { class: 'ax', x: cx + 9, y: 18 }, grig).textContent = 'Y';
+
+    const tl = [];
+    for (let i = 0; i < 72; i++) {
+      const a = i / 72 * TAU;
+      const r1 = R0 * 0.050, r2 = R0 * (i % 6 === 0 ? 0.066 : 0.058);
+      tl.push(`M${f(cx + r1 * Math.cos(a))} ${f(cy + r1 * Math.sin(a))}L${f(cx + r2 * Math.cos(a))} ${f(cy + r2 * Math.sin(a))}`);
+    }
+    el('path', { class: 'tick', d: tl.join('') }, grig);
+
+    rhoRef = R0 * (mob ? 0.22 : 0.245);
+    el('circle', { class: 'pitch', cx: f(cx), cy: f(cy), r: f(rhoRef) }, grig);
+
+    const shaft = R0 * 0.015;
+    el('circle', { class: 'shaft', cx: f(cx), cy: f(cy), r: f(shaft) }, grig);
+    el('path', { class: 'shaft', d:
+      `M${f(cx - shaft * 1.9)} ${f(cy)}H${f(cx + shaft * 1.9)}M${f(cx)} ${f(cy - shaft * 1.9)}V${f(cy + shaft * 1.9)}` }, grig);
+
+    const tb = document.getElementById('tb');
+    if (tb) tb.style.width = Math.max(120, Math.min(cx - 26, W - 52)) + 'px';
+
+    const st = [];
+    for (let x = 0; x <= W; x += 8) {
+      const h = x % 96 === 0 ? 10 : x % 48 === 0 ? 6 : 3;
+      st.push(`M${x + .5} ${H}V${H - h}`);
+    }
+    el('path', { class: 'tick', d: st.join(''), opacity: .5 }, grig);
+
+    const m = 10, l = 9, corners = [];
+    [[0, 0, 1, 1], [1, 0, -1, 1], [0, 1, 1, -1], [1, 1, -1, -1]].forEach(([ux, uy, sx, sy]) => {
+      const bx = ux ? W - m : m, by = uy ? H - m : m;
+      corners.push(`M${bx} ${by}h${sx * l}M${bx} ${by}v${sy * l}`);
+    });
+    el('path', { class: 'tick', d: corners.join(''), opacity: .45 }, grig);
+  }
+
+  const at = (s) => {
+    s = Math.max(0, Math.min(total, s));
+    let lo = 0, hi = P.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (P[mid].s < s) lo = mid; else hi = mid;
+    }
+    const a = P[lo], b = P[hi];
+    const t = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0;
+    return {
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      rho: a.rho, turn: a.turn
+    };
+  };
+
+  const trailLen = () => Math.max(620, Math.min(innerWidth, innerHeight) * 1.25);
+
+  function paintHead(now) {
+    const h = at(headS);
+    const t = Math.max(0, headS - trailLen());
+    let d = '';
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i];
+      if (q.s < t) continue;
+      if (q.s > headS) break;
+      d += (d ? 'L' : 'M') + f(q.x) + ' ' + f(q.y);
+    }
+    flowEl.setAttribute('d', d ? d + 'L' + f(h.x) + ' ' + f(h.y) : '');
+
+    headC.setAttribute('cx', f(h.x));
+    headC.setAttribute('cy', f(h.y));
+    headX.setAttribute('d',
+      `M${f(h.x - 13)} ${f(h.y)}h6M${f(h.x + 7)} ${f(h.y)}h6` +
+      `M${f(h.x)} ${f(h.y - 13)}v6M${f(h.x)} ${f(h.y + 7)}v6`);
+
+    const ang = Math.atan2(h.y - cy, h.x - cx);
+    const px = -Math.sin(ang) * 5, py = Math.cos(ang) * 5;
+    gLead.setAttribute('d',
+      `M${f(cx)} ${f(cy)}L${f(h.x)} ${f(h.y)}` +
+      `M${f(cx - px)} ${f(cy - py)}L${f(cx + px)} ${f(cy + py)}` +
+      `M${f(h.x - px)} ${f(h.y - py)}L${f(h.x + px)} ${f(h.y + py)}`);
+
+    // angular dimension: the pitch circle carries the sweep from the datum to the probe
+    const r = rhoRef;
+    const large = Math.abs(ang) > Math.PI ? 1 : 0;
+    const sweep = ang > 0 ? 1 : 0;
+    const ex = cx + r * Math.cos(ang), ey = cy + r * Math.sin(ang);
+    const tnx = -Math.sin(ang) * 6, tny = Math.cos(ang) * 6;
+    gArc.setAttribute('d',
+      `M${f(cx + r)} ${f(cy)}A${f(r)} ${f(r)} 0 ${large} ${sweep} ${f(ex)} ${f(ey)}` +
+      `M${f(ex - tnx)} ${f(ey - tny)}L${f(ex + tnx)} ${f(ey + tny)}` +
+      `M${f(cx + r)} ${f(cy - 4)}v8`);
+
+    if (now - lastNum > 180) {
+      lastNum = now;
+      const mm = String(Math.round(h.rho * 0.084)).padStart(3, '0');
+      if (bigEl.textContent !== mm) bigEl.textContent = mm;
+    }
+  }
+
+  let prev = 0;
+  function frame(now) {
+    const dt = Math.min(50, now - prev || 16); prev = now;
+    if (mode === 'scrub') {
+      headS += (targetS - headS) * 0.16;
+      if (now - lastPtr > 1500) mode = 'flow';
+    } else {
+      headS += dt * 0.78;
+      if (headS > flowS1) headS = flowS0;
+    }
+    requestAnimationFrame(frame);
+    paintHead(now);
+  }
+
+  addEventListener('pointermove', (e) => {
+    let best = Infinity, bi = 0;
+    for (let i = 0; i < P.length; i += 7) {
+      const dx = P[i].x - e.clientX, dy = P[i].y - e.clientY;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < best) { best = d2; bi = i; }
+    }
+    targetS = Math.max(flowS0, Math.min(flowS1, P[bi].s));
+    mode = 'scrub';
+    lastPtr = performance.now();
+  }, { passive: true });
+
+  let rt = 0;
+  addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      build();
+      headS = flowS0 + (flowS1 - flowS0) * 0.305;
+      paintHead(performance.now());
+    }, 120);
+  });
+
+  build();
+  headS = flowS0 + (flowS1 - flowS0) * 0.305;
+  paintHead(performance.now());
+  if (!reduce) requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
