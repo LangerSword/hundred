@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>021 — Sort</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e9e6e2;
+    --ink:#312921;
+    --blue:#1773d3;
+    --sienna:#774d22;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .page{position:fixed;inset:0;overflow:hidden}
+  #stage{position:absolute;inset:0;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #stage text.m{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:500;text-transform:uppercase}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Sort: one letter cut through a black strip of paper, over a blue sheet, misregistered by the pointer</h1>
+  <svg id="stage" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const INK = '#312921', PAPER = '#e9e6e2', BLUE = '#1773d3', SIENNA = '#774d22';
+  const SHADE = 'rgba(32,25,19,.24)';
+  const W = () => innerWidth, H = () => innerHeight, MOB = () => innerWidth <= 760;
+  const stage = document.getElementById('stage');
+  const rad = (d) => d * Math.PI / 180;
+  const f = (v) => v.toFixed(1);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  let L = {};
+
+  /* ---------- layout ---------- */
+  function layout() {
+    const w = W(), h = H(), m = MOB();
+    stage.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    const strip = m
+      ? [[-24, 236], [412, 198], [412, 600], [-24, 644]]
+      : [[-40, 262], [1150, 172], [1170, 626], [-40, 776]];
+    const warm = m
+      ? [[-60, 648], [440, 602], [440, 700], [-60, 748]]
+      : strip.map((p, i) => (i < 2 ? [p[0] - 26, p[1] + 42] : [p[0] + 6, p[1] + 30]));
+    const s = m ? Math.min(w * 0.00385, h * 0.00180) : Math.min(w * 0.00136, h * 0.00216);
+    const cx = m ? w * 0.487 : w * 0.375;
+    const cy = m ? h * 0.478 : h * 0.512;
+    L = { w, h, m, s, cx, cy };
+
+    const P = (lx, ly) => [cx + lx * s, cy + ly * s];
+    const PR = (lx, ly, deg) => {
+      const a = rad(deg), c = Math.cos(a), si = Math.sin(a);
+      return [cx + (lx * c - ly * si) * s, cy + (lx * si + ly * c) * s];
+    };
+    const pts = (arr) => arr.map((p) => f(p[0]) + ',' + f(p[1])).join(' ');
+    const mapU = (arr) => arr.map((p) => f(cx + p[0] * s) + ',' + f(cy + p[1] * s)).join(' ');
+
+    const stemPts = mapU([[62, -100], [62, 100], [100, 100], [100, -100]]);
+
+    /* the blue sheet sits just inside the strip, so it shows only through the cut */
+
+    /* ---- construction geometry, inside the strip ---- */
+    const sqc = [PR(-118, -118, -3), PR(118, -118, -3), PR(118, 118, -3), PR(-118, 118, -3)];
+    const regs = sqc.map(([x, y], i) => {
+      const g = m ? 7 : 10;
+      const sx = i === 0 || i === 3 ? 1 : -1, sy = i < 2 ? 1 : -1;
+      return `<path d="M${f(x + g * sx)} ${f(y)}H${f(x)}V${f(y + g * sy)}" stroke-width="1.3" opacity=".75"/>`;
+    }).join('');
+
+    const arc = (r, a0, a1, dash) => {
+      const p0 = P(r * Math.cos(rad(a0)), r * Math.sin(rad(a0)));
+      const p1 = P(r * Math.cos(rad(a1)), r * Math.sin(rad(a1)));
+      const big = (a1 - a0) > 180 ? 1 : 0;
+      return `<path d="M${f(p0[0])} ${f(p0[1])}A${f(r * s)} ${f(r * s)} 0 ${big} 1 ${f(p1[0])} ${f(p1[1])}" fill="none" stroke="${PAPER}" stroke-width="1" ${dash ? 'stroke-dasharray="2 5"' : ''}/>`;
+    };
+
+    const [b0x, b0y] = P(-150, 100), [b1x, b1y] = P(100, 100);
+    const [x0x, x0y] = P(-150, -100), [x1x, x1y] = P(100, -100);
+    const hook = rad(-36);
+    const [r0x, r0y] = P(62 * Math.cos(hook), 62 * Math.sin(hook));
+    const dxx = P(118, 0)[0], d0 = P(118, -100)[1], d1 = P(118, 100)[1];
+    const ah = m ? 4 : 5.2;
+    const [c0x] = P(-62, 0), [c1x] = P(62, 0);
+
+    const geom = `
+      <g clip-path="url(#stripClip)" stroke="${PAPER}" fill="none">
+        <polygon points="${pts(sqc)}" stroke-width="1" opacity=".5"/>
+        <g>${regs}</g>
+        <path d="M${f(cx - 146 * s)} ${f(cy)}H${f(cx + 146 * s)}M${f(cx)} ${f(cy - 146 * s)}V${f(cy + 146 * s)}" stroke-width="1" opacity=".4"/>
+        <g stroke-width="1" opacity=".4">${arc(100, 124, 268, 1)}${arc(62, 168, 352, 0)}</g>
+        <path d="M${f(cx)} ${f(cy)}L${f(r0x)} ${f(r0y)}" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+        <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(2.2, s * 1.6))}" stroke-width="1.2" opacity=".8"/>
+        <path d="M${f(x0x)} ${f(x0y)}H${f(x1x)}" stroke-width="1" opacity=".18" stroke-dasharray="7 5"/>
+        <path d="M${f(b0x)} ${f(b0y)}H${f(b1x)}" stroke-width="1.2" opacity=".5"/>
+        <path d="M${f(b0x)} ${f(b0y - 6)}V${f(b0y + 6)}M${f(b1x)} ${f(b1y - 6)}V${f(b1y + 6)}" stroke-width="1" opacity=".38"/>
+        <path d="M${f(P(102, 0)[0])} ${f(d0)}H${f(P(126, 0)[0])}M${f(P(102, 0)[0])} ${f(d1)}H${f(P(126, 0)[0])}" stroke-width=".9" opacity=".42"/>
+        <path d="M${f(dxx)} ${f(d0)}V${f(d1)}" stroke-width="1" opacity=".45"/>
+        <path d="M${f(dxx - ah * 0.6)} ${f(d0 + ah * 1.7)}L${f(dxx)} ${f(d0)}L${f(dxx + ah * 0.6)} ${f(d0 + ah * 1.7)}" stroke-width="1" opacity=".45"/>
+        <path d="M${f(dxx - ah * 0.6)} ${f(d1 - ah * 1.7)}L${f(dxx)} ${f(d1)}L${f(dxx + ah * 0.6)} ${f(d1 - ah * 1.7)}" stroke-width="1" opacity=".45"/>
+        <path d="M${f(c0x)} ${f(cy)}H${f(c1x)}" stroke-width="1" opacity=".38"/>
+        <path d="M${f(c0x + ah * 1.2)} ${f(cy - ah * 0.5)}L${f(c0x)} ${f(cy)}L${f(c0x + ah * 1.2)} ${f(cy + ah * 0.5)}" stroke-width="1" opacity=".38"/>
+        <path d="M${f(c1x - ah * 1.2)} ${f(cy - ah * 0.5)}L${f(c1x)} ${f(cy)}L${f(c1x - ah * 1.2)} ${f(cy + ah * 0.5)}" stroke-width="1" opacity=".38"/>
+      </g>
+      <g fill="${PAPER}" font-size="${m ? 7.2 : 8.4}" letter-spacing="1.1" opacity=".7" text-anchor="middle" font-family="'Space Grotesk',system-ui,sans-serif">
+        <text transform="translate(${f(dxx + 11)} ${f((d0 + d1) / 2)}) rotate(90)">200</text>
+        <text x="${f((c0x + c1x) / 2 + 6)}" y="${f(cy - 11)}">124</text>
+      </g>`;
+
+    /* the alphabet, as a measure hung from the strip's cut top edge */
+    const n26 = 26, tickLen = m ? 7 : 11;
+    let scale = '';
+    for (let i = 0; i < n26; i++) {
+      const t = i / (n26 - 1);
+      const x = strip[0][0] + (strip[1][0] - strip[0][0]) * t;
+      const y = strip[0][1] + (strip[1][1] - strip[0][1]) * t;
+      const last = i === n26 - 1;
+      const l = last ? tickLen * 2 : (i % 5 === 0 ? tickLen * 1.5 : tickLen);
+      scale += `<path d="M${f(x)} ${f(y)}V${f(y + (i === 0 ? tickLen * 1.6 : l))}" stroke="${i === 0 ? BLUE : PAPER}" stroke-width="${i === 0 ? 2.2 : last ? 2 : 1}" opacity="${i === 0 || last ? 1 : 0.4}"/>`;
+    }
+
+    /* ---- callouts ---- */
+    const call = m
+      ? [{ t: '01 BOWL', p: [68, -68], x: 20, y: 192, a: 'start' },
+         { t: '03 COUNTER', p: [44, 44], x: 20, y: 208, a: 'start' },
+         { t: '02 STEM', p: [92, -92], x: 20, y: 224, a: 'start' }]
+      : [{ t: '02 STEM', p: [99, -96], x: w * 0.575, y: h * 0.338, a: 'start' },
+         { t: '01 BOWL', p: [70, -70], x: w * 0.575, y: h * 0.425, a: 'start' },
+         { t: '03 COUNTER', p: [44, 44], x: w * 0.575, y: h * 0.655, a: 'start' }];
+    L.call = call;
+
+    const labels = call.map((c, i) => {
+      const ax = cx + c.p[0] * s, ay = cy + c.p[1] * s;
+      const k = c.a === 'end' ? -1 : 1;
+      return `<path id="ld${i}" d="M${f(c.x + (k > 0 ? -8 : 8))} ${f(c.y - 3.4)}h${f(k * 8)}L${f(ax)} ${f(ay)}" fill="none" stroke="${PAPER}" stroke-width="1" opacity=".7" ${m ? 'visibility="hidden"' : ''}/>` +
+        `<text class="m" id="co${i}" x="${f(c.x)}" y="${f(c.y)}" font-size="${m ? 8.4 : 9.6}" fill="${m ? INK : PAPER}" letter-spacing="${m ? 1.3 : 1.7}" text-anchor="${c.a}">${c.t}</text>`;
+    }).join('');
+
+    /* ---- masthead, title ---- */
+    const hx = m ? 20 : 44;
+    const micro = m ? 8.8 : 10.4, small = m ? 8.2 : 9.4;
+    const mast = `
+      <g>
+        <text class="m" x="${hx}" y="${m ? 46 : 66}" font-size="${m ? 22 : 30}" fill="${INK}" letter-spacing="${m ? 1 : 1.4}" font-weight="700">021</text>
+        <text class="m" x="${m ? hx + 44 : hx + 62}" y="${m ? 46 : 66}" font-size="${micro}" fill="${INK}" letter-spacing="${m ? 1.5 : 2}" opacity=".55">/100</text>
+        <path d="M${hx} ${m ? 58 : 80}H${hx + (m ? 84 : 128)}" stroke="${INK}" stroke-width="2.2"/>
+        <text class="m" x="${hx}" y="${m ? 74 : 98}" font-size="${small}" fill="${INK}" letter-spacing="${m ? 1.4 : 1.7}">THE HUNDRED</text>
+        <text class="m" x="${hx}" y="${m ? 88 : 114}" font-size="${small}" fill="${INK}" letter-spacing="${m ? 1.4 : 1.7}" opacity=".55">ART NOUVEAU</text>
+      </g>`;
+
+    const ti = m
+      ? { x: w - 20, y: 152, sz: 42, sx: w - 20, sy: 172 }
+      : { x: w - 44, y: h * 0.60, sz: 74, sx: w - 44, sy: h * 0.60 + 26 };
+    const title = `
+      <g>
+        <text x="${f(ti.x)}" y="${f(ti.y)}" font-family="'Instrument Serif',Georgia,serif" font-style="italic" font-size="${ti.sz}" fill="${INK}" text-anchor="end">Sort</text>
+        <text class="m" x="${f(ti.sx)}" y="${f(ti.sy)}" font-size="${m ? 7.8 : 9}" fill="${m ? INK : INK}" fill-opacity="${m ? 0.55 : 0.6}" letter-spacing="${m ? 1.2 : 1.7}" text-anchor="end">ALPHABET / ONE</text>
+      </g>`;
+
+    /* ---- registration target ---- */
+    const rx = m ? 42 : w - 60, ry = m ? h - 46 : h * 0.60 + 68, rr = m ? 12 : 15;
+    const reg = `
+      <g stroke="${INK}" fill="none" opacity=".5">
+        <circle cx="${rx}" cy="${ry}" r="${rr}" stroke-width="1"/>
+        <path d="M${rx - rr - 6} ${ry}H${rx - rr}M${rx + rr} ${ry}H${rx + rr + 6}M${rx} ${ry - rr - 6}V${ry - rr}M${rx} ${ry + rr}V${ry + rr + 6}" stroke-width="1"/>
+      </g>
+      <circle id="dot" cx="${rx}" cy="${ry}" r="${m ? 3.4 : 4}" fill="${BLUE}"/>`;
+    L.dotHome = [rx, ry];
+
+    stage.innerHTML = `
+      <defs>
+        <clipPath id="stripClip"><path d="M${strip.map((p) => f(p[0]) + ' ' + f(p[1])).join('L')}Z"/></clipPath>
+        <mask id="mPlate" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}">
+          <rect width="${w}" height="${h}" fill="#000"/>
+          <polygon points="${pts(strip)}" fill="#fff"/>
+          <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(100 * s)}" fill="#000"/>
+          <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(62 * s)}" fill="#fff"/>
+          <polygon points="${stemPts}" fill="#000"/>
+        </mask>
+        <mask id="mNoHole" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}">
+          <rect width="${w}" height="${h}" fill="#fff"/>
+          <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(100 * s)}" fill="#000"/>
+          <polygon points="${stemPts}" fill="#000"/>
+        </mask>
+        <mask id="mHole" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}">
+          <rect width="${w}" height="${h}" fill="#000"/>
+          <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(100 * s)}" fill="#fff"/>
+          <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(62 * s)}" fill="#000"/>
+          <polygon points="${stemPts}" fill="#fff"/>
+        </mask>
+      </defs>
+
+      <rect width="${w}" height="${h}" fill="${PAPER}"/>
+
+      <polygon points="${pts(warm.map((p) => [p[0] + 14, p[1] + 18]))}" fill="${SHADE}"/>
+      <polygon points="${pts(warm)}" fill="${SIENNA}"/>
+      <polygon points="${pts(strip.map((p) => [p[0] + 12, p[1] + 16]))}" fill="${SHADE}" mask="url(#mNoHole)"/>
+
+      <g id="blue" fill="${BLUE}">
+        <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(100 * s)}"/>
+        <polygon points="${stemPts}"/>
+      </g>
+
+      <g mask="url(#mHole)" stroke="rgba(16,12,8,.16)" fill="none" stroke-width="${m ? 1.2 : 1.4}">
+        <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(100 * s)}"/>
+        <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(62 * s)}"/>
+        <polygon points="${stemPts}"/>
+      </g>
+
+      <rect width="${w}" height="${h}" fill="${INK}" mask="url(#mPlate)"/>
+      <path d="M${f(strip[0][0])} ${f(strip[0][1])}L${f(strip[1][0])} ${f(strip[1][1])}M${f(strip[3][0])} ${f(strip[3][1])}L${f(strip[2][0])} ${f(strip[2][1])}" stroke="${PAPER}" stroke-width="1.6" opacity=".3"/>
+      <path d="M${f(strip[1][0])} ${f(strip[1][1])}L${f(strip[2][0])} ${f(strip[2][1])}" stroke="${PAPER}" stroke-width="${m ? 3 : 4}" opacity=".1"/>
+
+      ${geom}
+      ${scale}
+      <g>${labels}</g>
+      ${mast}
+      ${title}
+      ${reg}
+    `;
+    L.dot = document.getElementById('dot');
+  }
+
+  /* ---------- registration: the blue sheet slides under the cut ---------- */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const REST = [4.5, 0];
+  let dx = REST[0], dy = REST[1], tx = REST[0], ty = REST[1], lastMove = -1e9, phase = 1.1;
+
+  function frame() {
+    dx += (tx - dx) * 0.10;
+    dy += (ty - dy) * 0.10;
+    const g = document.getElementById('blue');
+    if (g && L.cx) g.setAttribute('transform',
+      `translate(${f(dx)} ${f(dy)}) translate(${f(L.cx)} ${f(L.cy)}) scale(1.012) translate(${f(-L.cx)} ${f(-L.cy)})`);
+    if (L.dot) {
+      L.dot.setAttribute('cx', f(L.dotHome[0] + (dx - REST[0]) * 0.45));
+      L.dot.setAttribute('cy', f(L.dotHome[1] + (dy - REST[1]) * 0.45));
+    }
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', (ev) => {
+    tx = REST[0] + clamp((ev.clientX - L.cx) / (L.w * 0.16), -1, 1) * (MOB() ? 15 : 22);
+    ty = 0;
+    lastMove = performance.now();
+  }, { passive: true });
+
+  let prev = performance.now();
+  function tick(now) {
+    if (now - lastMove > 2400 && !reduce.matches) {
+      phase += (now - prev) * 0.0004;
+      tx = REST[0] + Math.sin(phase) * 10;
+      ty = 0;
+    }
+    prev = now;
+    frame();
+  }
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 90); });
+  layout();
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((t) => { prev = t; requestAnimationFrame(tick); });
+})();
+</script>
+</body>
+</html>
