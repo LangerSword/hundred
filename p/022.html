@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>022 — Vow</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --field:#202726;
+  --pale:#dee3e2;
+  --mint:#6ce5cd;
+  --violet:#b859cf;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--field)}
+body{color:var(--pale);font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.sheet{position:fixed;inset:0;overflow:hidden;background:var(--field)}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ver{opacity:.74;transition:opacity .5s ease}
+.ver.on{opacity:1}
+</style>
+</head>
+<body>
+<main class="sheet" aria-label="Vow — a poem set inside one letter">
+  <h1 class="sr">Vow: a colossal serif A cut in stone, a four-line vow set in the letter's own voids</h1>
+  <svg id="stage" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const SERIF = '"Instrument Serif",serif';
+  const SANS = '"Instrument Sans",sans-serif';
+  const VERSE = [['a vow'], ['holds'], ['the axis'], ['still']];
+  const AT = [0.450, 0.566, 0.721, 0.850];
+
+  /* Instrument Serif cap A, measured off the bundled file: 0.730 cap, 0.493 ink, -0.018 left bearing */
+  const CAP = 0.730, INKW = 0.493, LSB = -0.018;
+  /* the letter's interior, read off its run lengths: [fraction of cap, void half-width in em] */
+  const VP = [
+    [0.240, 0.004], [0.300, 0.0155], [0.384, 0.0305], [0.466, 0.0450],
+    [0.548, 0.0595], [0.603, 0.0685], [0.685, 0.0830], [0.795, 0.1035],
+    [0.877, 0.1185], [0.932, 0.1240], [0.960, 0.1110]
+  ];
+  const voidAt = (t) => {
+    if (t <= VP[0][0] || t >= VP[VP.length - 1][0]) return 0;
+    for (let i = 1; i < VP.length; i++) {
+      if (t <= VP[i][0]) {
+        const [t0, a] = VP[i - 1], [t1, b] = VP[i];
+        return a + (b - a) * (t - t0) / (t1 - t0);
+      }
+    }
+    return 0;
+  };
+
+  const svg = document.getElementById('stage');
+  const E = (t, a) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    return e;
+  };
+  const TX = (s, a) => { const e = E('text', a); e.textContent = s; return e; };
+  const LN = (x1, y1, x2, y2, st, op, sw) => E('line', {
+    x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1),
+    stroke: st || 'var(--pale)', 'stroke-width': sw || 1, opacity: op
+  });
+  const LBL = (s, x, y, size, track, color, anchor, op) => {
+    const e = TX(s, {
+      x: x.toFixed(1), y: y.toFixed(1), 'font-family': SANS, 'font-size': size,
+      'letter-spacing': track, fill: color || 'var(--pale)', 'text-anchor': anchor || 'middle'
+    });
+    if (op != null) e.setAttribute('opacity', op);
+    return e;
+  };
+
+  let W = 0, H = 0, M = false;
+  let G = {};
+  let lines = [];
+  let plumb = null, prog = null;
+  let lit = -2;
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function build() {
+    W = innerWidth; H = innerHeight; M = W < 720;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.textContent = '';
+
+    const pad = M ? 14 : 34;
+    const corBot = pad + (M ? 52 : 50);
+    const inkW = M ? W * 1.34 : 527;
+    const fs = inkW / INKW;
+    const cap = fs * CAP;
+    const apex = M ? corBot + 18 : corBot + 36;
+    const base = apex + cap;
+    const ledge = base;
+    const closeY = H - pad;
+    const vSize = M ? 15 : 20;
+
+    const ax = W / 2;
+    const inkL = ax - inkW / 2, inkR = ax + inkW / 2;
+
+    G = { pad, corBot, apex, base, cap, fs, inkL, inkR, inkW, ledge, closeY, vSize };
+
+    /* ---------- defs ---------- */
+    const defs = E('defs', {});
+    const fw = M ? 15 : 21;
+    const flute = E('pattern', { id: 'flute', width: fw, height: 8, patternUnits: 'userSpaceOnUse' });
+    flute.appendChild(E('line', { x1: 0.5, y1: 0, x2: 0.5, y2: 8, stroke: 'var(--mint)', 'stroke-width': 1.4, opacity: .34 }));
+    flute.appendChild(E('line', { x1: fw - 5.8, y1: 0, x2: fw - 5.8, y2: 8, stroke: 'var(--pale)', 'stroke-width': 4.2, opacity: .6 }));
+    flute.appendChild(E('line', { x1: fw - 1.2, y1: 0, x2: fw - 1.2, y2: 8, stroke: 'var(--field)', 'stroke-width': 1, opacity: .1 }));
+    defs.appendChild(flute);
+    svg.appendChild(defs);
+
+    /* ---------- the stone, cut by the plate ---------- */
+    const clip = E('clipPath', { id: 'plate' });
+    clip.appendChild(E('rect', { x: pad, y: pad, width: W - 2 * pad, height: H - 2 * pad }));
+    defs.appendChild(clip);
+
+    const stone = E('g', { 'clip-path': 'url(#plate)' });
+    const attrs = {
+      x: (ax - inkW / 2 - LSB * fs).toFixed(1), y: base.toFixed(1),
+      'font-family': SERIF, 'font-size': fs.toFixed(2), 'text-anchor': 'start'
+    };
+    stone.appendChild(TX('A', { ...attrs, fill: 'var(--pale)' }));
+    stone.appendChild(TX('A', { ...attrs, fill: 'url(#flute)' }));
+    stone.appendChild(TX('A', { ...attrs, fill: 'none', stroke: 'var(--field)', 'stroke-width': M ? 1 : 1.3, opacity: .5 }));
+    svg.appendChild(stone);
+
+    /* ---------- the vow, in the letter's voids ---------- */
+    const vg = E('g', {});
+    lines = [];
+    AT.forEach((t, i) => {
+      const y = apex + cap * t;
+      const vh = voidAt(t) * fs;
+      const el = TX('', {
+        x: (ax - fs * 0.020).toFixed(1), y: (y + vSize * 0.34).toFixed(1), 'font-family': SERIF,
+        'font-size': vSize, 'font-style': 'italic', 'letter-spacing': '.07em',
+        'text-anchor': 'middle', fill: 'var(--pale)', class: 'ver'
+      });
+      VERSE[i].forEach((p) => {
+        const sp = E('tspan', {});
+        sp.textContent = p;
+        el.appendChild(sp);
+      });
+      vg.appendChild(el);
+
+      const dy = y + vSize * 0.78;
+      const datum = LN(ax - fs * 0.020 - vh + 2, dy, ax - fs * 0.020 + vh - 2, dy, 'var(--mint)', .5);
+      vg.appendChild(datum);
+      lines.push({ el, datum, y, vh });
+    });
+    svg.appendChild(vg);
+
+    /* ---------- leaders: the lines pierce the stone and run to the plate's margins ---------- */
+    const lead = E('g', {});
+    const mx = pad + (M ? 0 : 30);
+    if (!M) lines.forEach((L) => {
+      for (const sx of [-1, 1]) {
+        const x0 = sx < 0 ? (M ? pad : mx) : (M ? W - pad : W - mx);
+        const xj = ax + sx * (inkW / 2 + (M ? 12 : 18));
+        lead.appendChild(LN(x0, L.y, xj, L.y, 'var(--pale)', .2));
+        lead.appendChild(LN(xj, L.y - 4, xj, L.y + 4, 'var(--mint)', .55));
+      }
+    });
+    if (!M) {
+      for (const sx of [-1, 1]) {
+        const x = sx < 0 ? mx : W - mx;
+        lead.appendChild(LN(x, apex - 12, x, H - pad - 10, 'var(--pale)', .42, 1.4));
+        for (const yy of [apex, base]) lead.appendChild(LN(x - 5, yy, x + 5, yy, 'var(--pale)', .5));
+        const lab = LBL(Math.round(fs / W * 100) + ' VW', x + sx * 11, (apex + base) / 2, 7.2, '.26em',
+          'var(--pale)', 'middle', .4);
+        lab.setAttribute('transform', `rotate(-90 ${x + sx * 11} ${(apex + base) / 2})`);
+        lead.appendChild(lab);
+      }
+    }
+    svg.appendChild(lead);
+
+    /* ---------- ordinals at the margin, mirrored ---------- */
+    const ord = E('g', {});
+    if (!M) lines.forEach((L, i) => {
+      for (const sx of [-1, 1]) {
+        const x = M ? (sx < 0 ? ax - L.vh - 12 : ax + L.vh + 12) : (sx < 0 ? mx - 12 : W - mx + 12);
+        ord.appendChild(LBL(['i', 'ii', 'iii', 'iv'][i], x, L.y - (M ? 5 : 4.5), M ? 6.4 : 7.6, '.2em',
+          'var(--mint)', M ? 'middle' : (sx > 0 ? 'start' : 'end'), .85));
+      }
+    });
+    svg.appendChild(ord);
+
+    /* ---------- the plate's datum, at the letter's crossbar ---------- */
+    if (!M) {
+      const yd = apex + cap * 0.647;
+      const dg = E('g', {});
+      dg.appendChild(LN(pad + 6, yd, W - pad - 6, yd, 'var(--pale)', .12));
+      for (const sx of [-1, 1]) {
+        const x = sx < 0 ? pad + 6 : W - pad - 6;
+        dg.appendChild(LN(x, yd - 4, x, yd + 4, 'var(--mint)', .4));
+      }
+      svg.appendChild(dg);
+    }
+
+    /* ---------- cornice ---------- */
+    const corn = E('g', {});
+    corn.appendChild(LN(pad, corBot, W - pad, corBot, 'var(--pale)', .42));
+    corn.appendChild(LN(pad, corBot + 4.2, W - pad, corBot + 4.2, 'var(--mint)', .58, 2.5));
+    corn.appendChild(LN(pad, corBot + 7.4, W - pad, corBot + 7.4, 'var(--pale)', .14));
+    if (M) {
+      corn.appendChild(LBL('VOW', ax, pad + 15, 9.5, '.42em', 'var(--pale)', 'middle', .95));
+      corn.appendChild(LBL('022 / 100', ax, pad + 27, 6.2, '.34em', 'var(--mint)', 'middle', 1));
+      corn.appendChild(LBL('NEOCLASSICISM', ax, pad + 39, 5.6, '.3em', 'var(--pale)', 'middle', .55));
+    } else {
+      const labY = pad + 20;
+      corn.appendChild(LBL('THE HUNDRED', pad + 2, labY + 2, 8.2, '.24em', 'var(--pale)', 'start', .78));
+      corn.appendChild(LBL('NEOCLASSICISM', W - pad - 2, labY + 2, 8.2, '.24em', 'var(--pale)', 'end', .78));
+      corn.appendChild(LBL('VOW', ax, labY - 3, 11.5, '.42em', 'var(--pale)', 'middle', .95));
+      corn.appendChild(LBL('022 / 100', ax, labY + 11, 6.8, '.34em', 'var(--mint)', 'middle', 1));
+    }
+    const stp = M ? 13 : 20;
+    for (let x = ax + stp; x < W - pad - 10; x += stp) {
+      const k = Math.round((x - ax) / stp);
+      const hh = k % 3 === 0 ? (M ? 6 : 10) : (M ? 3.5 : 5);
+      for (const sx of [1, -1]) {
+        const xx = sx > 0 ? x : W - x;
+        corn.appendChild(LN(xx, corBot + 4, xx, corBot + 4 + hh, 'var(--mint)', k % 3 === 0 ? .62 : .26));
+      }
+    }
+    svg.appendChild(corn);
+
+    /* ---------- plate frame ---------- */
+    const frm = E('g', {});
+    for (const yy of [pad, H - pad]) frm.appendChild(LN(pad, yy, W - pad, yy, 'var(--pale)', .46));
+    for (const xx of [pad, W - pad]) frm.appendChild(LN(xx, pad, xx, H - pad, 'var(--pale)', .46));
+    const cm = 11, arm = 9;
+    for (const [cx, cy, sx, sy] of [[cm, cm, 1, 1], [W - cm, cm, -1, 1], [cm, H - cm, 1, -1], [W - cm, H - cm, -1, -1]]) {
+      frm.appendChild(LN(cx, cy, cx + arm * sx, cy, 'var(--pale)', .42));
+      frm.appendChild(LN(cx, cy, cx, cy + arm * sy, 'var(--pale)', .42));
+    }
+    svg.appendChild(frm);
+
+    /* ---------- the thread ---------- */
+    const th = E('g', {});
+    th.appendChild(LN(ax + .5, corBot + 6, ax + .5, closeY + 6, 'var(--violet)', .42, 1));
+    prog = LN(ax + .5, corBot + 6, ax + .5, corBot + 6, 'var(--violet)', .8, 1);
+    th.appendChild(prog);
+
+    plumb = E('g', {});
+    plumb.appendChild(E('path', { d: 'M0 -4.4 L4.4 0 L0 4.4 L-4.4 0 Z', fill: 'var(--violet)' }));
+    const rule = LN(-20, 0, 20, 0, 'var(--violet)', .7, 1);
+    const capL = E('path', { d: 'M-3.6 -3.6 L0 0 L-3.6 3.6 Z', fill: 'var(--violet)' });
+    const capR = E('path', { d: 'M3.6 -3.6 L0 0 L3.6 3.6 Z', fill: 'var(--violet)' });
+    plumb.appendChild(rule); plumb.appendChild(capL); plumb.appendChild(capR);
+    plumb = Object.assign(plumb, { rule, capL, capR });
+    th.appendChild(plumb);
+    svg.appendChild(th);
+
+    G.top = corBot + 6;
+    G.bot = closeY + 6;
+    st.pos = Math.max(G.top, Math.min(G.bot, st.pos || (apex + base) / 2));
+  }
+
+  /* ---------- the reading ---------- */
+  const st = { pos: 0, dir: 1, target: null, lastPtr: -1e9 };
+  const ease = (t) => t * t * (3 - 2 * t);
+
+  function nearest(y) {
+    let bi = -1, bd = 1e9;
+    for (let i = 0; i < lines.length; i++) {
+      const d = Math.abs(lines[i].y - y);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return { i: bi, d: bd };
+  }
+
+  function paint(y) {
+    const ns = nearest(y);
+    const on = ns.d < G.cap * 0.045 ? ns.i : -1;
+    if (lit !== on) {
+      lines.forEach((L, i) => {
+        L.el.classList.toggle('on', i === on);
+        L.datum.setAttribute('stroke', i === on ? 'var(--violet)' : 'var(--mint)');
+        L.datum.setAttribute('opacity', i === on ? 1 : .5);
+      });
+      lit = on;
+    }
+    const t = (y - G.apex) / G.cap;
+    const vh = Math.max(10, voidAt(t) * G.fs);
+    plumb.setAttribute('transform', `translate(${(W / 2).toFixed(1)} ${y.toFixed(1)})`);
+    plumb.rule.setAttribute('x1', (-vh).toFixed(1));
+    plumb.rule.setAttribute('x2', vh.toFixed(1));
+    plumb.capL.setAttribute('transform', `translate(${(-vh).toFixed(1)} 0)`);
+    plumb.capR.setAttribute('transform', `translate(${vh.toFixed(1)} 0)`);
+    prog.setAttribute('y2', Math.max(G.top, y).toFixed(1));
+  }
+
+  let prev = 0;
+  function frame(now) {
+    if (!prev) prev = now;
+    const dt = Math.min(48, now - prev); prev = now;
+    if (!lines.length) { requestAnimationFrame(frame); return; }
+
+    if (st.target != null) {
+      st.pos += (st.target - st.pos) * Math.min(1, dt * 0.016);
+      if (Math.abs(st.target - st.pos) < 0.35) st.pos = st.target;
+      if (now - st.lastPtr > 1400) st.target = null;
+    } else if (!reduce) {
+      const ns = nearest(st.pos);
+      const k = 0.12 + 0.88 * ease(Math.min(1, ns.d / 46));
+      st.pos += st.dir * (dt / 14000) * (G.bot - G.top) * k;
+      if (st.pos >= G.bot) { st.pos = G.bot; st.dir = -1; }
+      if (st.pos <= G.top) { st.pos = G.top; st.dir = 1; }
+    }
+    paint(st.pos);
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', (e) => {
+    if (!G.bot) return;
+    st.target = Math.max(G.top, Math.min(G.bot, e.clientY));
+    st.lastPtr = performance.now();
+  }, { passive: true });
+
+  let rt = 0;
+  addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { build(); paint(st.pos); }, 120);
+  });
+
+  const go = () => { build(); paint(st.pos); requestAnimationFrame(frame); };
+  document.fonts.ready.then(go).catch(go);
+  setTimeout(() => { if (!lines.length) go(); }, 1500);
+})();
+</script>
+</body>
+</html>
