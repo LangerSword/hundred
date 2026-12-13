@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>087 — Register</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{--paper:#e4e9e2;--ink:#243121;--v:#a817d3;--g:#367722}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper)}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  #stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<h1 class="sr">Register: the word Press struck twice, the second and third impressions crept off the first</h1>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const C = {paper:'#e4e9e2', ink:'#243121', v:'#a817d3', g:'#367722'};
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const ref = document.createElement('canvas').getContext('2d');
+  const f = (n) => (+n).toFixed(1);
+
+  let S = null, gV, gG, gCV, gCG, out;
+  let tx = 0, ty = 0, cx = 0, cy = 0;
+
+  function build(){
+    const W = innerWidth, H = innerHeight, M = W < 720;
+    const pad = M ? 12 : 22;
+    const ruleX = W * (M ? 0.245 : 0.336);
+    const gut = M ? 10 : 14;
+    const plateW = ruleX - gut;
+    const plateH = H * (M ? 0.245 : 0.265);
+
+    /* ---- the word ---- */
+    ref.font = '700 200px "Space Grotesk"';
+    const adv200 = [...'PRESS'].reduce((a, c) => a + ref.measureText(c).width, 0) - 0.045 * 200 * 4;
+    const startX = W * (M ? 0.205 : 0.283);
+    const fs = 200 * (W * (M ? 1.17 : 1.075) - startX) / adv200;
+    ref.font = '700 ' + fs + 'px "Space Grotesk"';
+    const capH = ref.measureText('P').actualBoundingBoxAscent;
+    const baseY = H * (M ? 0.525 : 0.60);
+    const capT = baseY - capH;
+    const track = -0.045 * fs;
+
+    let x = startX; const gl = [];
+    for (const ch of 'PRESS') {
+      const m = ref.measureText(ch);
+      gl.push({ch, x, w: m.width, l: x - m.actualBoundingBoxLeft});
+      x += m.width + track;
+    }
+    const Pp = gl[0];
+
+    const word = (fill) => gl.map(g =>
+      `<text x="${f(g.x)}" y="${f(baseY)}" font-size="${f(fs)}" font-family="'Space Grotesk'" font-weight="700" fill="${fill}">${g.ch}</text>`
+    ).join('');
+
+    S = {fs, capH, baseY, capT, startX, ruleX, plateH, W, H, M};
+
+    /* ---- 1. the forme ---- */
+    const bx = plateW * (M ? 0.34 : 0.42), bw = plateW - (M ? 14 : 24) - bx, bh = plateH - (M ? 34 : 46);
+    const quo = (qx, qy) => `<rect x="${f(qx - 4)}" y="${f(qy - 4)}" width="8" height="8" fill="${C.paper}" opacity=".92"/>`;
+    let forme = `<rect width="${f(plateW)}" height="${f(plateH)}" fill="${C.ink}"/>`;
+    if (M) {
+      forme += `<rect x="9.5" y="9.5" width="${f(plateW - 19)}" height="${f(plateH - 19)}" fill="none" stroke="${C.paper}" stroke-opacity=".45"/>`;
+      ref.font = '700 100px "Space Grotesk"';
+      const nw = ref.measureText('087').width - 8;
+      forme += `<text x="${f(pad * 0.55)}" y="${f(plateH - 16)}" font-size="${f((plateW - pad * 1.1) / nw * 100)}" font-family="'Space Grotesk'" font-weight="700" letter-spacing="-0.04em" fill="${C.paper}">087</text>`;
+      forme += `<text x="30" y="${f(plateH - 52)}" font-size="7" letter-spacing="2.4" fill="${C.paper}" opacity=".82" transform="rotate(-90 30 ${f(plateH - 52)})">THE HUNDRED</text>`;
+    } else {
+    forme += `<rect x="10.5" y="10.5" width="${f(plateW - 21)}" height="${f(plateH - 21)}" fill="none" stroke="${C.paper}" stroke-opacity=".42"/>`;
+    for (const fx of [bx * 0.30, bx * 0.72]) forme +=
+      `<line x1="${f(fx)}" y1="10.5" x2="${f(fx)}" y2="${f(plateH - 10.5)}" stroke="${C.paper}" stroke-opacity=".22"/>`;
+    forme += `<rect x="${f(bx)}" y="${f((plateH - bh) / 2)}" width="${f(bw)}" height="${f(bh)}" fill="none" stroke="${C.paper}" stroke-opacity=".85"/>`;
+    forme += `<rect x="${f(bx + 5)}" y="${f((plateH - bh) / 2 + 5)}" width="${f(bw - 10)}" height="${f(bh - 10)}" fill="none" stroke="${C.paper}" stroke-opacity=".26"/>`;
+    forme += quo(bx, (plateH - bh) / 2) + quo(bx + bw, (plateH - bh) / 2) + quo(bx, (plateH + bh) / 2) + quo(bx + bw, (plateH + bh) / 2);
+    forme += `<text x="${f(bx + 13)}" y="${f((plateH + bh) / 2 - 16)}" font-size="${f(Math.min(bw * 0.42, M ? 44 : 104))}" font-family="'Space Grotesk'" font-weight="700" letter-spacing="-0.05em" fill="${C.paper}">087</text>`;
+    const vx = pad + 7, vy = plateH - 22;
+    forme += `<text x="${f(vx)}" y="${f(vy)}" font-size="8.6" letter-spacing="2.7" fill="${C.paper}" opacity=".8" transform="rotate(-90 ${f(vx)} ${f(vy)})">THE HUNDRED</text>`;
+    }
+
+    /* ---- 2. the draughtsman's spine and its rows ---- */
+    const spine = pad + (M ? 30 : 62);
+    const footY = H * 0.905;
+    let sched = `<line x1="${f(spine)}" y1="${f(plateH + 26)}" x2="${f(spine)}" y2="${f(footY)}" stroke="${C.ink}" stroke-opacity=".3"/>`;
+    sched += `<line x1="${f(spine)}" y1="${f(capT)}" x2="${f(spine)}" y2="${f(baseY)}" stroke="${C.ink}" stroke-opacity=".72"/>`;
+    sched += `<line x1="${f(spine - 5)}" y1="${f(capT + .5)}" x2="${f(spine + 5)}" y2="${f(capT + .5)}" stroke="${C.ink}" stroke-opacity=".85"/>`;
+    sched += `<line x1="${f(spine - 5)}" y1="${f(baseY + .5)}" x2="${f(spine + 5)}" y2="${f(baseY + .5)}" stroke="${C.ink}" stroke-opacity=".85"/>`;
+    if (!M) sched += `<text x="${f(spine - 6)}" y="${f((capT + baseY) / 2)}" font-size="8.2" letter-spacing="1.6" fill="${C.ink}" opacity=".78" text-anchor="middle" transform="rotate(-90 ${f(spine - 6)} ${f((capT + baseY) / 2)})">84</text>`;
+
+    const row = (y, label, target, term) => {
+      let s = `<line x1="${f(spine)}" y1="${f(y + .5)}" x2="${f(target)}" y2="${f(y + .5)}" stroke="${C.ink}" stroke-opacity=".55"/>`;
+      if (M) s += `<text x="${pad}" y="${f(y + 3.4)}" font-size="6.4" letter-spacing="1.4" fill="${C.ink}" opacity=".85">${label}</text>`;
+      else {
+        s += `<text x="${pad}" y="${f(y + 3.4)}" font-size="7.6" letter-spacing="1" fill="${C.ink}" opacity=".55">${label === 'CAP' ? '01' : '02'}</text>`;
+        s += `<text x="${pad + 15}" y="${f(y + 3.4)}" font-size="8.8" letter-spacing="2.4" fill="${C.ink}" opacity=".85">${label}</text>`;
+      }
+      if (term === 'elbow') s += `<line x1="${f(target)}" y1="${f(y)}" x2="${f(target)}" y2="${f(capT + 1)}" stroke="${C.ink}" stroke-opacity=".55"/>`;
+      else if (term === 'dot') s += `<circle cx="${f(target)}" cy="${f(y)}" r="3.2" fill="none" stroke="${C.ink}" stroke-opacity=".8"/>`;
+      else s += `<rect x="${f(target - 3)}" y="${f(y - 3)}" width="6" height="6" fill="${C.v}"/>`;
+      return s;
+    };
+    const stemY = baseY - capH * 0.36;
+    if (!M) {
+      const ry = stemY - 26;
+      sched += `<text x="${f(pad + 8)}" y="${f(ry)}" font-size="10.5" letter-spacing="4.4" fill="${C.ink}" opacity=".82" transform="rotate(-90 ${f(pad + 8)} ${f(ry)})">REGISTER</text>`;
+    }
+    sched += row(capT, 'CAP', Pp.l + 30, 'elbow');
+    sched += row(stemY, 'STEM', Pp.l, 'square');
+
+    /* ---- 3. ink legend + live reading, under the baseline ---- */
+    let legend = '';
+    const legY = baseY + H * 0.015;
+    legend += `<line x1="${pad}" y1="${f(legY + .5)}" x2="${f(ruleX)}" y2="${f(legY + .5)}" stroke="${C.ink}" stroke-opacity=".22"/>`;
+    legend += `<rect x="${pad}" y="${f(legY + 10)}" width="27" height="9" fill="${C.v}"/>`;
+    legend += `<rect x="${pad + 31}" y="${f(legY + 10)}" width="27" height="9" fill="${C.g}"/>`;
+    legend += `<text x="${pad}" y="${f(legY + 31)}" font-size="7.2" letter-spacing="1.8" fill="${C.ink}" opacity=".78">P1</text>`;
+    legend += `<text x="${pad + 31}" y="${f(legY + 31)}" font-size="7.2" letter-spacing="1.8" fill="${C.ink}" opacity=".78">P2</text>`;
+    legend += `<line x1="${pad}" y1="${f(legY + 46)}" x2="${f(ruleX)}" y2="${f(legY + 46)}" stroke="${C.ink}" stroke-opacity=".22"/>`;
+    legend += `<text id="out" x="${pad}" y="${f(legY + 62)}" font-size="${M ? 11 : 13}" letter-spacing="1" font-weight="500" fill="${C.ink}">&#916; 0.00 mm</text>`;
+
+    /* ---- 4. the register mark, pinned to the trim corner ---- */
+    const gx = W * (M ? 0.80 : 0.845), gy = H * (M ? 0.075 : 0.105), gr = M ? 22 : 32;
+    const cross = (col, r, op, sw) => `<g stroke="${col}" stroke-opacity="${op}" fill="none" stroke-width="${sw}">
+      <circle cx="${f(gx)}" cy="${f(gy)}" r="${f(r)}"/><circle cx="${f(gx)}" cy="${f(gy)}" r="${f(r * 0.30)}"/>
+      <line x1="${f(gx - r * 1.35)}" y1="${f(gy)}" x2="${f(gx + r * 1.35)}" y2="${f(gy)}"/>
+      <line x1="${f(gx)}" y1="${f(gy - r * 1.35)}" x2="${f(gx)}" y2="${f(gy + r * 1.35)}"/></g>`;
+    const gauge = `<g stroke="${C.ink}" stroke-opacity=".26">
+        <line x1="${f(plateW)}" y1="${f(gy)}" x2="${W}" y2="${f(gy)}"/>
+        <line x1="${f(gx)}" y1="0" x2="${f(gx)}" y2="${f(gy - gr * 1.35)}"/></g>
+      <g id="cV">${cross(C.v, gr, .9, 1.3)}</g><g id="cG">${cross(C.g, gr, .85, 1.3)}</g>` + cross(C.ink, gr, .9, 1.2);
+
+    /* ---- 5. measuring gutter ---- */
+    let ticks = '';
+    for (let y = 10; y < H - 4; y += 6) {
+      const lg = Math.round(y / 6) % 5 === 0;
+      ticks += `<line x1="${f(ruleX - 3 - (lg ? 9 : 4))}" y1="${y}" x2="${f(ruleX - 3)}" y2="${y}" stroke="${C.ink}" stroke-opacity="${lg ? .48 : .2}"/>`;
+    }
+
+    /* ---- 6. the measure band at the base of the sheet ---- */
+    const combY = H * 0.785;
+    let comb = `<line x1="0" y1="${f(combY + .5)}" x2="${f(W)}" y2="${f(combY + .5)}" stroke="${C.ink}" stroke-opacity=".28"/>`;
+    for (let i = 0; i * 5.5 < W; i++) {
+      const x = i * 5.5, lg = i % 4 === 0;
+      comb += `<line x1="${f(x)}" y1="${f(combY)}" x2="${f(x)}" y2="${f(footY)}" stroke="${C.ink}" stroke-opacity="${lg ? .40 : .20}"/>`;
+    }
+    const seg = M ? 12 : 16, nseg = 5, barW = seg * nseg;
+    for (let i = 0; i < nseg; i++) comb +=
+      `<rect x="${f(pad + i * seg)}" y="${f(combY + 1)}" width="${f(seg)}" height="${f(footY - combY - 1)}" fill="${i % 2 ? C.paper : C.ink}"/>`;
+    comb += `<text x="${f(pad)}" y="${f(combY - 7)}" font-size="7" letter-spacing="1.7" fill="${C.ink}" opacity=".76">0</text>`;
+    comb += `<text x="${f(pad + barW)}" y="${f(combY - 7)}" font-size="7" letter-spacing="1.7" fill="${C.ink}" opacity=".76" text-anchor="end">50</text>`;
+
+    const footer = `
+      <line x1="0" y1="${f(footY)}" x2="${f(W)}" y2="${f(footY)}" stroke="${C.ink}" stroke-opacity=".78"/>
+      <line x1="${f(ruleX - 2.5)}" y1="0" x2="${f(ruleX - 2.5)}" y2="${H}" stroke="${C.ink}" stroke-width="5"/>`;
+    const caption = `<text x="${pad}" y="${f(footY + 21)}" font-size="8" letter-spacing="2.2" fill="${C.ink}" opacity=".9">PLATE 087 &#183; FORME INKED</text>`;
+
+    /* ---- 7. the italic hand ---- */
+    const itStr = 'one impression, twice pulled';
+    ref.font = 'italic 100px "Instrument Serif"';
+    const itW = ref.measureText(itStr).width;
+    const itX = ruleX + (M ? 14 : 30);
+    const itSize = (W - pad - itX) / itW * 100;
+    const itY = baseY + H * (M ? 0.10 : 0.115);
+    const it = `<text x="${f(itX)}" y="${f(itY)}" font-size="${f(itSize)}" font-family="'Instrument Serif'" font-style="italic" fill="${C.ink}">${itStr}</text>`;
+
+    stage.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    stage.innerHTML = `
+      <defs>
+        <pattern id="pv" width="3.1" height="3.1" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+          <circle cx="1.55" cy="1.55" r="1.15" fill="${C.v}"/>
+        </pattern>
+        <pattern id="pg" width="2.9" height="2.9" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)">
+          <rect width="2.9" height="1.5" fill="${C.g}"/>
+        </pattern>
+      </defs>
+      <rect width="${W}" height="${H}" fill="${C.paper}"/>
+      <line x1="0" y1="${f(baseY + .5)}" x2="${f(W)}" y2="${f(baseY + .5)}" stroke="${C.ink}" stroke-opacity=".6"/>
+      <g>${forme}</g>
+      <g>${ticks}</g>
+      <g>${footer}</g>
+      <g id="gV" style="mix-blend-mode:multiply">${word(C.v)}</g>
+      <g id="gG" style="mix-blend-mode:multiply">${word(C.g)}</g>
+      <g>${word(C.ink)}</g>
+      <g>${sched}</g>
+      <g>${legend}</g>
+      <g>${gauge}</g>
+      <g>${comb}</g>
+      ${caption}
+      ${it}
+    `;
+
+    gV = document.getElementById('gV'); gG = document.getElementById('gG');
+    gCV = document.getElementById('cV'); gCG = document.getElementById('cG');
+    out = document.getElementById('out');
+    paint(performance.now(), true);
+  }
+
+  /* ---- the press, out of register ---- */
+  function paint(t, still) {
+    if (!S) return;
+    cx += (tx - cx) * (still ? 1 : 0.09);
+    cy += (ty - cy) * (still ? 1 : 0.09);
+    const idle = reduce.matches ? 0 : 1;
+    const bx = Math.sin(t / 2900) * 2.6 * idle;
+    const by = Math.cos(t / 3400) * 2.0 * idle;
+    const k = S.fs / 344;
+    const dxv = -3.4 * k - cx * 0.5 + bx, dyv = -2.6 * k - cy * 0.5 + by;
+    const dxg = 3.8 * k + cx * 0.55 + bx * 0.5, dyg = 3.0 * k + cy * 0.55 + by * 0.5;
+    const rv = -0.52 + (cx / S.fs) * 1.6, rg = 0.66 - (cx / S.fs) * 1.8;
+    gV.setAttribute('transform', `translate(${dxv.toFixed(2)} ${dyv.toFixed(2)}) rotate(${rv.toFixed(3)} ${f(S.startX)} ${f(S.baseY)})`);
+    gG.setAttribute('transform', `translate(${dxg.toFixed(2)} ${dyg.toFixed(2)}) rotate(${rg.toFixed(3)} ${f(S.startX)} ${f(S.baseY)})`);
+    gCV.setAttribute('transform', `translate(${(dxv * 1.2).toFixed(2)} ${(dyv * 1.2).toFixed(2)})`);
+    gCG.setAttribute('transform', `translate(${(dxg * 1.1).toFixed(2)} ${(dyg * 1.1).toFixed(2)})`);
+    out.textContent = '\u0394 ' + ((Math.hypot(dxg - dxv, dyg - dyv) / S.capH * 2 + Math.abs(rg - rv) * 0.5)).toFixed(2) + ' mm';
+  }
+
+  addEventListener('pointermove', (e) => {
+    if (!S) return;
+    tx = (e.clientX / innerWidth - 0.5) * S.fs * 0.10;
+    ty = (e.clientY / innerHeight - 0.5) * S.fs * 0.06;
+  }, { passive: true });
+
+  function frame(now) { paint(now, false); requestAnimationFrame(frame); }
+
+  document.fonts.ready.then(() => {
+    build();
+    addEventListener('resize', build);
+    requestAnimationFrame(frame);
+  });
+})();
+</script>
+</body>
+</html>
