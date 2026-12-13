@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>030 — Signature</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#2a3a3c;
+    --ink:#e7eeef;
+    --vio:#b649f3;
+    --grn:#6cda7b;
+    --hair:rgba(231,238,239,.34);
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .lab{position:absolute;z-index:4;white-space:nowrap}
+  .folio{left:3.4vw;top:4.1vh;font-size:15px;font-weight:700;letter-spacing:.14em;line-height:1;text-transform:uppercase}
+  .folio span{font-size:9.5px;font-weight:400;letter-spacing:.2em;color:rgba(231,238,239,.58);margin-left:9px;vertical-align:2px}
+  .head{right:3.4vw;top:4.1vh;text-align:right;font-size:9px;letter-spacing:.3em;line-height:1.95;color:rgba(231,238,239,.84);text-transform:uppercase}
+  .head b{font-weight:400;display:block;color:rgba(231,238,239,.62);letter-spacing:.26em}
+
+  .title{left:3.4vw;bottom:4.4vh;font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+    font-weight:400;font-size:23px;letter-spacing:.01em;line-height:1;color:var(--ink)}
+  .title em{display:block;font-family:"Space Grotesk",sans-serif;font-style:normal;text-transform:uppercase;
+    font-size:8.5px;letter-spacing:.32em;color:rgba(231,238,239,.62);margin-top:10px}
+
+  .read{font-size:9px;letter-spacing:.18em;color:rgba(231,238,239,.6);line-height:1.5;text-transform:uppercase}
+  .read i{font-style:normal;color:rgba(231,238,239,.85);letter-spacing:.12em}
+  .read b{font-weight:400;display:block;margin-bottom:3px;color:rgba(231,238,239,.58);font-size:7.5px;letter-spacing:.3em}
+
+  @media (max-width:760px){
+    .folio{left:6.2vw;top:4.4vh;font-size:14px}
+    .folio span{font-size:8px;margin-left:5px}
+    .head{right:6.2vw;top:4.4vh;font-size:7.5px;letter-spacing:.22em}
+    .title{left:6.2vw;bottom:5vh;font-size:18px}
+    .title em{font-size:7px;letter-spacing:.26em;margin-top:8px}
+    .read{font-size:7.5px;letter-spacing:.14em}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page" aria-label="Signature — a plotted autograph on a ruled hairline">
+  <h1 class="sr">Signature: an autograph drawn by a drafting arm onto a single ruled hairline</h1>
+
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g id="gRule"></g>
+    <g id="gTicks"></g>
+    <g id="gVline"></g>
+    <g id="gDim"></g>
+    <g id="gEscape"></g>
+    <g id="gInk"></g>
+    <g id="gArc"></g>
+    <g id="gArm"></g>
+    <g id="gHead"></g>
+    <g id="gMarks"></g>
+  </svg>
+
+  <div class="lab folio">030<span>/ 100</span></div>
+  <div class="lab head">The Hundred<b>Minimalism</b></div>
+  <div class="lab title">Signature<em>Plotted, not written</em></div>
+  <div class="lab read" id="read"></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in (a || {})) e.setAttribute(k, a[k]); return e; };
+  const mob = () => innerWidth <= 760;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* the autograph, normalised: x across, y down, its baseline sitting on the rule */
+  const autograph = () => {
+    const B = .80, LEAN = .30;
+    const strokes = [];
+    strokes.push([[.008,.84],[.020,.62],[.032,.38],[.046,.18],[.062,.075],[.080,.035],[.100,.028],[.120,.055],
+                  [.130,.155],[.126,.33],[.114,.53],[.098,.70],[.084,.795]]);
+    const humps = [
+      { w: .072, ry: .108, a: .024 }, { w: .074, ry: .128, a: .026 }, { w: .070, ry: .172, a: .024 },
+      { w: .072, ry: .104, a: .023 }, { w: .074, ry: .120, a: .025 }
+    ];
+    let x0 = .104;
+    for (const H of humps) {
+      const st = [];
+      for (let k = 0; k <= 22; k++) {
+        const u = k / 22;
+        st.push([x0 + H.w * u - H.a * Math.sin(2 * Math.PI * u), (B - H.ry) + H.ry * Math.cos(2 * Math.PI * u)]);
+      }
+      strokes.push(st);
+      x0 += H.w;
+    }
+    strokes.push([[x0 + .030, .780], [x0 + .082, .742], [x0 + .144, .700], [x0 + .210, .644], [x0 + .272, .568],
+                  [x0 + .322, .484], [x0 + .364, .406], [x0 + .398, .342], [x0 + .428, .308], [x0 + .462, .297], [x0 + .508, .297]]);
+    const all = [].concat(...strokes);
+    const lean = ([x, y]) => [x + (B - y) * LEAN, y];
+    const q = all.map(lean);
+    const minx = Math.min(...q.map((v) => v[0])), maxx = Math.max(...q.map((v) => v[0]));
+    return strokes.map((st) => st.map((v) => { const [x, y] = lean(v); return [(x - minx) / (maxx - minx), y]; }));
+  };
+  const PTS = autograph();
+
+  const G = (id) => document.getElementById(id);
+  const groups = ['gRule','gTicks','gVline','gDim','gEscape','gInk','gArc','gArm','gHead','gMarks'].map(G);
+
+  let L = {}, hit, ghost, inkG, segs = [], bound = 0, len = 0;
+  let armPath, armRails, head, lamp, dot, nibT, arcInd, hlTick, readEl, endPt;
+  let ang = -0.9, tAng = -0.9, px = -1e4, py = -1e4, inside = false;
+  let run = 0, last = 0;
+
+  const cr = (p) => {
+    let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || p[i + 1];
+      d += ` C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)} ${(b[1] + (c[1] - a[1]) / 6).toFixed(1)} ` +
+           `${(c[0] - (e[0] - b[0]) / 6).toFixed(1)} ${(c[1] - (e[1] - b[1]) / 6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`;
+    }
+    return d;
+  };
+
+  function layout() {
+    const w = innerWidth, h = innerHeight, m = mob();
+    G('stage').setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    const base = h * (m ? 0.545 : 0.565);
+    const px0 = w * (m ? 0.155 : 0.108);
+    const sigW = m ? w * 0.585 : Math.min(w * 0.335, h * 0.545);
+    const sigH = sigW * 0.36;
+    const sigX = m ? w * 0.205 : w * 0.200;
+    const sigTop = base - sigH * 0.80;
+    const pivY = base + (m ? h * 0.070 : h * 0.115);
+    const arcR = m ? 24 : 40;
+    L = { w, h, m, base, px0, sigX, sigW, sigH, sigTop, pivY, arcR };
+
+    groups.forEach((g) => (g.textContent = ''));
+    segs = []; bound = 0;
+
+    /* 1 · the ruled hairline, full bleed */
+    G('gRule').appendChild(el('line', { x1: 0, y1: base, x2: w, y2: base, stroke: 'var(--hair)', 'stroke-width': 1.1 }));
+
+    /* 2 · its increments */
+    const step = m ? 15 : 22.5, tg = G('gTicks');
+    let d = '';
+    for (let x = 0, i = 0; x <= w + 1; x += step, i++) {
+      const l = i % 4 === 0 ? (m ? 6 : 9) : (m ? 3 : 4.5);
+      d += `M${x.toFixed(1)} ${base} v${l}`;
+    }
+    tg.appendChild(el('path', { d, stroke: 'var(--ink)', 'stroke-width': .8, opacity: .18 }));
+    hlTick = el('line', { x1: -20, y1: base, x2: -20, y2: base + (m ? 11 : 16), stroke: 'var(--vio)', 'stroke-width': 1.5, opacity: 0 });
+    tg.appendChild(hlTick);
+
+    /* 3 · vertical register, full bleed, with a registration tick at the crossing */
+    G('gVline').appendChild(el('line', { x1: px0, y1: 0, x2: px0, y2: h, stroke: 'var(--ink)', 'stroke-width': 1, opacity: .15 }));
+    G('gVline').appendChild(el('line', { x1: px0, y1: base - (m ? 16 : 24), x2: px0, y2: base + (m ? 10 : 14), stroke: 'var(--ink)', 'stroke-width': 1.6, opacity: .62 }));
+
+    /* 4 · dimension of the written height */
+    const xd = sigX - (m ? 10 : 32), dg = G('gDim');
+    dg.appendChild(el('path', {
+      d: `M${xd} ${sigTop} V${base} M${xd - 4} ${sigTop} h8 M${xd - 4} ${base} h8`,
+      stroke: 'var(--ink)', 'stroke-width': .9, fill: 'none', opacity: .4
+    }));
+    const dl = el('text', {
+      x: xd - 5, y: (sigTop + base) / 2, fill: 'var(--ink)', opacity: '.58', 'font-size': m ? 7 : 8.5,
+      'font-family': 'Space Grotesk', 'letter-spacing': '1.2', 'text-anchor': 'middle',
+      transform: `rotate(-90 ${xd - 5} ${(sigTop + base) / 2})`
+    });
+    dl.textContent = String(Math.round(sigH));
+    dg.appendChild(dl);
+
+    /* 5 · protractor ring, pivot housing, state lamp */
+    const ag = G('gArc');
+    ag.appendChild(el('circle', { cx: px0, cy: pivY, r: arcR, fill: 'none', stroke: 'var(--ink)', 'stroke-width': .9, opacity: .3 }));
+    ag.appendChild(el('circle', { cx: px0, cy: pivY, r: arcR * .6, fill: 'none', stroke: 'var(--ink)', 'stroke-width': .7, opacity: .14 }));
+    let ad = '';
+    for (let a = 0; a < 360; a += 10) {
+      const r2 = arcR + (a % 90 === 0 ? (m ? 7 : 11) : (m ? 3.5 : 5.5));
+      const ra = (a * Math.PI) / 180;
+      ad += `M${(px0 + Math.cos(ra) * arcR).toFixed(1)} ${(pivY + Math.sin(ra) * arcR).toFixed(1)} L${(px0 + Math.cos(ra) * r2).toFixed(1)} ${(pivY + Math.sin(ra) * r2).toFixed(1)}`;
+    }
+    ag.appendChild(el('path', { d: ad, stroke: 'var(--ink)', 'stroke-width': .8, opacity: .32 }));
+    ag.appendChild(el('line', { x1: px0 - arcR * .6, y1: pivY, x2: px0 + arcR * .6, y2: pivY, stroke: 'var(--ink)', 'stroke-width': .7, opacity: .2 }));
+    ag.appendChild(el('line', { x1: px0, y1: pivY - arcR * .6, x2: px0, y2: pivY + arcR * .6, stroke: 'var(--ink)', 'stroke-width': .7, opacity: .2 }));
+
+    const s = m ? 9 : 12;
+    ag.appendChild(el('path', {
+      d: `M${px0 - s} ${pivY - s} h${s * 2} v${s * 2} h${-s * 2} Z M${px0 - s} ${pivY - s} l${s * 2} ${s * 2} M${px0 + s} ${pivY - s} l${-s * 2} ${s * 2}`,
+      fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1, opacity: .8
+    }));
+    lamp = el('rect', { x: px0 + s + 4, y: pivY - s - 1, width: 4, height: 4, fill: 'var(--grn)' });
+    ag.appendChild(lamp);
+    arcInd = el('rect', { x: -2, y: -2, width: 4, height: 4, fill: 'var(--vio)' });
+    ag.appendChild(arcInd);
+
+    /* 6 · the autograph, mapped onto the rule, drawn as pressure segments */
+    const strokes = PTS.map((st) => st.map(([x, y]) => [sigX + x * sigW, sigTop + y * sigH]));
+    const dPath = strokes.map(cr).join(' ');
+    const ig = G('gInk');
+    ghost = el('path', { d: dPath, fill: 'none', stroke: 'var(--vio)', 'stroke-width': .9, opacity: .26, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    hit = el('path', { d: dPath, fill: 'none', stroke: 'none' });
+    inkG = el('g', {});
+    ig.appendChild(ghost); ig.appendChild(inkG); ig.appendChild(hit);
+    len = hit.getTotalLength();
+
+    const count = Math.max(40, Math.round(len / (m ? 2.4 : 2.8)));
+    const wf = m ? 2.6 : 3.2;
+    for (let i = 0; i < count; i++) {
+      const a = hit.getPointAtLength((i * len) / count);
+      const b = hit.getPointAtLength(((i + 1) * len) / count);
+      const dx = b.x - a.x, dy = b.y - a.y, ds = Math.hypot(dx, dy) || 1;
+      const down = Math.max(0, dy / ds), up = Math.max(0, -dy / ds);
+      const t = i / count;
+      const taper = Math.min(1, Math.min(t, 1 - t) * 14 + 0.35);
+      const wgt = wf * taper * (0.40 + 0.95 * down + 0.12 * up);
+      segs.push(el('path', {
+        d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`,
+        stroke: 'var(--vio)', 'stroke-width': wgt.toFixed(2), 'stroke-linecap': 'round', opacity: reduce ? 1 : 0
+      }));
+      inkG.appendChild(segs[segs.length - 1]);
+    }
+
+    /* 7 · the seal, and the hairline that leaves the page */
+    endPt = strokes[strokes.length - 1][strokes[strokes.length - 1].length - 1];
+    const eg = G('gEscape');
+    const ex = w - (m ? 18 : 30);
+    eg.appendChild(el('line', { x1: endPt[0] + 3, y1: endPt[1], x2: ex, y2: endPt[1], stroke: 'var(--grn)', 'stroke-width': 1, opacity: .4 }));
+    eg.appendChild(el('line', { x1: ex, y1: endPt[1] - 5, x2: ex, y2: endPt[1] + 5, stroke: 'var(--grn)', 'stroke-width': 1, opacity: .4 }));
+    eg.appendChild(el('rect', { x: endPt[0] - 3, y: endPt[1] - 3, width: 6, height: 6, fill: 'var(--grn)' }));
+    eg.appendChild(el('line', { x1: endPt[0] + 13, y1: endPt[1] + 2, x2: endPt[0] + 13, y2: base, stroke: 'var(--grn)', 'stroke-width': .8, opacity: .28 }));
+    /* 8 · arm + head, redrawn per frame */
+    const gg = G('gArm');
+    armRails = el('path', { fill: 'none', stroke: 'var(--ink)', 'stroke-width': .8, opacity: .34 });
+    armPath = el('path', { fill: 'none', stroke: 'var(--ink)', 'stroke-width': .95, opacity: .72 });
+    gg.appendChild(armRails); gg.appendChild(armPath);
+
+    head = el('g');
+    head.appendChild(el('circle', { r: m ? 5 : 6.5, fill: 'var(--bg)', stroke: 'var(--ink)', 'stroke-width': 1, opacity: .95 }));
+    head.appendChild(el('path', { d: 'M-11 0h4 M7 0h4 M0 -11v4 M0 7v4', stroke: 'var(--ink)', 'stroke-width': .8, opacity: .55 }));
+    dot = el('rect', { x: -1.7, y: -1.7, width: 3.4, height: 3.4, fill: 'var(--vio)' });
+    head.appendChild(dot);
+    nibT = el('path', { d: `M0 ${m ? 6 : 7.5} l${m ? 2 : 2.6} ${m ? 4 : 5.2} h${m ? -4 : -5.2} Z`, fill: 'var(--vio)' });
+    head.appendChild(nibT);
+    G('gHead').appendChild(head);
+
+    /* 9 · crop marks */
+    const o = m ? 13 : 20, c = m ? 8 : 12;
+    G('gMarks').appendChild(el('path', {
+      d: `M${o} ${o + c} v${-c} h${c} M${w - o} ${o} h${-c} v${c} M${o} ${h - o} v${-c} h${c} M${w - o} ${h - o} h${-c} v${c}`,
+      stroke: 'var(--ink)', 'stroke-width': .9, opacity: .34, fill: 'none'
+    }));
+
+    readEl = G('read');
+    readEl.style.left = (px0 - (m ? 22 : 34)) + 'px';
+    readEl.style.top = (pivY + (m ? 38 : 52)) + 'px';
+    readEl.innerHTML = '<b>Pen</b><i>X 0000</i> &nbsp; <i>Y 000</i>';
+
+    if (reduce) {
+      bound = segs.length;
+      head.setAttribute('transform', `translate(${endPt[0]} ${endPt[1]})`);
+    }
+  }
+
+  const ease = (x) => 0.84 * x + 0.16 * (x * x * (3 - 2 * x));
+
+  function draw(now) {
+    last = last || now;
+    run += Math.max(0, Math.min(64, now - last)); last = now;
+
+    const DRAW = 2300, HOLD = 980, FADE = 780, GAP = 420, T = DRAW + HOLD + FADE + GAP;
+    const c = run % T;
+    let prog = reduce ? 1 : 0, ink = 1, up = false;
+
+    if (!reduce) {
+      if (c < DRAW) prog = ease(Math.max(0, c) / DRAW);
+      else if (c < DRAW + HOLD) prog = 1;
+      else if (c < DRAW + HOLD + FADE) { prog = 1; ink = 1 - (c - DRAW - HOLD) / FADE; up = true; }
+      else { prog = 0; ink = 0; up = true; }
+    }
+
+    if (!reduce) {
+      const target = Math.round(prog * segs.length);
+      const was = Math.min(bound, segs.length);
+      if (target < was) for (let i = target; i < was; i++) segs[i].setAttribute('opacity', 0);
+      else for (let i = was; i < target; i++) segs[i].setAttribute('opacity', 1);
+      bound = target;
+      inkG.setAttribute('opacity', ink);
+    }
+
+    const p = hit.getPointAtLength(len * prog);
+    const lift = up ? 7 : 0;
+    const nx = p.x, ny = p.y - lift;
+
+    head.setAttribute('transform', `translate(${nx} ${ny})`);
+    dot.setAttribute('width', up ? 2.2 : 3.4); dot.setAttribute('height', up ? 2.2 : 3.4);
+    dot.setAttribute('x', up ? -1.1 : -1.7); dot.setAttribute('y', up ? -1.1 : -1.7);
+    nibT.setAttribute('opacity', up ? .3 : 1);
+    lamp.setAttribute('fill', up ? 'rgba(231,238,239,.16)' : 'var(--grn)');
+
+    const { px0, pivY, m, base } = L;
+    const dx = nx - px0, dy = ny - pivY, dist = Math.hypot(dx, dy) || 1;
+    const ux = dx / dist, uy = dy / dist;
+    const k = Math.min(dist * 0.13, m ? 18 : 30);
+    const ex = px0 + dx * 0.52 - uy * k, ey = pivY + dy * 0.52 + ux * k;
+
+    let rail = '', rungs = '';
+    for (const [ax, ay, bx, by] of [[px0, pivY, ex, ey], [ex, ey, nx, ny]]) {
+      const ldx = bx - ax, ldy = by - ay, ld = Math.hypot(ldx, ldy) || 1;
+      const nxv = -ldy / ld, nyv = ldx / ld, o = m ? 2.2 : 2.7;
+      rail += `M${(ax + nxv * o).toFixed(1)} ${(ay + nyv * o).toFixed(1)} L${(bx + nxv * o).toFixed(1)} ${(by + nyv * o).toFixed(1)} `;
+      rail += `M${(ax - nxv * o).toFixed(1)} ${(ay - nyv * o).toFixed(1)} L${(bx - nxv * o).toFixed(1)} ${(by - nyv * o).toFixed(1)} `;
+      const nseg = Math.max(2, Math.round(ld / (m ? 11 : 14)));
+      for (let i = 1; i < nseg; i++) {
+        const t = i / nseg;
+        rungs += `M${(ax + ldx * t + nxv * o).toFixed(1)} ${(ay + ldy * t + nyv * o).toFixed(1)} L${(ax + ldx * t - nxv * o).toFixed(1)} ${(ay + ldy * t - nyv * o).toFixed(1)} `;
+      }
+    }
+    armRails.setAttribute('d', rail + rungs);
+    armPath.setAttribute('d', `M${px0} ${pivY} L${ex.toFixed(1)} ${ey.toFixed(1)} L${nx.toFixed(1)} ${ny.toFixed(1)}`);
+
+    /* pointer: the ring reads it, the rule marks it */
+    if (inside) tAng = Math.atan2(py - pivY, px - px0);
+    else tAng = -0.95 + Math.sin(run / 3000) * 0.14;
+    let da = tAng - ang;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    ang += da * 0.085;
+    const rr = L.arcR + 17;
+    arcInd.setAttribute('x', px0 + Math.cos(ang) * rr - 2);
+    arcInd.setAttribute('y', pivY + Math.sin(ang) * rr - 2);
+
+    const stepX = m ? 15 : 22.5;
+    if (inside) {
+      const tx = Math.round(px / stepX) * stepX;
+      hlTick.setAttribute('x1', tx); hlTick.setAttribute('x2', tx);
+      hlTick.setAttribute('opacity', .9);
+    } else hlTick.setAttribute('opacity', 0);
+
+    if (readEl) readEl.innerHTML = `<b>Pen</b><i>X ${String(Math.max(0, Math.round(nx))).padStart(4, '0')}</i> &nbsp; <i>Y ${String(Math.max(0, Math.round(base - ny))).padStart(3, '0')}</i>`;
+
+    requestAnimationFrame(draw);
+  }
+
+  addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; inside = true; });
+  addEventListener('pointerdown', () => { run = 0; });
+  addEventListener('resize', () => { layout(); last = 0; });
+
+  layout();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); last = 0; });
+  draw(performance.now());
+})();
+</script>
+</body>
+</html>
