@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>033 — Thresh</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e2e2e9;
+    --ink:#212131;
+    --acid:#d1d317;
+    --indigo:#232277;
+    --micro:9.6px;
+    --cw:84px;
+    --dock-w:508px;
+    --dock-h:254px;
+    --strip-h:64px;
+    --spine-w:78px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;
+    font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .sheet{position:fixed;inset:0;overflow:hidden;background:var(--paper)}
+  .micro{
+    font-size:var(--micro);line-height:1;letter-spacing:.2em;
+    text-transform:uppercase;font-weight:500;
+  }
+
+  /* ---------- the field ---------- */
+  #field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+  .bed{fill:transparent;transition:fill .38s cubic-bezier(.3,.6,.2,1)}
+  .bed.cut{fill:var(--acid)}
+  .lat{fill:none;stroke:var(--indigo);stroke-width:1;opacity:.13;stroke-linecap:square}
+  .contour{fill:none;stroke:var(--indigo);stroke-width:1;opacity:.34}
+  .contour.tick{opacity:.4}
+
+  .s{fill:none;stroke:var(--indigo);stroke-linecap:square;transition:opacity .4s ease}
+  .f{fill:none;stroke:var(--indigo);stroke-linecap:square;opacity:0;transition:opacity .4s ease}
+  .cut .s{opacity:0}
+  .cut .f{opacity:1}
+
+  .sheaf{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .sheaf .tie{fill:var(--ink);stroke:none}
+  .note{
+    position:absolute;z-index:5;text-align:right;line-height:11px;
+    letter-spacing:.16em;color:var(--ink);
+    background:var(--paper);padding:4px 6px 5px;
+  }
+  .note::after{
+    content:"";position:absolute;right:-16px;top:50%;width:16px;height:1px;background:var(--ink);
+  }
+
+  /* ---------- docket ---------- */
+  .dock{
+    position:absolute;left:0;top:0;width:var(--dock-w);height:var(--dock-h);
+    background:var(--paper);border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);
+    overflow:hidden;z-index:4;
+  }
+  .dock .row{
+    position:absolute;left:18px;right:14px;top:15px;
+    display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  }
+  .dock .ttl{
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+    font-size:calc(var(--micro) + 18px);line-height:.9;letter-spacing:.005em;
+    text-transform:none;
+  }
+  .dock .num{
+    position:absolute;left:-.1em;bottom:-.135em;
+    font-size:15.4vw;line-height:.76;font-weight:700;letter-spacing:-.06em;
+    white-space:nowrap;
+  }
+  .ruler{position:absolute;left:0;right:0;bottom:0;height:9px;z-index:5;pointer-events:none}
+  .ruler i{position:absolute;bottom:0;width:1px;background:var(--ink);opacity:.6}
+
+  /* ---------- spine ---------- */
+  .spine{
+    position:absolute;right:0;top:var(--dock-h);
+    height:calc(100% - var(--dock-h) - var(--strip-h));
+    width:var(--spine-w);background:var(--paper);
+    border-left:1px solid var(--ink);z-index:4;
+    display:flex;align-items:flex-end;justify-content:center;padding-bottom:20px;
+  }
+  .spine .vert{
+    writing-mode:vertical-rl;transform:rotate(180deg);
+    display:flex;align-items:center;gap:17px;
+  }
+  .spine .ti{
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+    font-size:30px;line-height:.9;letter-spacing:.01em;
+  }
+  .spine i{display:block;width:26px;height:1px;background:var(--ink)}
+  .spine .micro{letter-spacing:.26em;white-space:nowrap}
+
+  /* ---------- strip ---------- */
+  .strip{
+    position:absolute;left:0;right:0;bottom:0;height:var(--strip-h);
+    background:var(--paper);border-top:1px solid var(--ink);z-index:4;
+  }
+  .cnt{
+    position:absolute;left:18px;top:0;bottom:0;
+    display:flex;align-items:center;gap:8px;z-index:2;
+  }
+  .cnt .n{font-size:calc(var(--micro) + 17px);font-weight:700;letter-spacing:-.03em;line-height:1}
+  .cnt .of{opacity:.62}
+  .cnt .sep{width:1px;height:16px;background:var(--ink);opacity:.35;margin:0 4px}
+  .bars{position:absolute;inset:0;z-index:1}
+  .bars::before{content:"";position:absolute;left:0;right:0;top:12px;height:1px;background:var(--indigo);opacity:.22}
+  .bars .bar{
+    position:absolute;top:12px;bottom:12px;
+    border-top:1px solid var(--indigo);opacity:.95;
+  }
+  .bars .bar b{
+    position:absolute;left:0;right:0;bottom:0;background:var(--acid);
+    height:0;transition:height .3s linear;
+  }
+  .pass{
+    position:absolute;right:18px;top:0;bottom:0;z-index:2;
+    display:flex;align-items:center;gap:10px;
+    padding-left:16px;background:var(--paper);
+  }
+  .pass .n{font-size:calc(var(--micro) + 4px);font-weight:700;letter-spacing:-.02em}
+  .tally{display:flex;gap:3px;align-items:flex-end;height:15px}
+  .tally i{display:block;width:2px;height:14px;background:var(--acid);transform:skewX(-12deg)}
+
+  .horizon{position:absolute;left:0;right:0;top:var(--dock-h);height:1px;background:var(--ink);opacity:.3;z-index:3;pointer-events:none}
+  .toprule{position:absolute;left:0;right:0;top:0;height:6px;z-index:3;pointer-events:none}
+  .toprule i{position:absolute;top:0;width:1px;background:var(--ink);opacity:.45}
+
+  .reg{position:absolute;z-index:6;pointer-events:none}
+  .reg::before,.reg::after{content:"";position:absolute;background:var(--ink)}
+  .reg::before{left:-6px;top:0;width:13px;height:1px}
+  .reg::after{left:0;top:-6px;width:1px;height:13px}
+
+  @media (max-width:700px){
+    :root{--micro:8.8px;--strip-h:74px;--spine-w:42px;--dock-w:100vw;--dock-h:150px}
+    .dock .ttl{
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+    font-size:calc(var(--micro) + 18px);line-height:.9;letter-spacing:.005em;
+    text-transform:none;
+  }
+  .dock .num{font-size:26vw;bottom:-.1em}
+    .dock .row{left:12px;right:10px;top:11px}
+    .dock .ttl{font-size:20px}
+    .cnt .sep{display:none}
+    .cnt .st{display:none}
+    .spine{padding-bottom:12px}
+    .spine .ti{font-size:19px}
+    .spine .vert{gap:12px}
+    .spine i{width:15px}
+    .note{display:none}
+    .cnt{left:12px;gap:6px;top:0;bottom:auto;height:34px}
+    .cnt .n{font-size:21px}
+    .bars .bar{top:36px;bottom:6px}
+    .bars::before{top:36px}
+    .pass{right:12px;top:0;bottom:auto;height:34px;gap:6px;padding-left:10px}
+    .tally{height:12px}
+    .tally i{height:11px}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+
+  <svg id="field" aria-hidden="true">
+    <g id="beds"></g>
+    <g id="contours"></g>
+    <g id="lat"></g>
+    <g id="marks"></g>
+  </svg>
+
+  <header class="dock">
+    <div class="row">
+      <span class="micro">033 / 100</span>
+      <span class="ttl">Thresh</span>
+    </div>
+    <h1 class="num" aria-label="033">033</h1>
+    <div class="ruler" id="ruler"></div>
+  </header>
+
+  <aside class="spine">
+    <div class="vert">
+      <span class="ti">Thresh</span>
+      <i></i>
+      <span class="micro">The Hundred</span>
+      <i></i>
+      <span class="micro">Concrete Art</span>
+    </div>
+  </aside>
+
+  <footer class="strip">
+    <div class="cnt">
+      <span class="micro">Cut</span>
+      <span class="n" id="cutN">000</span>
+      <span class="micro of">/ <span id="totN">187</span></span>
+      <span class="sep"></span>
+      <span class="micro of st">Standing <b id="standN">187</b></span>
+    </div>
+    <div class="bars" id="bars"></div>
+    <div class="pass">
+      <span class="micro">Pass</span>
+      <span class="n" id="passN">01</span>
+      <span class="tally" id="tally"></span>
+    </div>
+  </footer>
+
+  <div class="toprule" id="toprule"></div>
+  <div class="horizon" aria-hidden="true"></div>
+
+  <div class="reg" style="left:calc(var(--dock-w) - 13px);top:calc(var(--dock-h) + 13px)"></div>
+  <div class="reg" style="right:calc(var(--spine-w) + 13px);bottom:calc(var(--strip-h) + 13px)"></div>
+</main>
+
+<script>
+(() => {
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const reduceQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const hash = (a, b) => {
+    const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const beds = $('beds'), lat = $('lat'), marks = $('marks'), con = $('contours');
+
+  let W = 0, H = 0, cell = 84, cols = 17, rows = 11;
+  let dockH = 254, dockW = 508, stripH = 64, spineW = 78;
+  let cells = [], bars = [], pass = 1;
+
+  const STATIC_BAND = 0.46;
+  const BAND_W = 0.125;
+  const PERIOD = 30000;
+  const HOLD = 2600;
+  const FLOOR = { x: 0, y: 0 };
+
+  function metrics() {
+    W = innerWidth; H = innerHeight;
+    const m = W <= 700;
+    cols = m ? 9 : 17;
+    cell = W / cols;
+    dockW = m ? W : cell * 6;
+    dockH = m ? Math.round(cell * 3.5) : cell * 3;
+    stripH = m ? 74 : 64;
+    spineW = m ? 42 : 78;
+    rows = Math.ceil(H / cell);
+    FLOOR.x = W * 0.54; FLOOR.y = H * 1.34;
+    root.style.setProperty('--cw', cell + 'px');
+    root.style.setProperty('--dock-w', dockW + 'px');
+    root.style.setProperty('--dock-h', dockH + 'px');
+    root.style.setProperty('--strip-h', stripH + 'px');
+    root.style.setProperty('--spine-w', spineW + 'px');
+  }
+
+  const zones = () => ([
+    { x: 0, y: 0, w: dockW, h: dockH },
+    { x: W - spineW, y: dockH, w: spineW, h: H - dockH - stripH },
+    { x: 0, y: H - stripH, w: W, h: stripH }
+  ]);
+
+  const hits = (z, x, y, w, h) =>
+    x < z.x + z.w && x + w > z.x && y < z.y + z.h && y + h > z.y;
+
+  function density(cx, cy) {
+    const dist = Math.hypot(cx - FLOOR.x, cy - FLOOR.y) / H;
+    const base = 1.02 - dist * 0.62;
+    const wob = 0.12 * Math.sin(cx / W * 5.4 + cy / H * 2.6)
+              + 0.08 * Math.sin(cy / H * 7.9 - cx / W * 3.1);
+    return clamp(base + wob, 0.22, 1);
+  }
+
+  function markPaths(x, y, c, r, d) {
+    const cw = cell, ch = cell;
+    const base = y + ch - ch * 0.12;
+    const n = clamp(Math.round(5 + d * 4 + (hash(c, r) - 0.5) * 1.4), 4, 10);
+    const tall = ch * (0.26 + 0.56 * d);
+    const lean = (hash(c * 13, r * 7) - 0.5) * 0.16;
+    const pitch = (cw * 0.68) / (n - 1);
+
+    let s = '';
+    for (let k = 0; k < n; k++) {
+      const px = x + cw * 0.16 + pitch * k + (hash(c * 3 + k, r * 5 + 1) - 0.5) * cw * 0.035;
+      const top = base - tall * (0.58 + 0.55 * hash(c + 7, r * 11 + k));
+      s += `M${px.toFixed(1)} ${base.toFixed(1)}L${(px + lean * (base - top)).toFixed(1)} ${top.toFixed(1)}`;
+    }
+
+    const m = clamp(Math.round(4 + d * 3), 3, 7);
+    const slope = -(0.05 + 0.16 * hash(c * 3, r * 11));
+    let f = '';
+    for (let k = 0; k < m; k++) {
+      const ly = base - ch * (0.10 + (0.64 * k) / (m - 1));
+      const a1 = x + cw * (0.03 + 0.20 * hash(c * 5 + k, r * 3 + 1));
+      const l1 = cw * (0.34 + 0.58 * hash(c * 7 + k, r * 9 + 2));
+      f += `M${a1.toFixed(1)} ${ly.toFixed(1)}L${(a1 + l1).toFixed(1)} ${(ly + l1 * slope).toFixed(1)}`;
+    }
+    return { s, f };
+  }
+
+  function build() {
+    metrics();
+    const Z = zones();
+    beds.innerHTML = ''; lat.innerHTML = ''; marks.innerHTML = ''; con.innerHTML = '';
+    cells = [];
+
+    const latD = [];
+    let full = 0;
+    const sw = cell > 60 ? 1.2 : 0.95;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = c * cell, y = r * cell;
+        if (Z.some((z) => hits(z, x, y, cell, cell))) continue;
+        const cx = x + cell / 2, cy = y + cell / 2;
+        let d = density(cx, cy);
+        if (r % 4 === 1) d *= 0.62;
+
+        const bed = document.createElementNS(SVGNS, 'rect');
+        bed.setAttribute('x', (x + 1.4).toFixed(2));
+        bed.setAttribute('y', (y + 1.4).toFixed(2));
+        bed.setAttribute('width', (cell - 2.8).toFixed(2));
+        bed.setAttribute('height', (cell - 2.8).toFixed(2));
+        bed.setAttribute('class', 'bed');
+        beds.appendChild(bed);
+
+        latD.push(`M${x.toFixed(1)} ${(y + cell).toFixed(1)}V${y.toFixed(1)}H${(x + cell).toFixed(1)}`);
+
+        const g = document.createElementNS(SVGNS, 'g');
+        g.setAttribute('class', 'cell');
+        g.setAttribute('stroke-width', sw);
+        const { s, f } = markPaths(x, y, c, r, d);
+
+        const ps = document.createElementNS(SVGNS, 'path');
+        ps.setAttribute('d', s); ps.setAttribute('class', 's');
+        const pf = document.createElementNS(SVGNS, 'path');
+        pf.setAttribute('d', f); pf.setAttribute('class', 'f');
+        g.appendChild(ps); g.appendChild(pf);
+        marks.appendChild(g);
+
+        cells.push({
+          x, y, cx, cy, col: c, row: r,
+          u: (cx / W) * 0.64 + (cy / H) * 0.36,
+          lag: hash(c + 3, r + 9) * 800,
+          bed, g, cut: false, lastWant: -1e9, force: -1e9
+        });
+        full++;
+      }
+    }
+
+    // one sheaf is left standing: the cell is exempt from the swath
+    if (cells.length) {
+      const target = W <= 700 ? { c: 6, r: 9 } : { c: 12, r: 6 };
+      let pick = null, best = 1e9;
+      for (const c of cells) {
+        const dd = Math.abs(c.col - target.c) + Math.abs(c.row - target.r);
+        if (dd < best) { best = dd; pick = c; }
+      }
+      if (pick) {
+        pick.keep = true;
+        pick.g.style.opacity = '0';
+        drawSheaf(pick);
+        labelSheaf(pick);
+      }
+    }
+
+    const lp = document.createElementNS(SVGNS, 'path');
+    lp.setAttribute('d', latD.join(''));
+    lp.setAttribute('class', 'lat');
+    lat.appendChild(lp);
+
+    // crop-height contours: the field read as a section
+    const rr = [0.34, 0.56, 0.78, 1.00];
+    rr.forEach((k, i) => {
+      const R = H * k;
+      const p = document.createElementNS(SVGNS, 'path');
+      let d = '';
+      const step = Math.PI / 90;
+      for (let a = -Math.PI + 0.001; a < -step; a += step) {
+        const px = FLOOR.x + Math.cos(a) * R, py = FLOOR.y + Math.sin(a) * R;
+        d += `${d ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`;
+      }
+      p.setAttribute('d', d);
+      p.setAttribute('class', 'contour');
+      con.appendChild(p);
+      for (let a = -Math.PI + step * 3; a < -step * 3; a += step * 6) {
+        const px = FLOOR.x + Math.cos(a) * R, py = FLOOR.y + Math.sin(a) * R;
+        const t = document.createElementNS(SVGNS, 'path');
+        t.setAttribute('d', `M${(px - 3).toFixed(1)} ${py.toFixed(1)}h6`);
+        t.setAttribute('class', 'contour tick');
+        con.appendChild(t);
+      }
+    });
+
+    const ruler = $('ruler');
+    let ticks = '';
+    for (let c = 0; c <= cols; c++) {
+      ticks += `<i style="left:${(c * cell).toFixed(1)}px;height:${c % 5 === 0 ? 9 : 4}px"></i>`;
+    }
+    ruler.innerHTML = ticks;
+    $('toprule').innerHTML = ticks.replace(/left:[\d.]+px;height:9px/g, (m) => m.replace('height:9px','height:6px')).replace(/height:4px/g,'height:3px');
+
+    $('totN').textContent = full;
+    $('standN').textContent = full;
+    buildBars();
+  }
+
+  function drawSheaf(cellObj) {
+    const cx = cellObj.cx, y0 = cellObj.y + cell * 0.90;
+    const h = cell * 1.62;
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'sheaf');
+    let d = '';
+    const n = 8;
+    for (let k = 0; k < n; k++) {
+      const f = k / (n - 1) - 0.5;
+      const bx = cx + f * cell * 0.30;
+      const tx = cx + f * cell * 1.14;
+      const ty = y0 - h * (0.80 + 0.20 * hash(k, 3)) - Math.abs(f) * h * 0.10;
+      d += `M${bx.toFixed(1)} ${y0.toFixed(1)}C${(bx + f * cell * 0.22).toFixed(1)} ${(y0 - h * 0.52).toFixed(1)} ${(tx - f * cell * 0.10).toFixed(1)} ${(ty + h * 0.28).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+      d += `M${(tx - 2).toFixed(1)} ${(ty + 4.6).toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}L${(tx + 2).toFixed(1)} ${(ty + 4.6).toFixed(1)}`;
+    }
+    const p = document.createElementNS(SVGNS, 'path');
+    p.setAttribute('d', d);
+    g.appendChild(p);
+    const tie = document.createElementNS(SVGNS, 'rect');
+    tie.setAttribute('x', (cx - cell * 0.13).toFixed(1));
+    tie.setAttribute('y', (y0 - h * 0.30).toFixed(1));
+    tie.setAttribute('width', (cell * 0.26).toFixed(1));
+    tie.setAttribute('height', '5');
+    tie.setAttribute('class', 'tie');
+    g.appendChild(tie);
+    const knot = document.createElementNS(SVGNS, 'circle');
+    knot.setAttribute('cx', (cx + cell * 0.15).toFixed(1));
+    knot.setAttribute('cy', (y0 - h * 0.30 + 2.6).toFixed(1));
+    knot.setAttribute('r', '2.4');
+    knot.setAttribute('class', 'tie');
+    g.appendChild(knot);
+    marks.appendChild(g);
+    cellObj.sheaf = g;
+  }
+
+  function labelSheaf(cellObj) {
+    const el = document.createElement('div');
+    el.className = 'note micro';
+    el.textContent = 'Last sheaf';
+    el.style.left = (cellObj.cx - cell * 1.9) + 'px';
+    el.style.top = (cellObj.y + cell * 0.30) + 'px';
+    el.style.width = (cell * 1.34) + 'px';
+    document.querySelector('.sheet').appendChild(el);
+  }
+
+  function buildBars() {
+    const host = $('bars');
+    host.innerHTML = '';
+    bars = [];
+    const skip = Math.round(cols * (W <= 700 ? 0 : 0.235));
+    for (let c = skip; c < cols; c++) {
+      const b = document.createElement('div');
+      b.className = 'bar';
+      b.style.left = (c * cell + 2).toFixed(1) + 'px';
+      b.style.width = (cell - 5).toFixed(1) + 'px';
+      const f = document.createElement('b');
+      b.appendChild(f);
+      host.appendChild(b);
+      bars.push(f);
+    }
+  }
+
+  function bandAt(now) {
+    if (reduceQ.matches) return STATIC_BAND;
+    const th = (now / PERIOD) * Math.PI * 2;
+    return 0.25 + 0.36 * (0.5 - 0.5 * Math.cos(th));
+  }
+
+  function paint(now) {
+    const band = bandAt(now);
+    let cutCount = 0;
+    const colTot = new Array(cols).fill(0);
+    const colCut = new Array(cols).fill(0);
+
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i];
+      if (c.keep) { colTot[c.col]++; continue; }
+      const du = (((c.u - band) % 1) + 1) % 1;
+      const want = du < BAND_W || now - c.force < HOLD;
+      if (want) {
+        c.lastWant = now;
+        if (!c.cut) { c.cut = true; c.bed.classList.add('cut'); c.g.classList.add('cut'); }
+      } else if (c.cut && now - c.lastWant > 5200 + c.lag) {
+        c.cut = false; c.bed.classList.remove('cut'); c.g.classList.remove('cut');
+      }
+      colTot[c.col]++;
+      if (c.cut) { cutCount++; colCut[c.col]++; }
+    }
+
+    const total = cells.length;
+    $('cutN').textContent = String(cutCount).padStart(3, '0');
+    $('standN').textContent = total - cutCount;
+    const skip = Math.round(cols * (W <= 700 ? 0 : 0.235));
+    for (let c = skip; c < cols; c++) {
+      const f = colTot[c] ? colCut[c] / colTot[c] : 0;
+      bars[c - skip].style.height = (f * 100).toFixed(1) + '%';
+    }
+    return band;
+  }
+
+  function tally(n) {
+    const el = $('tally');
+    let h = '';
+    const g = Math.floor(n / 5), r = n % 5;
+    for (let i = 0; i < Math.min(g, 2); i++) h += '<i></i><i></i><i></i><i></i><i></i>';
+    if (g < 2) for (let i = 0; i < r; i++) h += '<i></i>';
+    el.innerHTML = h;
+  }
+
+  function loop(now) {
+    paint(now);
+    const p = Math.floor((now / PERIOD) * 2) + 1;
+    if (p !== pass) { pass = p; $('passN').textContent = String(pass).padStart(2, '0'); tally(pass - 1); }
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- pointer: hand-threshing ---------- */
+  function brush(px, py) {
+    const R = cell * 1.4;
+    const now = performance.now();
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i];
+      const dx = c.cx - px, dy = c.cy - py;
+      if (dx * dx + dy * dy < R * R) c.force = now;
+    }
+  }
+  addEventListener('pointermove', (e) => brush(e.clientX, e.clientY), { passive: true });
+  addEventListener('pointerdown', (e) => brush(e.clientX, e.clientY));
+
+  let rt = 0;
+  addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { build(); paint(performance.now()); }, 120);
+  });
+
+  build();
+  paint(performance.now());
+  tally(0);
+  if (!reduceQ.matches) requestAnimationFrame(loop);
+  reduceQ.addEventListener('change', () => { build(); paint(performance.now()); });
+})();
+</script>
+</body>
+</html>
