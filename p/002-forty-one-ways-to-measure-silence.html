@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forty-One Ways to Measure Silence — The Hundred</title>
+<meta name="description" content="Silence is not the absence of signal. It is a signal so quiet that the room has to be measured before you can hear it.">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>:root{
+  --bg:#EDE7DA;--ink:#17181A;--mid:#5E5C55;--rule:rgba(23,24,26,.16);--acc:#2F4B5E;--acc2:#A8543C;--stage:#E3DCCB;
+}/* ============================================================
+   THE HUNDRED — an editorial system.
+   Every page is a *designed page*: a plate with type, hierarchy,
+   margins and a live figure. Nothing here is a canvas with a caption.
+
+   Household styles only. Per-page variation comes from the layout
+   archetype class on <body> (l-split, l-bleed, l-plate, …) and the
+   edition palette (--bg --ink --mid --rule --acc --acc2).
+   ============================================================ */
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"Archivo",system-ui,sans-serif;
+  font-size:var(--body,15.5px);line-height:1.62;letter-spacing:.002em;
+  -webkit-font-smoothing:antialiased;
+  min-height:100dvh;overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--acc);color:var(--bg)}
+
+/* ---------- type ---------- */
+.d{font-family:"Gloock",Georgia,serif;font-weight:400;letter-spacing:-.022em;line-height:.96}
+h1.d{font-size:var(--t1,clamp(38px,6.4vw,86px))}
+h2.d{font-size:var(--t2,clamp(26px,3.4vw,44px))}
+.stand{font-size:var(--t3,clamp(15px,1.35vw,19px));line-height:1.5;color:var(--mid);letter-spacing:-.005em;max-width:44ch}
+.body p+p{margin-top:.85em}
+.body{max-width:60ch;color:var(--mid)}
+.body strong{color:var(--ink);font-weight:500}
+.kicker{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--acc)}
+.caption{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.1em;line-height:1.6;color:var(--mid);text-transform:uppercase}
+.caption b{color:var(--ink);font-weight:400}
+.folio{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mid)}
+.em{font-family:"Gloock",serif;font-style:normal;color:var(--acc)}
+.rule{height:1px;background:var(--rule);border:0;width:100%}
+.rule--heavy{height:2px;background:var(--ink);opacity:.8}
+
+/* ---------- the figure ---------- */
+.figure{position:relative;background:var(--stage);overflow:hidden;isolation:isolate}
+.figure canvas{display:block;width:100%;height:100%}
+.figure--frame{outline:1px solid var(--rule);outline-offset:-1px}
+.fig-note{
+  position:absolute;left:12px;bottom:11px;z-index:2;
+  font-family:"IBM Plex Mono",monospace;font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--ink) 60%,transparent);pointer-events:none;
+}
+.figure .hint{
+  position:absolute;right:12px;bottom:11px;z-index:2;
+  font-family:"IBM Plex Mono",monospace;font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--acc) 85%,transparent);pointer-events:none;
+  opacity:1;transition:opacity .9s cubic-bezier(.22,1,.36,1)
+}
+.figure.touched .hint{opacity:0}
+
+/* ---------- chrome ---------- */
+.masthead{
+  display:flex;justify-content:space-between;align-items:baseline;gap:18px;
+  padding:clamp(14px,2.2vw,26px) clamp(16px,3.4vw,44px);
+  border-bottom:1px solid var(--rule);
+  font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--mid);
+}
+.masthead b{color:var(--ink);font-weight:400;letter-spacing:.3em}
+.masthead nav{display:flex;gap:14px}
+.masthead nav a{transition:color .4s}
+.masthead nav a:hover{color:var(--ink)}
+.footline{
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding:clamp(12px,1.8vw,22px) clamp(16px,3.4vw,44px);
+  border-top:1px solid var(--rule);margin-top:clamp(28px,5vw,64px);
+}
+.wrap{padding:0 clamp(16px,3.4vw,44px);max-width:1560px;margin-inline:auto}
+
+/* ============================================================
+   LAYOUT ARCHETYPES — pick one per page with class on <body>
+   ============================================================ */
+
+/* 1 — split: type left, figure right, both full height */
+.l-split main{display:grid;grid-template-columns:minmax(320px,.86fr) 1.14fr;gap:clamp(20px,3.2vw,54px);
+  align-items:center;padding:clamp(22px,3.6vw,54px) clamp(16px,3.4vw,44px);min-height:calc(100dvh - 120px)}
+.l-split .col{display:flex;flex-direction:column;gap:clamp(14px,1.8vw,24px)}
+.l-split .figure{aspect-ratio:4/5;height:100%}
+
+/* 2 — bleed: figure fills the frame, type sits in a floating island */
+.l-bleed main{position:relative;min-height:calc(100dvh - 120px)}
+.l-bleed .figure{position:absolute;inset:0}
+.l-bleed .col{
+  position:relative;z-index:2;margin:clamp(20px,4vw,64px);
+  max-width:min(46ch,560px);padding:clamp(20px,2.6vw,34px);
+  background:color-mix(in srgb,var(--bg) 84%,transparent);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid var(--rule);display:flex;flex-direction:column;gap:14px
+}
+
+/* 3 — plate: centred museum object with a label block beneath */
+.l-plate main{display:flex;flex-direction:column;align-items:center;gap:clamp(16px,2.4vw,30px);
+  padding:clamp(26px,4.6vw,64px) clamp(16px,3.4vw,44px)}
+.l-plate .col{width:min(760px,100%);display:flex;flex-direction:column;gap:12px;text-align:center;align-items:center}
+.l-plate .stand{margin-inline:auto}
+.l-plate .figure{width:min(760px,100%);aspect-ratio:16/10;margin-top:6px}
+
+/* 4 — band: full-width figure through the middle, type above and below */
+.l-band main{padding:clamp(20px,3vw,40px) 0 0}
+.l-band .col{padding:0 clamp(16px,3.4vw,44px);display:grid;grid-template-columns:1.2fr .8fr;gap:clamp(18px,3vw,48px);align-items:end}
+.l-band .figure{height:clamp(300px,52vh,620px);margin:clamp(18px,3vw,40px) 0}
+.l-band .below{padding:0 clamp(16px,3.4vw,44px);display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,3vw,48px)}
+
+/* 5 — margin: narrow text column with an oversized marginal note */
+.l-margin main{display:grid;grid-template-columns:minmax(140px,.24fr) minmax(280px,.46fr) minmax(260px,.3fr);
+  gap:clamp(16px,2.6vw,44px);padding:clamp(22px,3.6vw,54px) clamp(16px,3.4vw,44px);align-items:start}
+.l-margin .aside{font-family:"IBM Plex Mono",monospace;font-size:10px;line-height:1.9;letter-spacing:.06em;
+  color:var(--mid);border-left:1px solid var(--rule);padding-left:14px}
+.l-margin .figure{grid-column:3;aspect-ratio:3/4;position:sticky;top:20px}
+
+/* 6 — numeral: an enormous figure-number, small plate beside it */
+.l-numeral main{position:relative;display:grid;grid-template-columns:minmax(320px,1fr) minmax(280px,.62fr);
+  gap:clamp(20px,4vw,64px);align-items:center;padding:clamp(20px,3.4vw,48px) clamp(16px,3.4vw,44px);
+  min-height:calc(100dvh - 150px)}
+.l-numeral .huge{position:absolute;left:-.04em;bottom:-.16em;z-index:0;pointer-events:none;
+  font-family:"Gloock",serif;font-size:clamp(120px,22vw,300px);line-height:.72;letter-spacing:-.05em;
+  color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--ink) 26%,transparent)}
+.l-numeral main>.col{position:relative;z-index:1}
+.l-numeral .figure{aspect-ratio:4/5;z-index:1}
+
+/* 7 — grid of four: one live, three still */
+.l-quad main{padding:clamp(20px,3.4vw,48px) clamp(16px,3.4vw,44px);display:grid;
+  grid-template-columns:1.25fr .75fr;grid-template-rows:auto auto;gap:clamp(12px,1.8vw,22px)}
+.l-quad .figure:first-of-type{grid-row:span 2;aspect-ratio:auto}
+.l-quad .mini{aspect-ratio:16/10}
+
+/* 8 — diagonal: type on one side of an angled seam, figure on the other */
+.l-diagonal main{position:relative;min-height:calc(100dvh - 120px);overflow:hidden}
+.l-diagonal .figure{position:absolute;inset:0;clip-path:polygon(46% 0,100% 0,100% 100%,30% 100%)}
+.l-diagonal .col{position:relative;z-index:2;width:min(42ch,46vw);margin:clamp(24px,5vw,80px);display:flex;flex-direction:column;gap:16px}
+
+/* 9 — vertical title */
+.l-vertical main{display:grid;grid-template-columns:auto minmax(280px,1fr) minmax(300px,.9fr);
+  gap:clamp(16px,2.8vw,40px);padding:clamp(20px,3vw,44px) clamp(16px,3.4vw,44px);min-height:calc(100dvh - 150px);align-items:stretch}
+.l-vertical .vt{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:16px}
+.l-vertical .vt h1{font-size:clamp(28px,4.6vw,64px)}
+.l-vertical .figure{grid-column:3}
+
+/* mobile: everything collapses to a single ordered column */
+@media (max-width:860px){
+  .l-split main,.l-margin main,.l-numeral main,.l-vertical main,.l-band .col,.l-band .below,.l-quad main{
+    grid-template-columns:1fr !important;min-height:0}
+  .l-split .figure,.l-numeral .figure,.l-vertical .figure,.l-margin .figure{aspect-ratio:4/3;height:auto;position:static}
+  .l-bleed .col{margin:16px;max-width:none}
+  .l-diagonal .figure{clip-path:none;position:relative;aspect-ratio:4/3}
+  .l-diagonal .col{width:auto;margin:16px}
+  .l-vertical .vt{writing-mode:horizontal-tb;transform:none}
+  .l-numeral .huge{font-size:clamp(80px,22vw,140px)}
+  .l-quad .figure:first-of-type{grid-row:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body class="l-numeral">
+<header class="masthead">
+  <span><b>the hundred</b> &nbsp;/&nbsp; sound</span>
+  <nav><a href="../index.html">contents</a><a href="001-the-long-exposure.html">‹ 001</a><a href="003-the-tide-room.html">003 ›</a></nav>
+</header>
+
+<main>
+  <span class="huge" aria-hidden="true">41</span>
+  <div class="col">
+    <span class="kicker">plate two · an inventory</span>
+    <h1 class="d">Forty-One Ways to Measure Silence</h1>
+    <p class="stand">Silence is not the absence of signal. It is a signal so quiet that the room has to be measured before you can hear it.</p>
+    <hr class="rule">
+    <div class="body"><p>Anechoic chambers are the quietest rooms humans have built, and nobody can stay in one for long. Without reflections the ears begin to invent sound — the blood in your neck, the fluid in your inner ear. The room is silent; the listener is not.</p><p>This plate draws forty-one band levels of a room that is trying very hard to be empty. The loudest thing in it is you, moving.</p></div>
+  </div>
+  <figure class="figure figure--frame" id="fig">
+    <canvas id="c"></canvas>
+    <span class="fig-note">fig. 2 / band levels</span>
+    <span class="hint">hold to quiet it</span>
+  </figure>
+  
+</main>
+
+<footer class="footline">
+  <span class="folio">002 / 004</span>
+  <span class="folio">fig. 2 — forty-one band levels, room noise floor, 1.4s window</span>
+  <span class="folio">paper edition</span>
+</footer>
+
+<script>
+const fig = document.getElementById('fig');
+const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
+let W = 0, H = 0; const DPR = Math.min(2, window.devicePixelRatio || 1);
+function cssv(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+let C = { bg: cssv('--bg'), ink: cssv('--ink'), mid: cssv('--mid'), acc: cssv('--acc'), acc2: cssv('--acc2'), stage: cssv('--stage') };
+const P = { x: -9e9, y: -9e9, down: false, moved: false };
+const TAU = Math.PI * 2;
+const cl = (v,a,b) => v<a?a:v>b?b:v, lerp = (a,b,t) => a+(b-a)*t;
+const rnd = (a=1,b=0) => b+Math.random()*(a-b);
+function fit(){
+  const r = fig.getBoundingClientRect();
+  W = Math.max(1, r.width); H = Math.max(1, r.height);
+  cvs.width = Math.floor(W*DPR); cvs.height = Math.floor(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if (window.__rs) window.__rs();
+}
+fig.addEventListener('pointermove', (e) => {
+  const r = fig.getBoundingClientRect();
+  P.x = e.clientX - r.left; P.y = e.clientY - r.top; P.moved = true;
+  fig.classList.add('touched'); if (window.__pm) window.__pm();
+}, { passive: true });
+fig.addEventListener('pointerdown', () => { P.down = true; fig.classList.add('touched'); if (window.__pd) window.__pd(); }, { passive: true });
+window.addEventListener('pointerup', () => { P.down = false; });
+window.addEventListener('resize', fit);
+new ResizeObserver(fit).observe(fig);
+fit();
+if (window.__init) window.__init();
+let t0 = performance.now(), prev = t0;
+function loop(now){
+  const t = (now - t0)/1000, dt = Math.min(.05, Math.max(0,(now - prev)/1000));
+  prev = now;
+  draw(t, dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+
+let bands = [];
+__init = __rs = function () {
+  bands = [];
+  const n = 41;
+  for (let i = 0; i < n; i++) bands.push({ v: rnd(.5, .1), p: rnd(TAU), s: rnd(1.6, .6) });
+};
+function draw(t, dt) {
+  ctx.fillStyle = C.stage; ctx.fillRect(0, 0, W, H);
+  const n = bands.length;
+  const gap = W / (n + 1);
+  const mid = H * .58;
+  // the room's noise floor: a thin dashed rule
+  ctx.strokeStyle = 'rgba(23,24,26,0.18)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke(); ctx.setLineDash([]);
+  for (let i = 0; i < n; i++) {
+    const b = bands[i];
+    const target = P.down ? .06 + rnd(.05) : .18 + Math.abs(Math.sin(t * b.s + b.p)) * .3 + (P.moved ? .35 * cl(1 - Math.abs(i * gap - P.x) / 120, 0, 1) : 0);
+    b.v = lerp(b.v, target, .08);
+    const h = b.v * H * .62;
+    const x = gap * (i + 1);
+    ctx.strokeStyle = b.v > .5 ? 'rgba(47,75,94,0.95)' : 'rgba(47,75,94,0.42)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, mid - h); ctx.lineTo(x, mid + h * .32); ctx.stroke();
+    ctx.fillStyle = 'rgba(168,84,60,0.9)';
+    ctx.fillRect(x - 1.6, mid - h - 3, 3.2, 2.2);
+  }
+  // the measurement bracket
+  ctx.strokeStyle = 'rgba(23,24,26,0.30)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(10, mid + H * .3); ctx.lineTo(W - 10, mid + H * .3); ctx.stroke();
+}</script>
+</body>
+</html>

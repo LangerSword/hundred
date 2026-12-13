@@ -1,0 +1,30 @@
+[
+ {
+  "n": 1,
+  "title": "The Long Exposure",
+  "edition": "ink",
+  "layout": "l-split",
+  "file": "001-the-long-exposure.html"
+ },
+ {
+  "n": 2,
+  "title": "Forty-One Ways to Measure Silence",
+  "edition": "paper",
+  "layout": "l-numeral",
+  "file": "002-forty-one-ways-to-measure-silence.html"
+ },
+ {
+  "n": 3,
+  "title": "The Tide Room",
+  "edition": "petrol",
+  "layout": "l-bleed",
+  "file": "003-the-tide-room.html"
+ },
+ {
+  "n": 4,
+  "title": "An Inventory of Small Weather",
+  "edition": "bone",
+  "layout": "l-plate",
+  "file": "004-an-inventory-of-small-weather.html"
+ }
+]
