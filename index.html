@@ -16,6 +16,19 @@ header>*{position:relative}
 h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(40px,8.6vw,120px);line-height:.9;letter-spacing:-.03em;margin-top:14px}
 h1 em{font-style:italic;color:var(--acc)}
 .lede{max-width:58ch;margin-top:18px;color:var(--mid);font-size:clamp(13px,1.05vw,15.5px);line-height:1.65}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:12px clamp(16px,3.4vw,44px);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:20;
+  background:rgba(10,12,15,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.bar--foot{border-bottom:0;border-top:1px solid var(--rule);position:static;background:none;margin-top:8px}
+.bar__l,.bar__r{display:flex;align-items:center;gap:8px}
+.k,.count,.pager{font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid)}
+.pager{min-width:86px;text-align:center;font-variant-numeric:tabular-nums}
+.seg{font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;
+  background:none;border:1px solid var(--rule);color:var(--mid);padding:6px 10px;border-radius:2px;cursor:pointer;
+  transition:color .3s,border-color .3s,background .3s}
+.seg:hover{color:var(--ink);border-color:rgba(240,237,230,.4)}
+.seg.on{color:#0A0B0C;background:var(--ink);border-color:var(--ink)}
+.seg:disabled{opacity:.3;cursor:default}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--rule);
   border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .cell{background:var(--bg);padding:16px 16px 14px;display:flex;flex-direction:column;gap:7px;min-height:150px;overflow:hidden;
@@ -49,6 +62,19 @@ a.cell:hover{background:#121418}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .cell h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:17px;line-height:1.1;letter-spacing:-.01em}
 .cell p{font-size:11.5px;color:var(--mid);line-height:1.4}
+/* max grid: thumbnails only, as dense as the width allows */
+body.maxgrid .cell{padding:0;min-height:0;gap:0;border:0}
+body.maxgrid .cell__top,body.maxgrid .cell h2,body.maxgrid .cell p,body.maxgrid .cell__foot{display:none}
+body.maxgrid .cell__art{margin:0;border-bottom:0;aspect-ratio:16/10}
+body.maxgrid .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px;background:var(--rule);border:0}
+body.maxgrid .cell__art img{filter:none}
+body.maxgrid .cell__art:hover{outline:2px solid var(--acc);outline-offset:-2px;position:relative;z-index:2}
+body.maxgrid .cell.empty{display:none}
+@media (max-width:700px){
+  .bar{padding:10px 14px}
+  .k{display:none}
+  body.maxgrid .grid{grid-template-columns:repeat(2,1fr);gap:2px}
+}
 .sw{display:flex;gap:3px;margin-top:auto}
 .sw i{display:block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.14)}
 .tech{font-family:"JetBrains Mono",monospace;font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid)}
@@ -62,7 +88,20 @@ footer{padding:24px clamp(16px,3.4vw,44px) 44px;display:flex;justify-content:spa
   blueprint, riso, terminal, specimen, darkroom. No shared layout, no shared components. The only thing
   in common is that someone designed it on purpose.</p>
 </header>
-<main class="grid"><article class="cell" data-n="1" data-file="p/001.html">
+<div class="bar">
+  <div class="bar__l">
+    <span class="k">view</span>
+    <button class="seg on" data-view="cards">cards</button>
+    <button class="seg" data-view="grid">max grid</button>
+  </div>
+  <div class="bar__r">
+    <span class="count" id="count"></span>
+    <button class="seg" id="prev" aria-label="previous page">‹</button>
+    <span class="pager" id="pager"></span>
+    <button class="seg" id="next" aria-label="next page">›</button>
+  </div>
+</div>
+<main class="grid" id="grid"><article class="cell" data-n="1" data-file="p/001.html">
     <a class="cell__art" href="p/001.html" aria-label="One Beat">
       <img src="thumbs/001.png" alt="" loading="lazy" width="1440" height="900">
     </a>
@@ -1463,6 +1502,14 @@ footer{padding:24px clamp(16px,3.4vw,44px) 44px;display:flex;justify-content:spa
       </div>
     </div>
   </article></main>
+<div class="bar bar--foot">
+  <div class="bar__l"><span class="k" id="footcount"></span></div>
+  <div class="bar__r">
+    <button class="seg" id="prev2" aria-label="previous page">‹ prev</button>
+    <span class="pager" id="pager2"></span>
+    <button class="seg" id="next2" aria-label="next page">next ›</button>
+  </div>
+</div>
 <footer><span>the hundred</span><span>100 / 100 built</span></footer>
 <div class="modal" id="modal" aria-hidden="true">
   <div class="modal__box">
@@ -1495,6 +1542,45 @@ document.querySelectorAll('.cell').forEach((cell) => {
     }
   }));
 });
+const cells = [...document.querySelectorAll('.cell')];
+const state = { view: localStorage.getItem('hundred.view') === 'grid' ? 'grid' : 'cards', page: 1 };
+const perPage = () => {
+  const narrow = window.innerWidth <= 700;
+  if (state.view === 'grid') return narrow ? 10 : 40;
+  return narrow ? 10 : 24;
+};
+const pages = () => Math.max(1, Math.ceil(cells.length / perPage()));
+function render() {
+  const n = perPage(), total = pages();
+  state.page = Math.min(Math.max(1, state.page), total);
+  const from = (state.page - 1) * n, to = from + n;
+  cells.forEach((c, i) => { c.style.display = i >= from && i < to ? '' : 'none'; });
+  document.body.classList.toggle('maxgrid', state.view === 'grid');
+  document.querySelectorAll('.seg[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === state.view));
+  const label = state.page + ' / ' + total;
+  document.getElementById('pager').textContent = label;
+  const p2 = document.getElementById('pager2'); if (p2) p2.textContent = label;
+  const shown = Math.min(to, cells.length) - from;
+  document.getElementById('count').textContent = shown + ' of ' + cells.length;
+  const fc = document.getElementById('footcount'); if (fc) fc.textContent = 'plates ' + (from + 1) + '–' + Math.min(to, cells.length) + ' of ' + cells.length;
+  ['prev', 'prev2'].forEach((id) => { const el = document.getElementById(id); if (el) el.disabled = state.page === 1; });
+  ['next', 'next2'].forEach((id) => { const el = document.getElementById(id); if (el) el.disabled = state.page === total; });
+  history.replaceState(null, '', '#p=' + state.page);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('.seg[data-view]').forEach((b) => b.addEventListener('click', () => {
+  state.view = b.dataset.view; localStorage.setItem('hundred.view', state.view); state.page = 1; render();
+}));
+['prev', 'prev2'].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener('click', () => { state.page--; render(); }); });
+['next', 'next2'].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener('click', () => { state.page++; render(); }); });
+document.addEventListener('keydown', (e) => {
+  if (modal.classList.contains('on')) return;
+  if (e.key === 'ArrowRight') { state.page++; render(); }
+  if (e.key === 'ArrowLeft') { state.page--; render(); }
+});
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 180); });
+const m = location.hash.match(/p=(d+)/); if (m) state.page = Number(m[1]);
+render();
 const close = () => { modal.classList.remove('on'); frame.src = 'about:blank'; };
 document.getElementById('modalClose').addEventListener('click', close);
 modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
