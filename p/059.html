@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>059 — Isotherm</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e2d7ea;
+    --ink:#192a43;
+    --blue:#1456b8;
+    --olive:#93a022;
+    --micro:10px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  .lab{
+    position:absolute;z-index:4;pointer-events:none;white-space:nowrap;
+    font-size:var(--micro);line-height:1.36;letter-spacing:.24em;text-transform:uppercase;font-weight:500;
+  }
+  .lab.on-ink{color:var(--paper)}
+  .lab.on-paper{color:var(--ink)}
+  .lab .k{font-weight:700;letter-spacing:.16em}
+  .lab em{font-style:normal;color:var(--olive);letter-spacing:.24em}
+
+  .read{
+    position:absolute;z-index:4;pointer-events:none;white-space:nowrap;
+    font-size:calc(var(--micro) * 3.6);line-height:.8;letter-spacing:-.02em;font-weight:500;
+  }
+  .read.on-ink{color:var(--paper)}
+  .read.on-paper{color:var(--ink)}
+  .read small{display:block;font-size:calc(var(--micro) * .92);letter-spacing:.26em;line-height:1.5;margin-top:6px;font-weight:500;opacity:.78}
+
+  @media (max-width:720px){
+    :root{--micro:8.6px}
+    .read{font-size:calc(var(--micro) * 3.2)}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page" aria-label="Isotherm — a heatwave front">
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <clipPath id="cInk"><polygon id="pInk"/></clipPath>
+      <clipPath id="cPaper"><polygon id="pPaper"/></clipPath>
+      <radialGradient id="gDiss">
+        <stop offset="0" stop-color="#000"/>
+        <stop offset=".34" stop-color="#000"/>
+        <stop offset=".82" stop-color="#fff"/>
+        <stop offset="1" stop-color="#fff"/>
+      </radialGradient>
+      <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="15"/>
+      </filter>
+      <mask id="mShimmer" maskUnits="userSpaceOnUse">
+        <rect id="rMask" fill="#fff"/>
+        <ellipse id="eDiss" fill="url(#gDiss)"/>
+        <rect id="mFolio" fill="#000" filter="url(#soft)"/>
+        <rect id="mRead" fill="#000" filter="url(#soft)"/>
+        <rect id="mFront" fill="#000" filter="url(#soft)"/>
+      </mask>
+    </defs>
+    <g clip-path="url(#cPaper)"><rect id="rPaper" fill="var(--paper)"/></g>
+    <g clip-path="url(#cInk)"><rect id="rInk" fill="var(--ink)"/></g>
+    <g clip-path="url(#cInk)" mask="url(#mShimmer)" id="gInk"></g>
+    <g clip-path="url(#cPaper)" mask="url(#mShimmer)" id="gPaper"></g>
+    <g id="gSeam"></g>
+    <g clip-path="url(#cInk)" id="gWordInk"></g>
+    <g clip-path="url(#cPaper)" id="gWordPaper"></g>
+    <g id="gMap"></g>
+    <g id="gDim"></g>
+    <g id="gNode"></g>
+  </svg>
+
+  <div class="lab on-ink" id="folio"></div>
+  <div class="lab on-paper" id="foot"></div>
+  <div class="read on-ink" id="read"></div>
+  <div class="read on-paper" id="front"></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in (a || {})) e.setAttribute(k, a[k]); return e; };
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
+  const stage = $('stage');
+  const gInk = $('gInk'), gPaper = $('gPaper'), gSeam = $('gSeam'), gNode = $('gNode');
+  const gWordInk = $('gWordInk'), gWordPaper = $('gWordPaper');
+
+  let W = 0, H = 0, M = false, S = {};
+  let bands = [], wordX = 0, wordY = 0, wordFs = 0;
+  let time = 0, plume = 0.665, plumeTo = 0.665, last = 0, running = false, lastPointer = -1e9, userMoved = false;
+
+  const seamY = (x) => S.sa + (S.sb - S.sa) * (x / W);
+  const plumeX = () => plume * W;
+  const nodeY = () => seamY(plumeX()) * (M ? 0.60 : 0.62);
+
+  /* ---------- one contour of the field ---------- */
+  function contourY(b, x) {
+    const span = M ? W * 0.27 : W * 0.16;
+    const u = (x - plumeX()) / span;
+    const g = Math.exp(-u * u);
+    const hot = clamp(0.52 - b.off / (H * 0.92), 0, 1);
+    const amp = b.amp * (1 + 1.25 * hot) + b.amp * 2.4 * g;
+    return seamY(x) + b.off
+      + amp * Math.sin(x * (M ? 0.0305 : 0.0136) + time * 1.05 + b.k * 0.55)
+      + amp * 0.45 * Math.sin(x * (M ? 0.054 : 0.0312) - time * 0.9 + b.k * 2.13)
+      - (M ? 15 : 22) * g * clamp(Math.abs(b.off) / (H * 0.22), 0, 1) * (0.25 + 0.9 * hot);
+  }
+
+  function bandD(b) {
+    const step = M ? 6 : 8;
+    let d = '';
+    for (let x = -step; x <= W + step; x += step) {
+      d += (x <= -step ? 'M' : 'L') + x.toFixed(1) + ' ' + contourY(b, x).toFixed(1);
+    }
+    return d;
+  }
+
+  /* a compressed hatch at the front, then a geometric opening out */
+  function fan(nTight, tightGap, nOpen, maxD, r) {
+    const gaps = [];
+    for (let k = 0; k < nTight; k++) gaps.push(tightGap);
+    let g = tightGap * r;
+    for (let k = 0; k < nOpen; k++) { gaps.push(g); g *= r; }
+    const sum = gaps.reduce((a, b) => a + b, 0);
+    const k = maxD / sum;
+    let y = 0;
+    return gaps.map((gg) => { y += gg * k; return { off: y, gap: gg * k }; });
+  }
+
+  function buildBands() {
+    gInk.textContent = ''; gPaper.textContent = '';
+    bands = [];
+    const up = fan(M ? 7 : 11, M ? 5.5 : 7, M ? 11 : 15, H * (M ? 0.95 : 0.98), 1.26).reverse();
+    const dn = fan(M ? 5 : 8, M ? 6 : 8, M ? 7 : 10, H * (M ? 0.72 : 0.70), 1.26);
+    const list = [];
+    up.forEach((u, i) => list.push({ off: -u.off, gap: u.gap, k: up.length - i }));
+    dn.forEach((u, i) => list.push({ off: u.off, gap: u.gap, k: up.length + i + 1 }));
+
+    list.forEach((b) => {
+      b.amp = clamp(b.gap * 0.46, 1.6, M ? 4.0 : 5.0);
+      const isIndex = b.k % 5 === 0;
+      const major = b.k % 15 === 0;
+      const w = major ? (M ? 2.2 : 2.4) : isIndex ? (M ? 1.4 : 1.55) : (M ? .85 : 1);
+      const mk = (host, stroke) => {
+        const p = el('path', { d: '', fill: 'none', stroke, 'stroke-width': w, 'stroke-linecap': 'butt' });
+        host.appendChild(p);
+        return p;
+      };
+      const pi = mk(gInk, major ? 'var(--paper)' : 'var(--olive)');
+      const pp = mk(gPaper, isIndex ? 'var(--blue)' : 'var(--ink)');
+      bands.push({ ...b, pi, pp });
+    });
+    update();
+  }
+
+  /* ---------- seam: front rule, ticks, crop marks ---------- */
+  function drawSeam() {
+    gSeam.textContent = '';
+    const dx = W, dy = S.sb - S.sa;
+    const len = Math.hypot(dx, dy);
+    const nx = -dy / len, ny = dx / len;
+    const o = M ? 5 : 7;
+
+    gSeam.appendChild(el('path', {
+      d: `M${(nx * o).toFixed(1)} ${(S.sa + ny * o).toFixed(1)} L${(W + nx * o).toFixed(1)} ${(S.sb + ny * o).toFixed(1)}`,
+      stroke: 'var(--blue)', 'stroke-width': M ? 1.8 : 2.2, fill: 'none'
+    }));
+
+    const step = M ? 26 : 38;
+    let tk = '', tk2 = '';
+    for (let x = step * 0.5; x < W; x += step) {
+      const y = seamY(x);
+      const big = Math.round(x / step) % 4 === 0;
+      const l = o + (big ? (M ? 12 : 18) : (M ? 6 : 9));
+      tk += `M${x.toFixed(1)} ${y.toFixed(1)} l${(nx * l).toFixed(1)} ${(ny * l).toFixed(1)} `;
+      if (big) tk2 += `M${x.toFixed(1)} ${y.toFixed(1)} l${(-nx * (M ? 10 : 15)).toFixed(1)} ${(-ny * (M ? 10 : 15)).toFixed(1)} `;
+    }
+    gSeam.appendChild(el('path', { d: tk, stroke: 'var(--ink)', 'stroke-width': 1, fill: 'none' }));
+    gSeam.appendChild(el('path', { d: tk2, stroke: 'var(--olive)', 'stroke-width': 1.2, fill: 'none' }));
+
+    const cm = (x, y, sx, sy, col) => gSeam.appendChild(el('path', {
+      d: `M${x} ${y + sy} v${-sy * 18} M${x} ${y + sy} h${-sx * 18}`,
+      stroke: col, 'stroke-width': 1.2, fill: 'none'
+    }));
+    cm(0, 0, 1, 1, 'var(--paper)');
+    cm(W, 0, -1, 1, 'var(--paper)');
+    cm(0, H, 1, -1, 'var(--ink)');
+    cm(W, H, -1, -1, 'var(--ink)');
+  }
+
+  /* ---------- numerals sitting on index contours ---------- */
+  let mapLabs = [];
+  function buildMapLabels() {
+    mapLabs = [];
+    const host = $('gMap');
+    host.textContent = '';
+    const picks = bands.filter((b) => b.off > H * 0.06 && b.k % 5 === 0).slice(0, 3);
+    const xs = M ? [0.40, 0.63] : [0.325, 0.485, 0.655];
+    picks.slice(0, xs.length).forEach((b, i) => {
+      const g = el('g');
+      g.appendChild(el('rect', { x: -12, y: -12, width: 24, height: 14, fill: 'var(--paper)' }));
+      const t = el('text', {
+        x: 0, y: 0, fill: 'var(--blue)', 'font-family': '"Space Grotesk"', 'font-size': M ? 8.5 : 9.5,
+        'font-weight': 500, 'letter-spacing': 1.5, 'text-anchor': 'middle'
+      });
+      t.textContent = String(34 - i * 2);
+      g.appendChild(t);
+      host.appendChild(g);
+      mapLabs.push({ g, b, xf: xs[i] });
+    });
+  }
+
+  function drawMapLabels() {
+    for (const l of mapLabs) {
+      const x = l.xf * W, y = contourY(l.b, x);
+      l.g.setAttribute('transform', `translate(${x.toFixed(1)} ${(y - 4).toFixed(1)})`);
+    }
+  }
+
+  /* ---------- the measured interval ---------- */
+  let dim = null;
+  function buildDim() {
+    const host = $('gDim');
+    host.textContent = '';
+    const pool = bands.filter((b) => b.off > H * 0.10 && b.k % 5 !== 0);
+    if (pool.length < 2) { dim = null; return; }
+    const g = el('g');
+    const line = el('path', { fill: 'none', stroke: 'var(--blue)', 'stroke-width': 1 });
+    const capA = el('path', { fill: 'none', stroke: 'var(--blue)', 'stroke-width': 1 });
+    const capB = el('path', { fill: 'none', stroke: 'var(--blue)', 'stroke-width': 1 });
+    const t = el('text', {
+      x: 0, y: 0, fill: 'var(--blue)', 'font-family': '"Space Grotesk"', 'font-size': M ? 9 : 10,
+      'font-weight': 500, 'letter-spacing': 1.4, 'text-anchor': 'start', 'dominant-baseline': 'central'
+    });
+    t.textContent = '4\u00b0';
+    const knock = el('rect', { x: -2, y: -7, width: 22, height: 14, fill: 'var(--paper)' });
+    [line, capA, capB, knock, t].forEach((n) => g.appendChild(n));
+    host.appendChild(g);
+    dim = { a: pool[0], b: pool[1], g, line, capA, capB, t, xf: M ? 0.545 : 0.175 };
+  }
+
+  function drawDim() {
+    if (!dim) return;
+    const x = dim.xf * W;
+    const y1 = contourY(dim.a, x), y2 = contourY(dim.b, x);
+    const c = M ? 8 : 11;
+    dim.line.setAttribute('d', `M${x.toFixed(1)} ${y1.toFixed(1)} V${y2.toFixed(1)}`);
+    dim.capA.setAttribute('d', `M${x - c} ${y1.toFixed(1)} H${x + c}`);
+    dim.capB.setAttribute('d', `M${x - c} ${y2.toFixed(1)} H${x + c}`);
+    dim.t.setAttribute('transform', `translate(${(x + 4).toFixed(1)} ${((y1 + y2) / 2).toFixed(1)})`);
+  }
+
+  /* ---------- the reading: plume axis, node ---------- */
+  function drawNode() {
+    gNode.textContent = '';
+    const x = plumeX(), y = nodeY(), r = M ? 8 : 11;
+    const fy = seamY(x);
+
+    const eDiss = $('eDiss');
+    eDiss.setAttribute('cx', x.toFixed(1));
+    eDiss.setAttribute('cy', (H * 0.46).toFixed(1));
+    eDiss.setAttribute('rx', ((M ? 46 : 64) + Math.sin(time * 1.6) * (M ? 5 : 8)).toFixed(1));
+    eDiss.setAttribute('ry', (H * 0.78).toFixed(1));
+
+    const axis = `M${x.toFixed(1)} ${y.toFixed(1)} V${H}`;
+    let comb = '';
+    for (let yy = y + 15; yy < H; yy += 16) {
+      const l = Math.round((yy - y) / 16) % 5 === 0 ? (M ? 5 : 7) : (M ? 2.5 : 3.5);
+      comb += `M${(x - l).toFixed(1)} ${yy.toFixed(1)} H${(x + l).toFixed(1)} `;
+    }
+    const datum = `M0 ${y.toFixed(1)} H${x.toFixed(1)}`;
+    const pair = (clip, col, w, d) => gNode.appendChild(el('path', { d, clip, stroke: col, 'stroke-width': w, fill: 'none' }));
+    pair('url(#cInk)', 'var(--paper)', 1, axis);
+    pair('url(#cPaper)', 'var(--blue)', 1, axis);
+    pair('url(#cInk)', 'var(--paper)', 1, comb);
+    pair('url(#cPaper)', 'var(--blue)', 1, comb);
+    pair('url(#cInk)', 'var(--paper)', .85, datum);
+
+    /* where the column meets the front */
+    gNode.appendChild(el('path', {
+      d: `M${x - 7} ${fy - 7} L${x + 7} ${fy + 7} M${x + 7} ${fy - 7} L${x - 7} ${fy + 7}`,
+      stroke: 'var(--blue)', 'stroke-width': 1.6, fill: 'none'
+    }));
+    gNode.appendChild(el('circle', { cx: x, cy: fy, r: 12, fill: 'none', stroke: 'var(--blue)', 'stroke-width': .9 }));
+
+    gNode.appendChild(el('path', {
+      d: `M${x - 20} ${y} H${x + 20} M${x} ${y - 20} V${y + 20}`,
+      stroke: 'var(--paper)', 'stroke-width': 1, fill: 'none'
+    }));
+    gNode.appendChild(el('circle', { cx: x, cy: y, r, fill: 'none', stroke: 'var(--paper)', 'stroke-width': 1.3 }));
+    gNode.appendChild(el('circle', { cx: x, cy: y, r: r * 0.38, fill: 'var(--blue)', stroke: 'var(--paper)', 'stroke-width': 1 }));
+
+    drawMapLabels();
+    drawDim();
+    positionRead(x, y, fy);
+  }
+
+  /* ---------- type crossing the seam ---------- */
+  function buildWord() {
+    gWordInk.textContent = ''; gWordPaper.textContent = '';
+    wordX = W * (M ? 0.715 : 0.745);
+    wordY = seamY(wordX);
+    wordFs = Math.min(W * (M ? 0.135 : 0.082), H * 0.235);
+    for (const [host, fill] of [[gWordInk, 'var(--paper)'], [gWordPaper, 'var(--ink)']]) {
+      const t = el('text', {
+        x: 0, y: 0, fill,
+        'font-family': '"Instrument Serif"', 'font-style': 'italic', 'font-weight': 400,
+        'font-size': wordFs, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        'letter-spacing': wordFs * 0.01,
+        transform: `translate(${wordX.toFixed(1)} ${wordY.toFixed(1)}) rotate(90)`
+      });
+      t.textContent = 'ISOTHERM';
+      host.appendChild(t);
+    }
+  }
+
+  /* ---------- labels ---------- */
+  const folio = $('folio'), foot = $('foot'), read = $('read'), front = $('front');
+  folio.innerHTML = '<span class="k">059</span> / 100<br>The Hundred<br><em>Heatwave</em>';
+  foot.innerHTML = 'Isotherm field<br>Heatwave front';
+  read.innerHTML = '41.6<small>Peak</small>';
+  front.innerHTML = '38.2<small>Front</small>';
+
+  function positionRead(x, y, fy) {
+    const left = x > W * 0.34;
+    const rw = M ? 74 : 96, rh = M ? 40 : 52;
+    const fw = M ? 64 : 84, fh = M ? 38 : 50;
+    const rx = left ? x - 18 - rw : x + 18, ry = y - 6 - rh;
+    const fx = left ? x - 22 - fw : x + 22, fy2 = fy + (M ? 24 : 34);
+    read.style.left = rx + 'px'; read.style.top = ry + 'px';
+    front.style.left = fx + 'px'; front.style.top = fy2 + 'px';
+    const set = (id, bx, by, bw, bh) => {
+      const r = $(id);
+      r.setAttribute('x', (bx - 12).toFixed(0));
+      r.setAttribute('y', (by - 10).toFixed(0));
+      r.setAttribute('width', (bw + 24).toFixed(0));
+      r.setAttribute('height', (bh + 20).toFixed(0));
+    };
+    set('mRead', rx, ry, rw, rh);
+    set('mFront', fx, fy2, fw, fh);
+  }
+
+  function layout() {
+    const wasM = M;
+    W = innerWidth; H = innerHeight; M = W < 720;
+    if (!userMoved || M !== wasM) { plume = plumeTo = M ? 0.30 : 0.665; }
+    stage.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    S.sa = H * (M ? 0.715 : 0.735);
+    S.sb = H * (M ? 0.300 : 0.205);
+    $('pInk').setAttribute('points', `0,0 ${W},0 ${W},${S.sb.toFixed(1)} 0,${S.sa.toFixed(1)}`);
+    $('pPaper').setAttribute('points', `0,${S.sa.toFixed(1)} ${W},${S.sb.toFixed(1)} ${W},${H} 0,${H}`);
+    $('rMask').setAttribute('width', W); $('rMask').setAttribute('height', H);
+    $('rInk').setAttribute('width', W); $('rInk').setAttribute('height', H);
+    $('rPaper').setAttribute('width', W); $('rPaper').setAttribute('height', H);
+
+    drawSeam();
+    buildWord();
+    buildBands();
+    buildMapLabels();
+    buildDim();
+
+    const pad = M ? 16 : 30;
+    folio.style.left = pad + 'px';
+    folio.style.top = (M ? 18 : 24) + 'px';
+    foot.style.left = pad + 'px';
+    foot.style.bottom = (M ? 16 : 22) + 'px';
+
+    const mf = $('mFolio');
+    mf.setAttribute('x', (pad - (M ? 24 : 44)).toFixed(0));
+    mf.setAttribute('y', -20);
+    mf.setAttribute('width', (M ? 160 : 230).toFixed(0));
+    mf.setAttribute('height', (M ? 74 : 96).toFixed(0));
+  }
+
+  function update() {
+    for (const b of bands) {
+      const d = bandD(b);
+      b.pi.setAttribute('d', d);
+      b.pp.setAttribute('d', d);
+    }
+    drawNode();
+  }
+
+  /* ---------- pointer + drift ---------- */
+  const page = $('page');
+  page.addEventListener('pointermove', (e) => {
+    plumeTo = clamp((e.clientX / W) * 0.94 + 0.02, 0.07, M ? 0.58 : 0.695);
+    userMoved = true;
+    lastPointer = performance.now();
+    if (reduceMq.matches) { plume = plumeTo; update(); }
+  }, { passive: true });
+
+  let drift = 0;
+  setInterval(() => {
+    if (reduceMq.matches) return;
+    drift++;
+    if (performance.now() - lastPointer > 2800) {
+      plumeTo = 0.5 + 0.33 * Math.sin(drift * 0.15 + 0.7);
+    }
+  }, 90);
+
+  function frame(now) {
+    const dt = Math.min(48, now - last); last = now;
+    if (!reduceMq.matches) time += dt / 1000;
+    plume += (plumeTo - plume) * 0.055;
+    update();
+    if (reduceMq.matches) { running = false; return; }
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  addEventListener('resize', layout);
+  if (reduceMq.matches) { update(); }
+  else { running = true; requestAnimationFrame((t) => { last = t; frame(t); }); }
+  document.fonts.ready.then(() => { buildWord(); update(); });
+})();
+</script>
+</body>
+</html>
