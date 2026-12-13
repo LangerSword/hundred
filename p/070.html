@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>070 — Autograph</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --field:#262027;
+    --ink:#e2dee3;
+    --orchid:#ce6ce5;
+    --gold:#cfb859;
+    --edge:22px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--field);color:var(--ink)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .sheet{position:fixed;inset:0;overflow:hidden}
+
+  .micro{
+    font-size:9.6px;line-height:1.62;font-weight:500;
+    letter-spacing:.34em;text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .quiet{color:rgba(226,222,227,.52)}
+
+  /* ---- the one hairline ---- */
+  .datum{
+    position:absolute;left:0;right:0;top:50vh;height:1px;
+    background:var(--gold);opacity:.34;z-index:1;
+    transform-origin:0 50%;
+  }
+
+  /* ---- the artefact ---- */
+  .plate{
+    position:absolute;left:32vw;top:30.5vh;width:56vw;
+    height:calc(56vw * 372 / 1060);
+    z-index:3;overflow:visible;display:block;
+  }
+  .plate path,.plate line,.plate circle{vector-effect:non-scaling-stroke}
+
+  /* ---- datum marks where the hand entered and left ---- */
+  .tick{
+    position:absolute;width:1px;height:11px;top:calc(50vh - 5px);
+    background:var(--gold);z-index:4;
+  }
+
+  /* ---- dimension, in the empty field beside the wire ---- */
+  .ext{position:absolute;height:1px;background:var(--ink);opacity:.22;z-index:2}
+  .axis{position:absolute;width:1px;background:var(--ink);opacity:.22;z-index:2}
+  .cap{position:absolute;width:7px;height:1px;background:var(--ink);opacity:.22;
+    z-index:2;transform-origin:50% 50%;rotate:-45deg}
+  .dimlabel{position:absolute;z-index:4;color:var(--ink);opacity:.85;
+    font-size:9px;letter-spacing:.28em;font-weight:500}
+
+  /* ---- corner matter ---- */
+  .mast{position:absolute;left:var(--edge);top:var(--edge);z-index:6}
+  .mast .idx{
+    display:flex;align-items:center;gap:9px;
+    font-family:"Space Grotesk",Helvetica,sans-serif;
+    font-size:12px;font-weight:500;letter-spacing:.16em;line-height:1;
+  }
+  .mast .idx i{display:block;width:17px;height:1px;background:var(--gold)}
+  .mast .nm{margin-top:9px;letter-spacing:.36em}
+  .mast .mv{margin-top:3px;font-size:8.4px;letter-spacing:.3em}
+
+  .colophon{position:absolute;right:var(--edge);bottom:var(--edge);z-index:6;text-align:right}
+  .colophon .micro,.colophon div{margin-right:-.3em}
+  .colophon .a{letter-spacing:.3em}
+  .colophon .b{margin-top:4px;font-size:8.4px;letter-spacing:.26em}
+
+  .cat{
+    position:absolute;left:var(--edge);top:50%;z-index:6;
+    writing-mode:vertical-rl;rotate:180deg;
+    font-size:8.6px;letter-spacing:.42em;text-transform:uppercase;
+    color:rgba(226,222,227,.62);
+  }
+
+  .reg{position:absolute;right:var(--edge);bottom:calc(var(--edge) + 62px);
+    width:15px;height:15px;z-index:6;opacity:.62}
+  .reg::before,.reg::after{content:"";position:absolute;background:var(--ink)}
+  .reg::before{left:0;top:7px;width:15px;height:1px}
+  .reg::after{left:7px;top:0;width:1px;height:15px}
+  .reg b{position:absolute;inset:3px;border:1px solid var(--ink);border-radius:50%}
+
+  @media (max-width:760px){
+    :root{--edge:16px}
+    .micro{font-size:8.6px;letter-spacing:.28em}
+    .plate{left:8vw;top:33vh;width:84vw;height:calc(84vw * 372 / 1060)}
+    .datum{top:43vh}
+    .tick{top:calc(43vh - 5px);height:9px}
+    .mast .idx{font-size:10.5px}
+    .mast .nm{letter-spacing:.3em;margin-top:7px}
+    .mast .mv,.colophon .b{font-size:7.8px;letter-spacing:.24em}
+    .cat{display:none}
+    .reg{bottom:calc(var(--edge) + 56px);width:12px;height:12px}
+    .reg::before{top:5.5px;width:12px}
+    .reg::after{left:5.5px;height:12px}
+    .reg b{inset:2.5px}
+    .dimlabel{font-size:8.2px;letter-spacing:.22em}
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <div class="datum" aria-hidden="true"></div>
+
+  <svg class="plate" id="plate" viewBox="-30 -26 1060 372" role="img" aria-label="A signature drawn as a single wire">
+    <path id="knock" d="M10 262C18 260.7 42.3 259 58 254C73.7 249 89.3 241 104 232C118.7 223 134 212.3 146 200C158 187.7 168.3 173.3 176 158C183.7 142.7 185.7 123 192 108C198.3 93 204.3 78.3 214 68C223.7 57.7 237.7 49 250 46C262.3 43 278 45 288 50C298 55 307 66 310 76C313 86 310.7 100.7 306 110C301.3 119.3 291.7 127.7 282 132C272.3 136.3 258 137.7 248 136C238 134.3 229 128 222 122C215 116 205 95.7 206 100C207 104.3 219.7 134.7 228 148C236.3 161.3 246.3 180.3 256 180C265.7 179.7 276.3 145.7 286 146C295.7 146.3 304.3 181.3 314 182C323.7 182.7 334 150.3 344 150C354 149.7 364.3 177 374 180C383.7 183 391 166.3 402 168C413 169.7 425.7 183.7 440 190C454.3 196.3 471.3 202 488 206C504.7 210 523 213.7 540 214C557 214.3 575 212 590 208C605 204 619.3 198.7 630 190C640.7 181.3 649 167.7 654 156C659 144.3 661.3 131 660 120C658.7 109 653 97.7 646 90C639 82.3 627.3 75.7 618 74C608.7 72.3 598 76 590 80C582 84 574.3 90.7 570 98C565.7 105.3 562.7 116 564 124C565.3 132 571.3 140 578 146C584.7 152 604.7 154.3 604 160C603.3 165.7 586.3 173.7 574 180C561.7 186.3 546 193.3 530 198C514 202.7 496.3 205.7 478 208C459.7 210.3 439.3 211 420 212C400.7 213 381 213 362 214C343 215 323.3 216 306 218C288.7 220 272 222.3 258 226C244 229.7 231.3 235 222 240C212.7 245 207.3 251 202 256C196.7 261 192 267.7 190 270" fill="none" stroke="#262027" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="sig" d="M10 262C18 260.7 42.3 259 58 254C73.7 249 89.3 241 104 232C118.7 223 134 212.3 146 200C158 187.7 168.3 173.3 176 158C183.7 142.7 185.7 123 192 108C198.3 93 204.3 78.3 214 68C223.7 57.7 237.7 49 250 46C262.3 43 278 45 288 50C298 55 307 66 310 76C313 86 310.7 100.7 306 110C301.3 119.3 291.7 127.7 282 132C272.3 136.3 258 137.7 248 136C238 134.3 229 128 222 122C215 116 205 95.7 206 100C207 104.3 219.7 134.7 228 148C236.3 161.3 246.3 180.3 256 180C265.7 179.7 276.3 145.7 286 146C295.7 146.3 304.3 181.3 314 182C323.7 182.7 334 150.3 344 150C354 149.7 364.3 177 374 180C383.7 183 391 166.3 402 168C413 169.7 425.7 183.7 440 190C454.3 196.3 471.3 202 488 206C504.7 210 523 213.7 540 214C557 214.3 575 212 590 208C605 204 619.3 198.7 630 190C640.7 181.3 649 167.7 654 156C659 144.3 661.3 131 660 120C658.7 109 653 97.7 646 90C639 82.3 627.3 75.7 618 74C608.7 72.3 598 76 590 80C582 84 574.3 90.7 570 98C565.7 105.3 562.7 116 564 124C565.3 132 571.3 140 578 146C584.7 152 604.7 154.3 604 160C603.3 165.7 586.3 173.7 574 180C561.7 186.3 546 193.3 530 198C514 202.7 496.3 205.7 478 208C459.7 210.3 439.3 211 420 212C400.7 213 381 213 362 214C343 215 323.3 216 306 218C288.7 220 272 222.3 258 226C244 229.7 231.3 235 222 240C212.7 245 207.3 251 202 256C196.7 261 192 267.7 190 270" fill="none" stroke="#e2dee3" stroke-opacity=".9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="ghost" d="M10 262C18 260.7 42.3 259 58 254C73.7 249 89.3 241 104 232C118.7 223 134 212.3 146 200C158 187.7 168.3 173.3 176 158C183.7 142.7 185.7 123 192 108C198.3 93 204.3 78.3 214 68C223.7 57.7 237.7 49 250 46C262.3 43 278 45 288 50C298 55 307 66 310 76C313 86 310.7 100.7 306 110C301.3 119.3 291.7 127.7 282 132C272.3 136.3 258 137.7 248 136C238 134.3 229 128 222 122C215 116 205 95.7 206 100C207 104.3 219.7 134.7 228 148C236.3 161.3 246.3 180.3 256 180C265.7 179.7 276.3 145.7 286 146C295.7 146.3 304.3 181.3 314 182C323.7 182.7 334 150.3 344 150C354 149.7 364.3 177 374 180C383.7 183 391 166.3 402 168C413 169.7 425.7 183.7 440 190C454.3 196.3 471.3 202 488 206C504.7 210 523 213.7 540 214C557 214.3 575 212 590 208C605 204 619.3 198.7 630 190C640.7 181.3 649 167.7 654 156C659 144.3 661.3 131 660 120C658.7 109 653 97.7 646 90C639 82.3 627.3 75.7 618 74C608.7 72.3 598 76 590 80C582 84 574.3 90.7 570 98C565.7 105.3 562.7 116 564 124C565.3 132 571.3 140 578 146C584.7 152 604.7 154.3 604 160C603.3 165.7 586.3 173.7 574 180C561.7 186.3 546 193.3 530 198C514 202.7 496.3 205.7 478 208C459.7 210.3 439.3 211 420 212C400.7 213 381 213 362 214C343 215 323.3 216 306 218C288.7 220 272 222.3 258 226C244 229.7 231.3 235 222 240C212.7 245 207.3 251 202 256C196.7 261 192 267.7 190 270" transform="translate(2.6 3.4)" fill="none" stroke="#ce6ce5" stroke-opacity=".38" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="ink" d="M10 262C18 260.7 42.3 259 58 254C73.7 249 89.3 241 104 232C118.7 223 134 212.3 146 200C158 187.7 168.3 173.3 176 158C183.7 142.7 185.7 123 192 108C198.3 93 204.3 78.3 214 68C223.7 57.7 237.7 49 250 46C262.3 43 278 45 288 50C298 55 307 66 310 76C313 86 310.7 100.7 306 110C301.3 119.3 291.7 127.7 282 132C272.3 136.3 258 137.7 248 136C238 134.3 229 128 222 122C215 116 205 95.7 206 100C207 104.3 219.7 134.7 228 148C236.3 161.3 246.3 180.3 256 180C265.7 179.7 276.3 145.7 286 146C295.7 146.3 304.3 181.3 314 182C323.7 182.7 334 150.3 344 150C354 149.7 364.3 177 374 180C383.7 183 391 166.3 402 168C413 169.7 425.7 183.7 440 190C454.3 196.3 471.3 202 488 206C504.7 210 523 213.7 540 214C557 214.3 575 212 590 208C605 204 619.3 198.7 630 190C640.7 181.3 649 167.7 654 156C659 144.3 661.3 131 660 120C658.7 109 653 97.7 646 90C639 82.3 627.3 75.7 618 74C608.7 72.3 598 76 590 80C582 84 574.3 90.7 570 98C565.7 105.3 562.7 116 564 124C565.3 132 571.3 140 578 146C584.7 152 604.7 154.3 604 160C603.3 165.7 586.3 173.7 574 180C561.7 186.3 546 193.3 530 198C514 202.7 496.3 205.7 478 208C459.7 210.3 439.3 211 420 212C400.7 213 381 213 362 214C343 215 323.3 216 306 218C288.7 220 272 222.3 258 226C244 229.7 231.3 235 222 240C212.7 245 207.3 251 202 256C196.7 261 192 267.7 190 270" fill="none" stroke="#ce6ce5" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle id="tA" r="3.3" fill="#e2dee3"/>
+    <circle id="tB" r="2" fill="#e2dee3" fill-opacity=".55"/>
+    <g id="pen" opacity="0">
+      <circle id="penDot" r="4.4" fill="#cfb859"/>
+      <line id="penX" stroke="#cfb859" stroke-width=".9" stroke-opacity=".62"/>
+      <line id="penY" stroke="#cfb859" stroke-width=".9" stroke-opacity=".5"/>
+    </g>
+  </svg>
+
+  <div class="tick" id="tickA" aria-hidden="true"></div>
+  <div class="tick" id="tickB" aria-hidden="true"></div>
+
+  <div class="ext" id="extTop" aria-hidden="true"></div>
+  <div class="ext" id="extBot" aria-hidden="true"></div>
+  <div class="axis" id="axis" aria-hidden="true"></div>
+  <div class="cap" id="capTop" aria-hidden="true"></div>
+  <div class="cap" id="capBot" aria-hidden="true"></div>
+  <div class="dimlabel micro" id="dimLabel">1:1</div>
+
+  <div class="mast">
+    <div class="idx"><i></i>070</div>
+    <div class="micro nm">Autograph</div>
+    <div class="micro mv quiet">Album Sleeve</div>
+  </div>
+
+  <div class="colophon micro">
+    <div class="a">A signature</div>
+    <div class="b quiet">One stroke, no retouch</div>
+  </div>
+
+  <div class="cat">cat. 070 · side a</div>
+  <div class="reg" aria-hidden="true"><b></b></div>
+</main>
+
+<script>
+(() => {
+  const sig = document.getElementById('sig');
+  const ink = document.getElementById('ink');
+  const tA = document.getElementById('tA');
+  const tB = document.getElementById('tB');
+  const gPen = document.getElementById('pen');
+  const dot = document.getElementById('penDot');
+  const lx = document.getElementById('penX');
+  const ly = document.getElementById('penY');
+
+  const L = sig.getTotalLength();
+  const NS = 560;
+  const S = [];
+  for (let i = 0; i <= NS; i++) S.push(sig.getPointAtLength(L * i / NS));
+
+  const start = S[0], end = S[NS];
+  tA.setAttribute('cx', start.x); tA.setAttribute('cy', start.y);
+  tB.setAttribute('cx', end.x);   tB.setAttribute('cy', end.y);
+
+  /* ---- datum ticks: the horizontal span of the gesture ---- */
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, minYx = 0, maxY = -Infinity, maxYx = 0;
+  for (const p of S) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) { minY = p.y; minYx = p.x; }
+    if (p.y > maxY) { maxY = p.y; maxYx = p.x; }
+  }
+
+  const svgRect = () => sig.getBoundingClientRect();
+
+  function placeTicks() {
+    const r = svgRect();
+    const w = sig.ownerSVGElement.viewBox.baseVal.width;
+    const vb = sig.ownerSVGElement.viewBox.baseVal;
+    const k = r.width / vb.width;
+    const left = r.left - (vb.x * k);
+    document.getElementById('tickA').style.left = (left + minX * k).toFixed(1) + 'px';
+    document.getElementById('tickB').style.left = (left + maxX * k).toFixed(1) + 'px';
+  }
+
+  /* ---- vertical dimension at the wire's real extent ---- */
+  const svgEl = document.getElementById('plate');
+  let k = 0.62;
+
+  function marks() {
+    const m = svgEl.getScreenCTM();
+    k = m.a || 0.62;
+    tA.setAttribute('r', (2.1 / k).toFixed(2));
+    tB.setAttribute('r', (1.5 / k).toFixed(2));
+    dot.setAttribute('r', (2.9 / k).toFixed(2));
+    lx.setAttribute('y1', '-7'); lx.setAttribute('y2', '7');
+    ly.setAttribute('x1', '-7'); ly.setAttribute('x2', '7');
+  }
+  function toPx(x, y) {
+    const m = svgEl.getScreenCTM();
+    const p = svgEl.createSVGPoint(); p.x = x; p.y = y;
+    return p.matrixTransform(m);
+  }
+
+  function placeDim() {
+    const narrow = innerWidth <= 760;
+    const r = sig.getBoundingClientRect();
+    const top = toPx(minYx, minY), bot = toPx(maxYx, maxY);
+    let ax = narrow ? r.right + 24 : r.left - 44;
+    if (!narrow && ax < 46) ax = r.right + 24;
+
+    const witness = (fx) => {
+      const d = fx - ax;
+      const len = Math.min(narrow ? 15 : 220, Math.max(15, Math.abs(d)));
+      return { left: Math.min(ax, ax + Math.sign(d) * len), width: len };
+    };
+    const wt = witness(top.x), wb = witness(bot.x);
+    const set = (el, s) => { for (const k in s) el.style[k] = s[k]; };
+
+    set(document.getElementById('extTop'), { left: wt.left.toFixed(1) + 'px', top: top.y.toFixed(1) + 'px', width: wt.width.toFixed(1) + 'px' });
+    set(document.getElementById('extBot'), { left: wb.left.toFixed(1) + 'px', top: bot.y.toFixed(1) + 'px', width: wb.width.toFixed(1) + 'px' });
+    set(document.getElementById('axis'), { left: ax.toFixed(1) + 'px', top: top.y.toFixed(1) + 'px', height: (bot.y - top.y).toFixed(1) + 'px' });
+    set(document.getElementById('capTop'), { left: (ax - 3.5).toFixed(1) + 'px', top: top.y.toFixed(1) + 'px' });
+    set(document.getElementById('capBot'), { left: (ax - 3.5).toFixed(1) + 'px', top: bot.y.toFixed(1) + 'px' });
+    set(document.getElementById('dimLabel'), {
+      left: (narrow ? ax + 10 : ax - 16).toFixed(1) + 'px',
+      top: ((top.y + bot.y) / 2 - 5).toFixed(1) + 'px'
+    });
+  }
+
+  /* ---- the hand: a nib that re-signs the line ---- */
+  const FT = L * 0.15;
+  let prog = L * 0.02;
+  let driveTo = null, lastDrive = -1e9;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function paint(p) {
+    const trail = Math.max(1.5, Math.min(p, FT));
+    ink.style.strokeDasharray = trail.toFixed(2) + ' ' + (L + 10).toFixed(2);
+    ink.style.strokeDashoffset = (-Math.max(0, p - FT)).toFixed(2);
+    const pt = sig.getPointAtLength(((p % L) + L) % L);
+    dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y);
+    lx.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1) + ') scale(' + (1 / k).toFixed(3) + ')');
+    ly.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1) + ') scale(' + (1 / k).toFixed(3) + ')');
+  }
+
+  const svg = document.getElementById('plate');
+  let inv = null;
+  function aim(e) {
+    if (!inv) inv = svg.getScreenCTM().inverse();
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const u = pt.matrixTransform(inv);
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i <= NS; i += 2) {
+      const dx = S[i].x - u.x, dy = S[i].y - u.y, d2 = dx * dx + dy * dy;
+      if (d2 < bd) { bd = d2; bi = i; }
+    }
+    if (Math.sqrt(bd) * (svgRect().width / svg.viewBox.baseVal.width) < 78) {
+      driveTo = L * bi / NS; lastDrive = performance.now();
+    }
+  }
+
+  addEventListener('pointermove', aim, { passive: true });
+  addEventListener('pointerdown', aim, { passive: true });
+  addEventListener('resize', () => { inv = null; placeTicks(); placeDim(); marks(); });
+
+  inv = null; placeTicks(); placeDim(); marks();
+  document.fonts.ready.then(() => { inv = null; placeTicks(); placeDim(); marks(); });
+
+  if (reduce) {
+    prog = L * 0.66;
+    ink.style.strokeDasharray = 'none';
+    ink.style.strokeOpacity = '.9';
+    paint(prog); gPen.setAttribute('opacity', '.85');
+    return;
+  }
+
+  let prev = performance.now();
+  prog = 0;
+  function frame(now) {
+    const dt = Math.min(48, now - prev); prev = now;
+    if (driveTo !== null && now - lastDrive < 1100) {
+      let d = driveTo - prog;
+      if (d > L / 2) d -= L; if (d < -L / 2) d += L;
+      prog += d * 0.2;
+    } else {
+      prog += dt * L / 9400;
+    }
+    if (prog > L) prog -= L;
+    if (prog < 0) prog += L;
+    paint(prog);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame((t) => { prev = t; gPen.setAttribute('opacity', '1'); frame(t); });
+})();
+</script>
+</body>
+</html>
