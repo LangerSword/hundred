@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>014 — Curtain</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#0f1a14}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+text{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:500}
+</style>
+</head>
+<body>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="An aurora as a stepped curtain of hairlines, with a word cut through it"></svg>
+<script>
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const C = { field:'#0f1a14', ink:'#eef2f0', mint:'#39ef8e', mag:'#cc3384' };
+const svg = document.getElementById('scene');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const f = (n) => n.toFixed(1);
+const mk = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const txt = (x, y, size, str, o = {}) => {
+  const e = mk('text', { x:f(x), y:f(y), 'font-size':f(size), fill:o.fill || C.ink,
+    'letter-spacing':f(size * (o.ls != null ? o.ls : 0.3)), 'font-weight':o.w || 500 });
+  if (o.anchor) e.setAttribute('text-anchor', o.anchor);
+  e.textContent = str; return e;
+};
+
+let L, rays = [], crestP, baseP, merid, u = 30, px = null, pxS = 0, pxT = 0;
+
+/* one unbroken orthogonal line per letter — the pen never lifts */
+const GLYPH = {
+  A: [[[0,1],[0,.42],[.16,.42],[.16,0],[.84,0],[.84,.42],[1,.42],[1,1]], [[.03,.66],[.97,.66]]],
+  U: [[[0,0],[0,1],[1,1],[1,0]]],
+  O: [[[0,0],[0,1],[1,1],[1,0],[0,0]]],
+  R: [[[0,1],[0,0],[1,0],[1,.5],[0,.5]], [[.58,.5],[.58,1]]]
+};
+
+function build() {
+  const W = innerWidth, H = innerHeight;
+  const portrait = H > W * 1.08;
+  u = portrait ? W / 13 : W / 48;
+  const P = portrait
+    ? { portrait, u, W, H, c0: 4.4*u, drift: 1.22*u, tread: 2.97*u, th: 13.2*u, cap: 3.9*u, cw: 2.42*u, gap: 0.55*u, mod: 3.4, fringe: 1.5*u, x0: 0 }
+    : { portrait, u, W, H, c0: 1.2*u, drift: 1.42*u, tread: 7.9*u, th: 14.4*u, cap: 7.6*u, cw: 5.5*u, gap: 2.4*u, mod: 4.1, fringe: 1.6*u, x0: 0 };
+  L = P;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.textContent = '';
+  rays = [];
+  const add = (e) => (svg.appendChild(e), e);
+
+  P.step = (x) => Math.floor(x / P.tread);
+  P.crest = (x) => P.c0 + P.step(x) * P.drift;
+  P.base = (x) => P.crest(x) + P.th;
+  P.gc = (x) => P.c0 + P.th + (P.portrait ? 2.4*u : 3.6*u) + Math.floor((x + P.tread * 0.5) / P.tread) * P.drift;
+  P.gb = (x) => P.gc(x) + (P.portrait ? 3.0*u : 3.4*u);
+  P.place = (i) => { const gx = P.x0 + i * (P.cw + P.gap); return { gx, gy: P.base(gx + P.cw * 0.5) - P.cap }; };
+
+  add(mk('rect', { x:0, y:0, width:W, height:H, fill:C.field }));
+
+  /* the word, cut out of the curtain */
+  const mask = add(mk('mask', { id:'cut', maskUnits:'userSpaceOnUse', x:0, y:0, width:W, height:H }));
+  mask.appendChild(mk('rect', { x:0, y:0, width:W, height:H, fill:'#fff' }));
+  const cut = mk('g', { fill:'none', stroke:'#000', 'stroke-linejoin':'miter', 'stroke-linecap':'butt',
+    'stroke-width':f(P.cap * (P.portrait ? 0.2 : 0.088)) });
+  mask.appendChild(cut);
+  const order = ['A','U','R','O','R','A'];
+  order.forEach((ch, i) => {
+    const { gx, gy } = P.place(i);
+    GLYPH[ch].forEach((pts) => {
+      const d = pts.map(([a, b], j) => `${j ? 'L' : 'M'}${f(gx + a*P.cw)},${f(gy + b*P.cap)}`).join('');
+      cut.appendChild(mk('path', { d }));
+    });
+  });
+  const pen = mk('g', { fill:'none', stroke:C.mag, 'stroke-width':f(P.cap * (P.portrait ? 0.1 : 0.055)),
+    'stroke-linejoin':'miter', 'stroke-linecap':'butt' });
+  order.forEach((ch, i) => {
+    const { gx, gy } = P.place(i);
+    GLYPH[ch].forEach((pts) => {
+      pen.appendChild(mk('path', { d: pts.map(([a, b], j) => `${j ? 'L' : 'M'}${f(gx + a*P.cw)},${f(gy + b*P.cap)}`).join('') }));
+    });
+  });
+
+  /* the curtain */
+  const curtain = add(mk('g', { mask:'url(#cut)' }));
+  const inkG = mk('g', { stroke:C.ink, 'stroke-width':1 });
+  const magG = mk('g', { stroke:C.mag });
+  const mintG = mk('g', { stroke:C.mint });
+  const ghostG = mk('g', { stroke:C.ink, 'stroke-width':1, opacity:.5 });
+  curtain.appendChild(inkG); curtain.appendChild(magG); curtain.appendChild(mintG);
+  add(ghostG);
+
+  let seed = 20177;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let x = 0, i = 0; x < W - 0.05*u; i++) {
+    const g = P.mod * (0.3 + 2.1 * rnd() * rnd());
+    const w = 1 + (P.portrait ? 3.2 : 5.4) * rnd() * rnd();
+    const a = mk('line', { x1:f(x), y1:0, x2:f(x), y2:0, 'stroke-width':f(Math.min(1.6, w * .7)), opacity: rnd() > .55 ? .3 : .12 });
+    const m = mk('line', { x1:f(x), y1:0, x2:f(x), y2:0, 'stroke-width':f(w) });
+    const b = mk('line', { x1:f(x), y1:0, x2:f(x), y2:0, 'stroke-width':f(w) });
+    const pale = rnd() > 0.84;
+    if (pale) b.setAttribute('stroke', C.ink);
+    inkG.appendChild(a); magG.appendChild(m); mintG.appendChild(b);
+    let gh = null;
+    if (i % 4 === 0) { gh = mk('line', { x1:f(x), y1:0, x2:f(x), y2:0, 'stroke-width':f(Math.min(1.6, w * .5)) }); ghostG.appendChild(gh); }
+    rays.push({ x, w, pale, above:a, fringe:m, band:b, ghost:gh });
+    x += g + w;
+  }
+
+  /* the two edges */
+  crestP = add(mk('path', { fill:'none', stroke:C.mag, 'stroke-width':3.5 }));
+  baseP = add(mk('path', { fill:'none', stroke:C.ink, 'stroke-width':7 }));
+
+  /* measures */
+  const head = mk('g', { stroke:C.ink, 'stroke-width':1, opacity:.32 });
+  for (let x = 0; x <= W; x += u) head.appendChild(mk('line', { x1:f(x), y1:0, x2:f(x), y2:f(Math.round(x/u) % 4 === 0 ? 1.05*u : 0.5*u) }));
+  head.appendChild(mk('line', { x1:0, y1:f(1.05*u), x2:W, y2:f(1.05*u), 'stroke-width':2, opacity:.8 }));
+  add(head);
+
+  const sx = W - 1.15*u;
+  const scale = mk('g', { stroke:C.ink, 'stroke-width':1, opacity:.55 });
+  scale.appendChild(mk('line', { x1:f(sx), y1:f(P.crest(sx)), x2:f(sx), y2:f(P.base(sx)) }));
+  for (let k = 0; k <= 12; k++) {
+    const yy = P.crest(sx) + (P.base(sx) - P.crest(sx)) * (k / 12);
+    scale.appendChild(mk('line', { x1:f(sx), y1:f(yy), x2:f(sx - (k % 3 === 0 ? 0.6*u : 0.3*u)), y2:f(yy) }));
+  }
+  add(scale);
+
+  const cm = mk('g', { stroke:C.ink, 'stroke-width':1, opacity:.5 });
+  [[0,0,1,1],[1,0,-1,1],[0,1,1,-1],[1,1,-1,-1]].forEach(([cx,cy,dx,dy]) => {
+    const bx = cx ? W - 0.55*u : 0.55*u, by = cy ? H - 0.55*u : 0.55*u;
+    cm.appendChild(mk('line', { x1:f(bx), y1:f(by), x2:f(bx + dx*0.55*u), y2:f(by) }));
+    cm.appendChild(mk('line', { x1:f(bx), y1:f(by), x2:f(bx), y2:f(by + dy*0.55*u) }));
+  });
+  add(cm);
+
+  /* emission key, quiet, in the dark */
+  const key = mk('g', {});
+  [['mint','558'],['mag','630']].forEach(([c, nn], i) => {
+    key.appendChild(mk('rect', { x:f(1.5*u + i*4.1*u), y:f(H - 5.2*u), width:f(0.42*u), height:f(0.42*u), fill:C[c] }));
+    key.appendChild(txt(1.5*u + i*4.1*u + 0.78*u, H - 4.83*u, 9, nn, { ls:.3 }));
+  });
+  key.appendChild(txt(1.5*u, H - 4.05*u, 9, 'NM', { ls:.3, opacity:.75 }));
+  add(key);
+
+  const small = portrait ? 8.5 : 9.5;
+  add(txt(portrait ? 1.1*u : 1.5*u, 2.62*u, small, 'THE HUNDRED', { ls:.34 }));
+  add(txt(W - 1.5*u, 2.62*u, small, '014', { ls:.34, anchor:'end' }));
+  add(txt(1.5*u, H - 2.62*u, small, 'AURORA BOREALIS', { ls:.34, fill:C.mint }));
+  add(txt(W - 1.5*u, H - 2.62*u, small, 'KP 7', { ls:.34, anchor:'end' }));
+  const foot = mk('line', { x1:0, y1:f(H - 2.2*u), x2:W, y2:f(H - 2.2*u), stroke:C.ink, 'stroke-width':2, opacity:.85 });
+  add(foot);
+  add(txt(1.5*u, H - 1.05*u, small, '014 / 100', { ls:.34 }));
+  add(txt(W - 1.5*u, H - 1.05*u, small, 'DE STIJL', { ls:.34, anchor:'end' }));
+
+  add(pen);
+  merid = add(mk('line', { x1:0, y1:0, x2:0, y2:0, stroke:C.mag, 'stroke-width':1.2, opacity:0 }));
+  draw(0);
+}
+
+function stair(fn, W) {
+  let d = `M0,${f(fn(0))}`;
+  for (let x = L.tread; x < W; x += L.tread) d += `H${f(x)}V${f(fn(x + 1))}`;
+  return d + `H${f(W)}`;
+}
+
+function draw(t) {
+  if (!L) return;
+  crestP.setAttribute('d', stair(L.crest, L.W));
+  baseP.setAttribute('d', stair(L.base, L.W));
+  for (const r of rays) {
+    const c = L.crest(r.x), b = L.base(r.x);
+    const pulse = Math.sin(r.x * 0.0052 - t * 0.8 + 0.3 * Math.sin(t * 0.21));
+    const near = px === null ? 0 : Math.exp(-Math.pow((r.x - pxS) / (4.2*L.u), 2));
+    const hot = Math.max(0, Math.min(1, Math.max(0, pulse * 0.85 + 0.15) * (1 - 0.9 * near)));
+    const w = r.w * (0.26 + 0.6 * hot);
+    r.band.setAttribute('y1', f(c + L.fringe)); r.band.setAttribute('y2', f(b));
+    r.band.setAttribute('stroke-width', f(w));
+    r.band.setAttribute('opacity', f(r.pale ? 0.5 + 0.4 * hot : 0.92));
+    r.fringe.setAttribute('y1', f(c)); r.fringe.setAttribute('y2', f(c + L.fringe));
+    r.fringe.setAttribute('stroke-width', f(w * 1.05));
+    r.fringe.setAttribute('opacity', f(0.6 + 0.4 * hot));
+    r.above.setAttribute('y2', f(c));
+    if (r.ghost) { r.ghost.setAttribute('y1', f(L.gc(r.x))); r.ghost.setAttribute('y2', f(L.gb(r.x))); }
+  }
+  const on = px !== null;
+  merid.setAttribute('opacity', on ? .9 : 0);
+  if (on) {
+    merid.setAttribute('x1', f(pxS)); merid.setAttribute('x2', f(pxS));
+    merid.setAttribute('y1', f(L.crest(pxS) - 3.4*L.u)); merid.setAttribute('y2', f(L.gb(pxS) + 0.8*L.u));
+  }
+}
+
+function onMove(e) {
+  const r = svg.getBoundingClientRect();
+  px = e.clientX - r.left; pxT = px; pxS = px;
+  if (reduce.matches) draw(0);
+}
+function loop(now) {
+  pxS += (pxT - pxS) * 0.1;
+  draw(now * 0.001);
+  requestAnimationFrame(loop);
+}
+addEventListener('pointermove', onMove, { passive:true });
+addEventListener('pointerdown', onMove, { passive:true });
+addEventListener('resize', build);
+build();
+if (!reduce.matches) requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
