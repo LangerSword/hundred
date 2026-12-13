@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>035 — Litany</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#d7dfea;
+    --ink:#194332;
+    --green:#14b876;
+    --red:#a02e22;
+    --micro:9.6px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Instrument Sans",system-ui,sans-serif;font-weight:400;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .sheet{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+  #halo *{fill:var(--paper)!important;stroke:var(--paper)!important;
+    stroke-width:26px!important;stroke-linejoin:round!important;stroke-linecap:round!important}
+  #halo{opacity:.97}
+
+  .micro{position:absolute;z-index:6;font-size:var(--micro);font-weight:500;
+    letter-spacing:.26em;text-transform:uppercase;white-space:nowrap;line-height:1.2;
+    background:var(--paper);padding:4px 7px 3px;margin:-4px -7px -3px}
+  .folio{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px;
+    letter-spacing:-.01em}
+  .num{position:absolute;z-index:6;font-family:"Space Grotesk",sans-serif;
+    font-size:9.5px;font-weight:500;letter-spacing:.12em;white-space:nowrap;
+    background:var(--paper);padding:2px 4px}
+
+  .cm{position:absolute;width:13px;height:13px;z-index:6;pointer-events:none}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--ink)}
+  .cm::before{width:13px;height:1px}.cm::after{width:1px;height:13px}
+  .cm.tl{left:12px;top:12px}.cm.tr{right:12px;top:12px}
+  .cm.bl{left:12px;bottom:12px}.cm.br{right:12px;bottom:12px}
+  .cm.tl::before,.cm.tl::after{left:0;top:0}
+  .cm.tr::before,.cm.tr::after{right:0;top:0}
+  .cm.bl::before,.cm.bl::after{left:0;bottom:0}
+  .cm.br::before,.cm.br::after{right:0;bottom:0}
+
+  @media (max-width:720px){
+    :root{--micro:8.6px}
+    .folio{font-size:12px}
+    .cm{width:10px;height:10px}.cm::before{width:10px}.cm::after{height:10px}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet" aria-label="Litany — a feretory carried">
+  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Litany</h1>
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <clipPath id="cofClip" clipPathUnits="userSpaceOnUse"><rect id="cofRect"/></clipPath>
+    </defs>
+    <g id="wall"></g>
+    <g id="objT">
+      <g id="halo"></g>
+      <g id="ground"></g>
+      <g id="fig"></g>
+    </g>
+    <g id="furn"></g>
+  </svg>
+
+  <div class="micro" id="f"><span class="folio">035</span>&ensp;/&ensp;100</div>
+  <div class="micro" id="t">The Hundred</div>
+  <div class="micro" id="mv">Bauhaus</div>
+  <div class="micro" id="cap">Feretory</div>
+  <div class="num" id="d1">0&middot;42</div>
+
+  <div class="cm tl"></div><div class="cm tr"></div><div class="cm bl"></div><div class="cm br"></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), wall = $('wall'), halo = $('halo'), fig = $('fig'),
+        grnd = $('ground'), furn = $('furn'), objT = $('objT');
+  const mob = () => innerWidth <= 720;
+
+  const el = (t, a, p) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    if (p) p.appendChild(e);
+    return e;
+  };
+
+  /* local model — coffer -200..1000, feet line 0, y up = negative */
+  const M = {
+    x0: -170, x1: 1430, LEN: 1600,
+    cofBot: -250, cofTop: -388,
+    ridge: -474, ridgeAt: 980,
+    poleTop: -250, poleH: 20,
+    hip: -104, sh: -168, headY: -184,
+    med: [-60, 240, 880, 1180],
+    bearers: [-60, 260, 580, 900, 1220]
+  };
+  const LO = { x0: -1500, x1: 2700 };
+  let L = {};
+
+  /* ---------- wall of type ---------- */
+  const buildWall = (host, w, h, m) => {
+    host.textContent = '';
+    const cols = m ? 6 : 8;
+    const cw = w / (m ? 4.1 : 6.15);
+    const fs = cw * 0.93;
+    const c2 = document.createElement('canvas').getContext('2d');
+    c2.font = `700 ${fs}px "Space Grotesk"`;
+    const wordW = c2.measureText('LITANY').width;
+    const reps = Math.max(2, Math.ceil((h * 1.5) / wordW) + 1);
+    const txt = Array.from({ length: reps }, () => 'LITANY').join(' ');
+    for (let i = 0; i < cols; i++) {
+      const x = (i - 1) * cw + cw * 0.05;
+      const y0 = h * 1.18 + fs * 0.30 + [0, .17, .41, .06, .33, .52, .22][(i + 1) % 7] * fs;
+      const kind = [0, 1, 2, 0, 1, 0, 2][(i + 1) % 7];
+      const t = el('text', {
+        transform: `translate(${x} ${y0}) rotate(-90)`,
+        'font-family': '"Space Grotesk", sans-serif', 'font-weight': 700,
+        'font-size': fs, 'letter-spacing': -fs * 0.04
+      }, host);
+      if (kind === 1) {
+        t.setAttribute('fill', 'none'); t.setAttribute('stroke', 'var(--ink)');
+        t.setAttribute('stroke-width', Math.max(1.5, fs * 0.013)); t.setAttribute('opacity', .5);
+      } else if (kind === 2) {
+        t.setAttribute('fill', 'var(--ink)'); t.setAttribute('opacity', .2);
+      } else if (kind === 3) {
+        t.setAttribute('fill', 'none'); t.setAttribute('stroke', 'var(--ink)');
+        t.setAttribute('stroke-width', Math.max(1.2, fs * 0.010)); t.setAttribute('opacity', .8);
+      } else {
+        t.setAttribute('fill', 'var(--ink)');
+        t.setAttribute('opacity', .92);
+      }
+      t.textContent = txt;
+    }
+    L.cols = m ? 4 : 6; L.cw = cw;
+    wall.setAttribute('transform', `rotate(${m ? -5 : -3.5} ${w * 0.5} ${h * 0.45})`);
+  };
+
+  /* ---------- the object ---------- */
+  const paint = (g, withPrint) => {
+    for (const bx of M.bearers) {
+      /* raised arms */
+      el('path', { d: `M${bx - 19} ${M.sh} L${bx - 30} ${M.poleTop + 4} M${bx + 19} ${M.sh} L${bx + 30} ${M.poleTop + 4}`,
+        stroke: 'var(--ink)', 'stroke-width': 11, 'stroke-linecap': 'butt' }, g);
+      el('rect', { x: bx - 38, y: M.poleTop, width: 18, height: 11, fill: 'var(--ink)' }, g);
+      el('rect', { x: bx + 20, y: M.poleTop, width: 18, height: 11, fill: 'var(--ink)' }, g);
+      /* torso */
+      el('path', { d: `M${bx - 19} ${M.sh} L${bx + 19} ${M.sh} L${bx + 12} ${M.hip} L${bx - 12} ${M.hip} Z`,
+        fill: 'var(--ink)' }, g);
+      /* head */
+      el('circle', { cx: bx, cy: M.headY, r: 17, fill: 'var(--ink)' }, g);
+    }
+    /* pole */
+    el('rect', { x: LO.x0, y: M.poleTop, width: LO.x1 - LO.x0, height: M.poleH, fill: 'var(--ink)' }, g);
+    el('path', { d: `M${LO.x0} ${M.poleTop + 10} H${LO.x1}`,
+      stroke: 'var(--paper)', 'stroke-width': 1.4, opacity: .5 }, g);
+    /* coffer */
+    el('rect', { x: M.x0, y: M.cofTop, width: M.x1 - M.x0, height: M.cofBot - M.cofTop,
+      fill: 'var(--green)', stroke: 'var(--ink)', 'stroke-width': 2.6 }, g);
+    if (withPrint) {
+      const p = el('g', { 'clip-path': 'url(#cofClip)' }, g);
+      let rib = '';
+      for (let yy = M.cofTop + 8; yy < M.cofBot - 4; yy += 7) rib += `M${M.x0} ${yy} H${M.x1} `;
+      el('path', { d: rib, stroke: 'var(--ink)', 'stroke-width': 1, opacity: .17 }, p);
+    }
+    el('rect', { x: M.x0 + 13, y: M.cofTop + 10, width: (M.x1 - M.x0) - 26,
+      height: (M.cofBot - M.cofTop) - 20, fill: 'none', stroke: 'var(--ink)',
+      'stroke-width': 1.1, opacity: .8 }, g);
+    /* one bay inverted: the display panel */
+    el('rect', { x: 440, y: M.cofTop + 9, width: 300, height: (M.cofBot - M.cofTop) - 18,
+      fill: 'var(--ink)' }, g);
+    el('circle', { cx: 590, cy: (M.cofTop + M.cofBot) / 2, r: 34, fill: 'var(--paper)' }, g);
+    for (const [dx, dy] of [[0, -13], [13, 0], [0, 13], [-13, 0]]) {
+      el('circle', { cx: 590 + dx, cy: (M.cofTop + M.cofBot) / 2 + dy, r: 10.5, fill: 'var(--green)' }, g);
+    }
+    el('circle', { cx: 590, cy: (M.cofTop + M.cofBot) / 2, r: 4.6, fill: 'var(--green)' }, g);
+    for (const sx of [120, 440, 740]) {
+      el('path', { d: `M${sx} ${M.cofTop + 10} V${M.cofBot - 10}`,
+        stroke: 'var(--ink)', 'stroke-width': 1.1, opacity: .6 }, g);
+    }
+    const medY = (M.cofTop + M.cofBot) / 2;
+    for (const mx of M.med) {
+      el('circle', { cx: mx, cy: medY, r: 34, fill: 'var(--paper)', stroke: 'var(--ink)', 'stroke-width': 2 }, g);
+      for (const [dx, dy] of [[0, -13], [13, 0], [0, 13], [-13, 0]]) {
+        el('circle', { cx: mx + dx, cy: medY + dy, r: 10.5, fill: 'var(--ink)' }, g);
+      }
+      el('circle', { cx: mx, cy: medY, r: 4.6, fill: 'var(--ink)' }, g);
+    }
+    /* tassels under the pole */
+    let fr = '';
+    for (let x = M.x0 + 60; x < M.x1 - 40; x += 60) fr += `M${x} ${M.poleTop + M.poleH} v9 `;
+    el('path', { d: fr, stroke: 'var(--ink)', 'stroke-width': 4, opacity: .85 }, g);
+    /* gable */
+    el('path', { d: `M${M.x0 - 26} ${M.cofTop} L${M.ridgeAt} ${M.ridge} L${M.x1 + 26} ${M.cofTop} Z`,
+      fill: 'var(--ink)' }, g);
+    el('path', { d: `M${M.x0 + 30} ${M.cofTop - 10} L${M.ridgeAt} ${M.ridge + 18} L${M.x1 - 12} ${M.cofTop - 10}`,
+      stroke: 'var(--green)', 'stroke-width': 3.4, fill: 'none' }, g);
+    el('path', { d: `M${M.ridgeAt} ${M.ridge} l-13 -26 h26 Z`, fill: 'var(--ink)' }, g);
+    el('circle', { cx: M.ridgeAt, cy: M.ridge - 34, r: 8, fill: 'var(--green)',
+      stroke: 'var(--ink)', 'stroke-width': 2 }, g);
+  };
+
+  const drawObj = () => {
+    halo.textContent = ''; fig.textContent = '';
+    paint(el('g', {}, halo), false);
+    paint(fig, true);
+    L.legs = [];
+    for (const bx of M.bearers) {
+      const pair = [];
+      for (const sgn of [-1, 1]) {
+        const g = el('g', { transform: `translate(${bx} ${M.hip})` }, fig);
+        el('rect', { x: -8, y: 0, width: 16, height: 98, fill: 'var(--ink)' }, g);
+        el('rect', { x: sgn > 0 ? -8 : -24, y: 94, width: 32, height: 12, fill: 'var(--ink)' }, g);
+        pair.push(g);
+      }
+      L.legs.push({ bx, pair });
+    }
+  };
+
+  /* ---------- ground ---------- */
+  const drawGround = () => {
+    grnd.textContent = '';
+    const inner = el('g', {}, grnd);
+    el('path', { d: `M${LO.x0} 0 H${LO.x1}`, stroke: 'var(--red)', 'stroke-width': 4 }, inner);
+    let tk = '', lg = '';
+    for (let x = LO.x0, n = 0; x < LO.x1; x += 60, n++) {
+      if (n % 5 === 0) lg += `M${x} 0 v-19 `; else tk += `M${x} 0 v-8 `;
+    }
+    el('path', { d: tk, stroke: 'var(--red)', 'stroke-width': 2, opacity: .9 }, inner);
+    el('path', { d: lg, stroke: 'var(--red)', 'stroke-width': 3.4 }, inner);
+    L.gScroll = inner;
+  };
+
+  /* ---------- furniture ---------- */
+  const drawFurn = (w, h, m, geo) => {
+    furn.textContent = '';
+    /* header rule with column index ticks */
+    el('path', { d: `M0 ${L.clipTop} H${w}`, stroke: 'var(--ink)', 'stroke-width': 1 }, furn);
+    for (let i = 1; i < L.cols; i++) {
+      const x = i * L.cw;
+      el('path', { d: `M${x} ${L.clipTop} v6`, stroke: 'var(--ink)', 'stroke-width': 1, opacity: .75 }, furn);
+    }
+    /* bearer height, at the left margin */
+    const dx = geo.dimX;
+    el('path', { d: `M${dx} ${geo.poleY2} V${geo.footY}`, stroke: 'var(--ink)', 'stroke-width': 1 }, furn);
+    for (const yy of [geo.poleY2, geo.footY]) {
+      el('path', { d: `M${dx - 6} ${yy} H${dx + 6}`, stroke: 'var(--ink)', 'stroke-width': 1.1 }, furn);
+    }
+
+  };
+
+  function layout() {
+    const w = innerWidth, h = innerHeight, m = mob();
+    stage.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    L.clipTop = m ? 74 : 92;
+    buildWall(wall, w, h, m);
+
+    const s = (w * (m ? 1.95 : 0.94)) / 1200;
+    const ty = h * (m ? 0.66 : 0.855);
+    const ang = m ? -14 : 0;
+    const tx = m ? -w * 0.50 : -w * 0.045 - M.x0 * s;
+    objT.setAttribute('transform', `translate(${tx} ${ty}) rotate(${ang}) scale(${s})`);
+    L.ty = ty; L.tx = tx; L.s = s; L.ang = ang;
+    const cr = $('cofRect');
+    cr.setAttribute('x', M.x0); cr.setAttribute('y', M.cofTop);
+    cr.setAttribute('width', M.x1 - M.x0); cr.setAttribute('height', M.cofBot - M.cofTop);
+
+    drawObj();
+    drawGround();
+
+    const rad = ang * Math.PI / 180;
+    const proj = (lx, ly) => ({
+      x: tx + lx * s * Math.cos(rad) - ly * s * Math.sin(rad),
+      y: ty + lx * s * Math.sin(rad) + ly * s * Math.cos(rad)
+    });
+    const a = proj(M.x0, M.cofTop), b = proj(M.x0, M.cofBot), r = proj(M.x1, M.cofBot);
+    L.geo = { cofTopY: a.y, cofBotY: b.y, cofLeftX: a.x,
+      poleY: proj(0, M.poleTop).y, footY: proj(0, 0).y,
+      poleY2: proj(0, M.poleTop + M.poleH).y,
+      dimX: m ? w * 0.05 : Math.max(14, w * 0.035) };
+    drawFurn(w, h, m, L.geo);
+
+    const f = $('f'), t = $('t'), mv = $('mv'), cap = $('cap'), d1 = $('d1');
+    const px = m ? 20 : 30;
+    f.style.left = px + 'px'; f.style.top = (m ? 20 : 22) + 'px';
+    t.style.left = px + 'px'; t.style.top = (m ? 42 : 44) + 'px';
+    mv.style.left = 'auto'; mv.style.right = px + 'px'; mv.style.top = (m ? 20 : 22) + 'px';
+    cap.style.left = px + 'px';
+    cap.style.top = Math.min(h - 30, L.geo.poleY + 232) + 'px';
+    d1.style.left = (L.geo.dimX + 7) + 'px';
+    d1.style.top = ((L.geo.poleY2 + L.geo.footY) / 2 - 6) + 'px';
+    d1.style.display = m ? 'none' : 'block';
+  }
+
+  /* ---------- live ---------- */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pace = 0.4, paceT = 0.4, phase = 0, scroll = 0, last = performance.now();
+
+  addEventListener('pointermove', (e) => {
+    paceT = 0.08 + 0.92 * Math.max(0, Math.min(1, e.clientX / innerWidth));
+  }, { passive: true });
+
+  function frame(now) {
+    const dt = Math.min(64, now - last); last = now;
+    pace += (paceT - pace) * 0.04;
+    const sps = reduce ? 0 : 0.5 + 1.4 * pace * pace;
+    phase += dt / 1000 * sps;
+    scroll += dt / 1000 * sps * 102;
+
+    const t = phase * Math.PI;
+    L.legs.forEach(({ bx, pair }, i) => {
+      const off = (i % 2) * Math.PI;
+      pair.forEach((g, k) => {
+        const a = 12 * Math.sin(t + off + (k ? Math.PI : 0));
+        g.setAttribute('transform', `translate(${bx} ${M.hip}) rotate(${a.toFixed(2)})`);
+      });
+    });
+    const bob = reduce ? 0 : 2.4 * Math.sin(t * 2);
+    objT.setAttribute('transform', `translate(${L.tx} ${L.ty + bob}) rotate(${L.ang}) scale(${L.s})`);
+    if (L.gScroll) L.gScroll.setAttribute('transform', `translate(${(-scroll % 300).toFixed(1)} 0)`);
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((t) => { last = t; frame(t); });
+})();
+</script>
+</body>
+</html>
