@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>040 — First Night</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#202721;
+    --ink:#dee3de;
+    --one:#6ce572;
+    --two:#6059cf;
+    --micro:9px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg)}
+  body{
+    color:var(--ink);background:var(--bg);
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;font-weight:400;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden}
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .micro{
+    position:absolute;z-index:3;white-space:nowrap;
+    font-size:var(--micro);line-height:1.5;
+    letter-spacing:.26em;text-transform:uppercase;
+    color:rgba(222,227,222,.64);
+  }
+  .micro b{font-weight:500;color:var(--ink);letter-spacing:.2em}
+  .micro .dim{color:rgba(222,227,222,.52)}
+
+  .readout{
+    position:absolute;z-index:4;left:0;top:0;
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;font-weight:500;
+    font-size:12px;line-height:1;letter-spacing:.02em;
+    color:var(--one);transform:translate(0,-50%);
+  }
+
+  @media (max-width:720px){
+    :root{--micro:8px}
+    .readout{font-size:10.5px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">First Night — a small bell hung on a thread, its clapper swinging</h1>
+  <svg id="plate" aria-hidden="true"></svg>
+
+  <div class="micro" id="f1"><b>040</b><span class="dim"> / 100</span></div>
+  <div class="micro" id="f2">The Hundred</div>
+  <div class="micro" id="f3">Mono-ha</div>
+  <div class="micro" id="cap">A bell for the first night<br>rung once at the door</div>
+  <div class="readout" id="deg">0.0&#176;</div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('plate');
+  const deg = document.getElementById('deg');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = (t, a) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    return e;
+  };
+  const add = (p, t, a) => { const e = el(t, a); p.appendChild(e); return e; };
+  const RAD = Math.PI / 180;
+
+  /* the bell in half-profile: y is a fraction of its height, x a fraction of its half-width */
+  const PROF = [
+    [0.000, 0.130], [0.012, 0.205], [0.035, 0.285], [0.070, 0.350],
+    [0.120, 0.392], [0.190, 0.412], [0.280, 0.420], [0.380, 0.418],
+    [0.480, 0.414], [0.580, 0.422], [0.670, 0.450], [0.760, 0.508],
+    [0.840, 0.592], [0.910, 0.702], [0.960, 0.840], [1.000, 1.000]
+  ];
+
+  const spline = (pts, n) => {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+      for (let j = 0; j < n; j++) {
+        const t = j / n, t2 = t * t, t3 = t2 * t;
+        out.push([0, 1].map((k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t
+          + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2
+          + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  };
+  const CURVE = spline(PROF, 8);
+
+  const fAt = (h) => {
+    for (let i = 1; i < CURVE.length; i++) {
+      if (CURVE[i][0] >= h) {
+        const a = CURVE[i - 1], b = CURVE[i];
+        const t = (h - a[0]) / Math.max(1e-6, b[0] - a[0]);
+        return a[1] + (b[1] - a[1]) * t;
+      }
+    }
+    return 1;
+  };
+
+  let S = {};
+  let amp = 5.0, phase = 0, theta = 0;
+  let px = null, py = null, strike = 0;
+
+  function layout() {
+    const W = innerWidth, H = innerHeight, m = W < 720;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.textContent = '';
+
+    const cx = W * (m ? 0.545 : 0.615);
+    const bw = Math.min(W * (m ? 0.35 : 0.126), H * (m ? 0.155 : 0.178));
+    const bh = bw * 1.04;
+    const knotY = H * (m ? 0.255 : 0.285);
+    const crownY = knotY + bw * 0.16;
+    const rimY = crownY + bh;
+    const half = bw / 2;
+    const pivY = crownY + bh * 0.30;
+    const clapLen = rimY + bh * 0.20 - pivY;
+    const ballR = Math.max(5, bw * 0.040);
+
+    S = { W, H, m, cx, bw, bh, rimY, crownY, half, pivY, clapLen, ballR };
+
+    const defs = add(svg, 'defs');
+    const cp = add(defs, 'clipPath', { id: 'mouth' });
+    add(cp, 'rect', { x: -W, y: rimY + 1, width: W * 3, height: H });
+
+    /* the cord, slung across the void, tied at its lowest point */
+    const lTie = W * (m ? 0.30 : 0.185), rTie = W - (m ? 22 : 44);
+    const sag = knotY * 0.16;
+    const cord = (x0, y0, x1, y1, bow) => `M${x0} ${y0}Q${((x0 + x1) / 2).toFixed(1)} ${(((y0 + y1) / 2) + bow).toFixed(1)} ${x1} ${y1}`;
+    add(svg, 'path', {
+      d: cord(lTie, 0, cx, knotY, sag),
+      fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .38
+    });
+    add(svg, 'path', {
+      d: cord(cx, knotY, rTie, 0, sag * 0.72),
+      fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .38
+    });
+
+    /* where the cord is tied off */
+    for (const tx of [lTie, rTie]) {
+      add(svg, 'line', {
+        x1: tx - 5, y1: 0.5, x2: tx + 5, y2: 0.5,
+        stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .55
+      });
+      add(svg, 'line', {
+        x1: tx, y1: 0.5, x2: tx, y2: 5,
+        stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .4
+      });
+    }
+
+    /* the knot */
+    add(svg, 'circle', {
+      cx, cy: knotY, r: Math.max(2.6, bw * 0.021), fill: 'none',
+      stroke: 'var(--ink)', 'stroke-width': Math.max(1.3, bw * 0.010)
+    });
+    for (const a of [-0.7, 0.7]) {
+      const r0 = Math.max(2.2, bw * 0.017);
+      add(svg, 'line', {
+        x1: cx - r0 * Math.cos(a), y1: knotY - r0 * Math.sin(a),
+        x2: cx + r0 * Math.cos(a), y2: knotY + r0 * Math.sin(a),
+        stroke: 'var(--ink)', 'stroke-width': Math.max(1, bw * 0.007)
+      });
+    }
+
+    /* the body */
+    const rp = CURVE.map(([h, f]) => [cx + f * half, crownY + h * bh]);
+    const lp = CURVE.map(([h, f]) => [cx - f * half, crownY + h * bh]);
+    let d = `M${(cx - PROF[0][1] * half).toFixed(2)} ${crownY.toFixed(2)}`;
+    for (const p of rp) d += `L${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
+    d += `V${(rimY + 1.4).toFixed(2)}H${(cx - half).toFixed(2)}V${rimY.toFixed(2)}`;
+    for (let i = lp.length - 1; i >= 0; i--) d += `L${lp[i][0].toFixed(2)} ${lp[i][1].toFixed(2)}`;
+    d += 'Z';
+    add(svg, 'path', { d, fill: 'var(--ink)' });
+
+    const bcp = add(defs, 'clipPath', { id: 'bell' });
+    add(bcp, 'path', { d });
+    const g = add(svg, 'g', { 'clip-path': 'url(#bell)' });
+
+    /* engraved shade on the far side */
+    for (let i = 0; i < 11; i++) {
+      const off = half * (0.022 + i * 0.0135);
+      let hp = '';
+      for (let h = 0.02; h <= 0.985; h += 0.02) {
+        const f = fAt(h);
+        hp += `${hp ? 'L' : 'M'}${(cx + Math.max(0, f * half - off)).toFixed(2)} ${(crownY + h * bh).toFixed(2)}`;
+      }
+      add(g, 'path', {
+        d: hp, fill: 'none', stroke: 'var(--bg)', 'stroke-width': Math.max(1, bh * 0.0075),
+        'stroke-opacity': (0.30 * (1 - i / 11)).toFixed(3)
+      });
+    }
+
+    /* two grooves */
+    for (const h of [0.315, 0.560]) {
+      const f = fAt(h), y = crownY + h * bh, w = f * half * 1.05;
+      add(g, 'line', {
+        x1: cx - w, y1: y, x2: cx + w, y2: y,
+        stroke: 'var(--bg)', 'stroke-width': 1, 'stroke-opacity': .42
+      });
+    }
+
+    /* the mouth's shadow */
+    add(g, 'path', {
+      d: `M${(cx - half).toFixed(2)} ${(rimY - bh * 0.052).toFixed(2)}Q${cx} ${(rimY - bh * 0.004).toFixed(2)} ${(cx + half).toFixed(2)} ${(rimY - bh * 0.052).toFixed(2)}V${(rimY + 1).toFixed(2)}H${(cx - half).toFixed(2)}Z`,
+      fill: 'var(--bg)', 'fill-opacity': .3
+    });
+
+    /* the collar and its cast loop */
+    add(svg, 'path', {
+      d: `M${(cx - half * 0.152).toFixed(2)} ${crownY}`
+        + `C${(cx - half * 0.152).toFixed(2)} ${(crownY - bh * 0.014).toFixed(2)} ${(cx - half * 0.14).toFixed(2)} ${(crownY - bh * 0.021).toFixed(2)} ${(cx - half * 0.122).toFixed(2)} ${(crownY - bh * 0.022).toFixed(2)}`
+        + `H${(cx + half * 0.122).toFixed(2)}`
+        + `C${(cx + half * 0.14).toFixed(2)} ${(crownY - bh * 0.021).toFixed(2)} ${(cx + half * 0.152).toFixed(2)} ${(crownY - bh * 0.014).toFixed(2)} ${(cx + half * 0.152).toFixed(2)} ${crownY}Z`,
+      fill: 'var(--ink)'
+    });
+    const lr = bw * 0.046;
+    const loopY = crownY - bh * 0.022 - lr * 0.9;
+    add(svg, 'ellipse', {
+      cx, cy: loopY, rx: lr * 0.76, ry: lr,
+      fill: 'none', stroke: 'var(--ink)', 'stroke-width': Math.max(1.3, bw * 0.012)
+    });
+    add(svg, 'line', {
+      x1: cx, y1: knotY + 1, x2: cx, y2: loopY - lr + 1,
+      stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .38
+    });
+
+    /* the lip */
+    add(svg, 'line', {
+      x1: cx - half, y1: rimY + 1.3, x2: cx + half, y2: rimY + 1.3,
+      stroke: 'var(--bg)', 'stroke-width': 1.6, 'stroke-opacity': .8
+    });
+    add(svg, 'line', {
+      x1: cx - half * 0.955, y1: rimY - 2.4, x2: cx + half * 0.955, y2: rimY - 2.4,
+      stroke: 'var(--bg)', 'stroke-width': 1, 'stroke-opacity': .35
+    });
+
+    /* the room below, measured */
+    const dimX = cx - Math.max(26, bw * 0.56);
+    add(svg, 'line', {
+      x1: dimX, y1: rimY + 7, x2: dimX, y2: H - 0.5,
+      stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .26
+    });
+    add(svg, 'line', {
+      x1: dimX, y1: rimY + 1, x2: dimX, y2: rimY + 4,
+      stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .26
+    });
+    for (const yy of [rimY + 7, H - 0.5]) {
+      add(svg, 'line', {
+        x1: dimX - 4.5, y1: yy, x2: dimX + 4.5, y2: yy,
+        stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .48
+      });
+    }
+    {
+      const mid = (rimY + H) / 2;
+      const t = add(svg, 'text', {
+        x: dimX - 7, y: mid, fill: 'var(--ink)', 'fill-opacity': .66,
+        'font-size': m ? 7 : 8, 'letter-spacing': '1.5', 'text-anchor': 'middle',
+        transform: `rotate(-90 ${dimX - 7} ${mid})`
+      });
+      t.textContent = Math.round((H - rimY - 7) * 82 / bw) + ' MM';
+    }
+
+    /* the swing it answers to: an arc of degrees under the mouth */
+    const arcR = clapLen;
+    const A = 19 * RAD;
+    const ax0 = cx + arcR * Math.sin(-A), ay0 = pivY + arcR * Math.cos(-A);
+    const ax1 = cx + arcR * Math.sin(A), ay1 = pivY + arcR * Math.cos(A);
+    const swing = add(svg, 'g', { 'clip-path': 'url(#mouth)' });
+    add(swing, 'path', {
+      d: `M${ax0.toFixed(2)} ${ay0.toFixed(2)}A${arcR.toFixed(2)} ${arcR.toFixed(2)} 0 0 1 ${ax1.toFixed(2)} ${ay1.toFixed(2)}`,
+      fill: 'none', stroke: 'var(--two)', 'stroke-width': 1.25, 'stroke-opacity': .95
+    });
+    for (let gd = -15; gd <= 15; gd += 15) {
+      const a = gd * RAD, big = gd === 0;
+      const r0 = arcR + 5, r1 = arcR + 5 + (big ? 8 : 6);
+      add(swing, 'line', {
+        x1: (cx + r0 * Math.sin(a)).toFixed(2), y1: (pivY + r0 * Math.cos(a)).toFixed(2),
+        x2: (cx + r1 * Math.sin(a)).toFixed(2), y2: (pivY + r1 * Math.cos(a)).toFixed(2),
+        stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': big ? .48 : .3
+      });
+    }
+    for (const s2 of [-1, 1]) {
+      const a = s2 * A, ix = cx + (arcR - 1) * Math.sin(a), iy = pivY + (arcR - 1) * Math.cos(a);
+      const ox = cx + (arcR + 3.5) * Math.sin(a), oy = pivY + (arcR + 3.5) * Math.cos(a);
+      add(swing, 'line', {
+        x1: ix.toFixed(2), y1: iy.toFixed(2), x2: ox.toFixed(2), y2: oy.toFixed(2),
+        stroke: 'var(--two)', 'stroke-width': 1.25, 'stroke-opacity': .95
+      });
+    }
+
+    /* the clapper */
+    const clap = add(svg, 'g', { 'clip-path': 'url(#mouth)' });
+    const pivot = add(clap, 'g', { transform: `translate(${cx} ${pivY})` });
+    S.pivot = pivot;
+    add(pivot, 'line', {
+      x1: 0, y1: -bh * 0.24, x2: 0, y2: clapLen - ballR * 0.3,
+      stroke: 'var(--one)', 'stroke-width': Math.max(1.1, bw * 0.0085), 'stroke-opacity': .9
+    });
+    add(pivot, 'circle', { cx: 0, cy: clapLen, r: ballR, fill: 'var(--one)' });
+
+    /* the reading, at the end of the swing */
+    add(svg, 'line', {
+      x1: ax1, y1: ay1, x2: ax1 + (m ? 16 : 26), y2: ay1 + (m ? 12 : 20),
+      stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': .3
+    });
+    deg.style.left = (ax1 + (m ? 20 : 32)) + 'px';
+    deg.style.top = (ay1 + (m ? 15 : 25)) + 'px';
+
+    /* furniture */
+    const pad = m ? 18 : 36;
+    const f1 = document.getElementById('f1');
+    f1.style.left = pad + 'px'; f1.style.top = (pad - 3) + 'px';
+    const f2 = document.getElementById('f2');
+    f2.style.left = pad + 'px'; f2.style.top = (pad + 12) + 'px';
+    const f3 = document.getElementById('f3');
+    f3.style.right = pad + 'px'; f3.style.top = (pad - 3) + 'px';
+    const cap = document.getElementById('cap');
+    if (m) {
+      cap.style.left = pad + 'px'; cap.style.right = 'auto'; cap.style.textAlign = 'left';
+    } else {
+      cap.style.right = pad + 'px'; cap.style.left = 'auto'; cap.style.textAlign = 'right';
+    }
+    cap.style.top = 'auto'; cap.style.bottom = (pad - 2) + 'px';
+  }
+
+  function draw() {
+    if (!S.pivot) return;
+    S.pivot.setAttribute('transform', `translate(${S.cx} ${S.pivY}) rotate(${theta.toFixed(2)})`);
+    deg.textContent = Math.abs(theta).toFixed(1) + '\u00b0';
+  }
+
+  addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; }, { passive: true });
+  addEventListener('pointerdown', (e) => { px = e.clientX; py = e.clientY; strike = 1; }, { passive: true });
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(64, now - prev); prev = now;
+
+    let targetAmp = reduce ? 0 : 5.0;
+    if (px !== null && !reduce) {
+      const d = Math.hypot(px - S.cx, py - (S.pivY + S.clapLen * 0.6));
+      if (d < S.bw * 2.2) targetAmp = 16.5;
+    }
+    if (strike) { amp = 25; strike = 0; }
+    amp += (targetAmp - amp) * Math.min(1, dt / 900);
+    phase += dt * (2 * Math.PI / 3100) * (1 - Math.min(0.55, Math.abs(amp) / 60));
+    theta = amp * Math.sin(phase);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
