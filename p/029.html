@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>029 — Concordance</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --pale:#daead7;
+    --ink:#433c19;
+    --ochre:#b89e14;
+    --violet:#4d22a0;
+    --micro:8.6px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--pale);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums}
+  .plate{position:fixed;inset:0;overflow:hidden}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+  .lbl{position:absolute;white-space:nowrap;z-index:4;line-height:1;
+    font-size:var(--micro);font-weight:500;letter-spacing:.26em;text-transform:uppercase}
+  .dim{opacity:.66}
+  .ttl{letter-spacing:.34em}
+  .on-ink{color:var(--pale)}
+  .stack{display:flex;flex-direction:column;gap:5px}
+  .mark{display:flex;align-items:center;gap:8px}
+  .mark i{display:block;width:10px;height:10px;flex:none}
+  .mark.pale-side i{background:var(--violet)}
+  .mark.ink-side i{background:var(--ochre)}
+  .folio{font-size:14px;font-weight:700;letter-spacing:.05em;line-height:1}
+  .folio span{font-size:var(--micro);font-weight:500;letter-spacing:.22em;opacity:.62;margin-left:7px}
+  @media (max-width:720px){
+    :root{--micro:7.4px}
+    .lbl{letter-spacing:.15em}
+    .folio{font-size:11px}
+    .stack{gap:6px}
+    .ttl{letter-spacing:.24em}
+  }
+</style>
+</head>
+<body>
+<main class="plate" id="plate" aria-label="Index — one hundred entries cut by a hard diagonal">
+  <h1 class="sr">Concordance: one hundred index entries cut by a single hard diagonal</h1>
+  <canvas id="c" aria-hidden="true"></canvas>
+
+  <div class="lbl stack" id="mast" style="left:0;top:0">
+    <div class="mark pale-side"><i></i><span>The Hundred</span></div>
+    <div class="dim">Victorian Type Specimen</div>
+    <div class="ttl">Concordance</div>
+  </div>
+
+  <div class="lbl on-ink" id="az" style="right:0;top:0">A &mdash; Z</div>
+
+  <div class="lbl" id="foot" style="left:0;bottom:0">
+    <div class="folio">029<span>/ 100</span></div>
+  </div>
+
+  <div class="lbl on-ink dim" id="footr" style="right:0;bottom:0">An index</div>
+</main>
+
+<script>
+(() => {
+  const P = { pale: '#daead7', ink: '#433c19', ochre: '#b89e14', violet: '#4d22a0' };
+  const rgba = (hex, a) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+  };
+  const cvs = document.getElementById('c');
+  const ctx = cvs.getContext('2d');
+  const bgc = document.createElement('canvas');
+  const bg = bgc.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pad3 = (n) => String(n).padStart(3, '0');
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const digitAdv = (size) => size * 0.615;
+
+  const mulberry = (seed) => () => {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  /* one hundred entries; wrapped lines so the wall has the ragged rhythm of real index text */
+  const ENTRIES = (() => {
+    const r = mulberry(29029), out = [];
+    for (let i = 1; i <= 100; i++) {
+      const roll = r();
+      const n = roll < 0.32 ? 2 : roll > 0.96 ? 3 : 1;
+      const lines = [];
+      for (let j = 0; j < n; j++) lines.push(0.34 + r() * 0.60);
+      lines[n - 1] = 0.30 + r() * 0.52;
+      out.push({ n: i, lines, sub: r() < 0.26, heavy: r() < 0.3 });
+    }
+    return out;
+  })();
+  const TOTAL = ENTRIES.reduce((a, e) => a + e.lines.length, 0);
+
+  let W = 0, H = 0, DPR = 1, M = false, L = {}, rows = [];
+
+  function measure() {
+    W = innerWidth; H = innerHeight;
+    M = W <= 720;
+    DPR = Math.min(2, devicePixelRatio || 1);
+    cvs.width = bgc.width = Math.round(W * DPR);
+    cvs.height = bgc.height = Math.round(H * DPR);
+
+    const m = M ? 16 : Math.round(W * 0.0335);
+    const top = M ? 104 : 106;
+    const bot = H - (M ? 74 : 80);
+    const seamA = M ? 0.33 : 0.285, seamB = M ? 0.80 : 0.755;
+    const cols = M ? 2 : 3;
+    const gut = M ? 14 : Math.round(W * 0.0165);
+    const colW = (W - m * 2 - gut * (cols - 1)) / cols;
+
+    const gs = Math.round(W * (M ? 0.30 : 0.152));
+    const seam = (y) => W * (seamA + (seamB - seamA) * (y / H));
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.font = `700 ${gs}px "Space Grotesk", sans-serif`;
+    const capH = ctx.measureText('0').actualBoundingBoxAscent;
+    const baseY = Math.round(H * (M ? 0.50 : 0.538) + capH / 2);
+    const pad = gs * 0.09;
+
+    L = {
+      m, top, bot, seamA, seamB, cols, gut, colW, gs, capH, baseY, seam,
+      bandTop: baseY - capH - pad, bandBot: baseY + pad,
+    };
+
+    buildRows();
+    drawStatic();
+    placeDom();
+  }
+
+  /* ---------- the index wall ---------- */
+  function buildRows() {
+    const { m, top, bot, cols, gut, colW, bandTop, bandBot } = L;
+    const lead = (bot - top - (bandBot - bandTop)) / Math.ceil(TOTAL / cols);
+    L.lead = lead;
+    L.ts = Math.max(6.2, lead * 0.50);
+    rows = [];
+
+    let idx = 0;
+    for (let c = 0; c < cols && idx < ENTRIES.length; c++) {
+      const x0 = m + c * (colW + gut);
+      let y = top + lead * 0.95, guard = 0;
+      while (idx < ENTRIES.length && guard++ < 300) {
+        const e = ENTRIES[idx];
+        const yEnd = y + (e.lines.length - 1) * lead;
+        if (y + lead * 0.62 > bandTop && y - lead * 0.28 < bandBot) {
+          y = bandBot + lead * 0.62;
+          continue;
+        }
+        if (yEnd + lead * 0.62 > bot) break;
+        e.lines.forEach((wd, j) => {
+          rows.push({ x0, y: y + j * lead, e: e.n, j, last: j === e.lines.length - 1, frac: wd, sub: e.sub, heavy: e.heavy });
+        });
+        y = yEnd + lead;
+        idx++;
+      }
+    }
+  }
+
+  function drawWall(g, side) {
+    const text = side === 'pale' ? P.ink : P.pale;
+    const dot = side === 'pale' ? P.violet : P.ochre;
+    const { colW, ts } = L;
+    const adv = digitAdv(ts);
+    g.textBaseline = 'alphabetic';
+    g.font = `500 ${ts.toFixed(1)}px "Space Grotesk", sans-serif`;
+
+    for (const r of rows) {
+      const ind = r.sub ? ts * 2.55 : 0;
+      const tx = r.x0 + ind + ts * 0.6;
+      const right = r.x0 + colW;
+      const base = r.y + ts * 0.36;
+      const barY = Math.round(r.y - ts * 0.21);
+      const barH = Math.max(1.3, ts * (r.heavy ? 0.32 : 0.24));
+      const fx = right - adv * 3;
+
+      if (r.j === 0 && !r.sub) {
+        g.fillStyle = rgba(text, 0.74);
+        const s = pad3(r.e);
+        for (let i = 0; i < 3; i++) g.fillText(s[i], r.x0 + i * adv, base);
+      }
+
+      const barEnd = Math.min(fx - ts * 0.9, tx + Math.max(0.2, Math.min(0.94, r.frac)) * (right - tx));
+      g.fillStyle = rgba(text, side === 'pale' ? 0.40 : 0.46);
+      g.fillRect(tx, barY, Math.max(1, barEnd - tx), barH);
+
+      if (r.last) {
+        const ls = barEnd + ts * 0.75, le = fx - ts * 1.15;
+        if (le > ls + ts * 0.8) {
+          g.fillStyle = dot;
+          const pitch = Math.max(4.2, ts * 0.74), d = Math.max(1, ts * 0.11);
+          for (let x = ls; x < le; x += pitch) g.fillRect(x, Math.round(r.y - d / 2), d, d);
+        }
+        g.fillStyle = rgba(text, 0.86);
+        const s = pad3(r.e);
+        for (let i = 0; i < 3; i++) g.fillText(s[i], fx + i * adv, base);
+      }
+    }
+  }
+
+  function clipHalf(g, side) {
+    const sx = L.seam;
+    const left = side === 'left' || side === 'pale';
+    g.beginPath();
+    if (left) {
+      g.moveTo(-1, -1); g.lineTo(sx(-1), -1); g.lineTo(sx(H + 1), H + 1); g.lineTo(-1, H + 1);
+    } else {
+      g.moveTo(W + 1, -1); g.lineTo(sx(-1), -1); g.lineTo(sx(H + 1), H + 1); g.lineTo(W + 1, H + 1);
+    }
+    g.closePath(); g.clip();
+  }
+
+  function drawStatic() {
+    const g = bg;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const { m, top, bot, cols, gut, colW, bandTop, bandBot, lead } = L;
+
+    /* the two plates */
+    g.fillStyle = P.pale; g.fillRect(0, 0, W, H);
+    g.save(); clipHalf(g, 'right'); g.fillStyle = P.ink; g.fillRect(0, 0, W, H); g.restore();
+
+    /* the wall — each plate printing with its own accent, half a lead out of register */
+    g.save(); clipHalf(g, 'left'); drawWall(g, 'pale'); g.restore();
+    g.save(); clipHalf(g, 'right'); g.translate(0, lead * 0.5); drawWall(g, 'ink'); g.restore();
+
+    /* column gutters */
+    for (let c = 1; c < cols; c++) {
+      const x = Math.round(m + c * (colW + gut) - gut / 2);
+      g.save(); clipHalf(g, 'left'); g.fillStyle = rgba(P.ink, 0.18); g.fillRect(x, top, 1, bot - top); g.restore();
+      g.save(); clipHalf(g, 'right'); g.fillStyle = rgba(P.pale, 0.20); g.fillRect(x, top, 1, bot - top); g.restore();
+    }
+
+    /* the display row: the wall opens for one entry set at full scale */
+    g.save(); clipHalf(g, 'left');
+    g.fillStyle = P.pale; g.fillRect(0, bandTop, W, bandBot - bandTop);
+    g.fillStyle = rgba(P.ink, 0.5); g.fillRect(0, bandTop - 1, W, 1); g.fillRect(0, bandBot, W, 1);
+    g.restore();
+    g.save(); clipHalf(g, 'right');
+    g.fillStyle = P.ink; g.fillRect(0, bandTop, W, bandBot - bandTop);
+    g.fillStyle = rgba(P.pale, 0.45); g.fillRect(0, bandTop - 1, W, 1); g.fillRect(0, bandBot, W, 1);
+    g.restore();
+
+    /* rules top and bottom, doubled */
+    for (const [y, a] of [[top, 1], [top + 4, 0.42], [bot, 1], [bot - 4, 0.42]]) {
+      g.save(); clipHalf(g, 'left'); g.fillStyle = rgba(P.ink, a); g.fillRect(0, y - 1, W, 1); g.restore();
+      g.save(); clipHalf(g, 'right'); g.fillStyle = rgba(P.pale, a); g.fillRect(0, y - 1, W, 1); g.restore();
+    }
+
+    /* ticks and column numerals on the top rule */
+    g.font = `500 ${M ? 7.4 : 8.4}px "Space Grotesk", sans-serif`;
+    for (let c = 0; c < cols; c++) {
+      const x = Math.round(m + c * (colW + gut));
+      for (const xx of [x, Math.round(x + colW)]) {
+        g.save(); clipHalf(g, 'left'); g.fillStyle = P.violet; g.fillRect(xx, top - 9, 1, 8); g.restore();
+        g.save(); clipHalf(g, 'right'); g.fillStyle = P.ochre; g.fillRect(xx, top - 9, 1, 8); g.restore();
+      }
+      g.save(); clipHalf(g, 'left'); g.fillStyle = rgba(P.ink, 0.62); g.fillText(pad2(c + 1), x, top - 14); g.restore();
+      g.save(); clipHalf(g, 'right'); g.fillStyle = rgba(P.pale, 0.62); g.fillText(pad2(c + 1), x, top - 14); g.restore();
+    }
+
+    /* registration marks normal to the seam */
+    const ang = Math.atan2(L.seam(H) - L.seam(0), H);
+    const nx = Math.cos(ang), ny = Math.sin(ang), half = M ? 8 : 12;
+    for (const yy of [top + (bot - top) * 0.10, top + (bot - top) * 0.90]) {
+      const x = L.seam(yy);
+      for (const s of [-1, 1]) {
+        const ax = x + nx * half * s, ay = yy + ny * half * s;
+        const bx = x - nx * half * s, by = yy - ny * half * s;
+        g.save(); clipHalf(g, 'left'); g.strokeStyle = rgba(P.ink, 0.55); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.restore();
+        g.save(); clipHalf(g, 'right'); g.strokeStyle = rgba(P.pale, 0.55); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.restore();
+      }
+    }
+
+    /* crop marks */
+    const cm = M ? 9 : 12, off = M ? 7 : 9;
+    for (const [x, y, sx, sy] of [[off, off, 1, 1], [W - off, off, -1, 1], [off, H - off, 1, -1], [W - off, H - off, -1, -1]]) {
+      g.fillStyle = x < W / 2 ? rgba(P.ink, 0.5) : rgba(P.pale, 0.5);
+      g.fillRect(sx > 0 ? x : x - cm, y, cm, 1);
+      g.fillRect(x, sy > 0 ? y : y - cm, 1, cm);
+    }
+  }
+
+  /* ---------- the reading diagonal ---------- */
+  let headD = 0, target = 0, pointer = null, lastMove = -1e9, prev = 0;
+  headD = innerWidth * 0.62;
+
+  const sideAt = (x, y) => (x < L.seam(y) ? 'pale' : 'ink');
+  const acc = (s) => (s === 'pale' ? P.violet : P.ochre);
+  const fld = (s) => (s === 'pale' ? P.ink : P.pale);
+
+  function frame(now) {
+    prev = now;
+    const held = pointer !== null && now - lastMove < 1700;
+
+    if (held) target = pointer;
+    else if (reduce) target = W * 0.62;
+    else target = W * (0.5 + 0.3 * Math.sin(now / 5400));
+
+    headD += (target - headD) * (reduce ? 1 : 0.055);
+    const hx = Math.max(W * 0.07, Math.min(W * 0.93, headD));
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(bgc, 0, 0, W, H);
+
+    const { m, top, bot, ts, colW, gs, capH, baseY, bandTop, bandBot } = L;
+
+    /* the entry the diagonal is on */
+    let read = null, best = 1e9;
+    for (const r of rows) {
+      if (hx < r.x0 - 2 || hx > r.x0 + colW + 2) continue;
+      const d = Math.abs(r.y - L.baseY);
+      if (d < best) { best = d; read = r; }
+    }
+    if (!read) read = rows.find((r) => r.last) || { e: 29 };
+
+    /* the display entry: number on the seam, leaders to its folio */
+    const adv = digitAdv(gs), nw = adv * 3;
+    const numX = Math.round(L.seam(L.baseY - capH * 0.35) - nw * 0.46);
+    const str = pad3(read.e);
+    ctx.font = `700 ${gs}px "Space Grotesk", sans-serif`;
+    ctx.textBaseline = 'alphabetic';
+    for (const s of ['pale', 'ink']) {
+      ctx.save(); clipHalf(ctx, s);
+      ctx.fillStyle = fld(s);
+      for (let i = 0; i < 3; i++) ctx.fillText(str[i], numX + i * adv, baseY);
+      ctx.restore();
+    }
+
+    const small = Math.max(9, Math.round(gs * 0.085));
+    const fw = digitAdv(small) * 3;
+    const fx = W - m - fw;
+    const ly = baseY - capH * 0.26;
+    const d = Math.max(1.6, gs * 0.024), pitch = Math.max(7, gs * 0.068);
+    const ls = m + d, le0 = numX - gs * 0.07, le1 = numX + nw + gs * 0.07;
+
+    ctx.font = `500 ${small}px "Space Grotesk", sans-serif`;
+    for (const s of ['pale', 'ink']) {
+      ctx.save(); clipHalf(ctx, s);
+      ctx.fillStyle = acc(s);
+      for (let x = ls; x < fx - d; x += pitch) {
+        if (x > le0 - d && x < le1) continue;
+        ctx.fillRect(x, Math.round(ly - d / 2), d, d);
+      }
+      ctx.fillStyle = fld(s);
+      ctx.globalAlpha = 0.92;
+      const f = pad3(read.e);
+      for (let i = 0; i < 3; i++) ctx.fillText(f[i], fx + i * digitAdv(small), baseY);
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    /* the line parts the wall where it crosses */
+    for (const r of rows) {
+      if (hx < r.x0 || hx > r.x0 + colW) continue;
+      for (const s of ['pale', 'ink']) {
+        ctx.save(); clipHalf(ctx, s);
+        ctx.fillStyle = s === 'pale' ? P.pale : P.ink;
+        ctx.fillRect(hx - 3, r.y - ts * 0.5, 6, ts);
+        ctx.restore();
+      }
+    }
+
+    /* the line, one accent per plate, full height */
+    for (const s of ['pale', 'ink']) {
+      ctx.save(); clipHalf(ctx, s);
+      ctx.strokeStyle = acc(s); ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(hx, top - 16); ctx.lineTo(hx, bot + 16); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* carets where it meets the rules */
+    for (const [py, dir] of [[top - 16, 1], [bot + 16, -1]]) {
+      const s = sideAt(hx, py);
+      ctx.fillStyle = acc(s);
+      ctx.beginPath();
+      ctx.moveTo(hx, py + 10 * dir); ctx.lineTo(hx + 3.8, py + 3.4 * dir); ctx.lineTo(hx, py - 3 * dir); ctx.lineTo(hx - 3.8, py + 3.4 * dir);
+      ctx.closePath(); ctx.fill();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- labels ---------- */
+  function placeDom() {
+    const { m, top, bot } = L;
+    document.getElementById('mast').style.left = m + 'px';
+    document.getElementById('mast').style.top = (top - 64) + 'px';
+    document.getElementById('az').style.right = m + 'px';
+    document.getElementById('az').style.top = (top - (M ? 20 : 23)) + 'px';
+    document.getElementById('foot').style.left = m + 'px';
+    document.getElementById('foot').style.bottom = (H - bot - (M ? 28 : 33)) + 'px';
+    document.getElementById('footr').style.right = m + 'px';
+    document.getElementById('footr').style.bottom = (H - bot - (M ? 24 : 29)) + 'px';
+  }
+
+  addEventListener('resize', measure);
+  addEventListener('pointermove', (e) => {
+    pointer = Math.max(W * 0.07, Math.min(W * 0.93, e.clientX));
+    lastMove = performance.now();
+  }, { passive: true });
+
+  const ready = () => { measure(); requestAnimationFrame((t) => { prev = t; frame(t); }); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready); else ready();
+})();
+</script>
+</body>
+</html>
