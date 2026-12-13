@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>078 — The Crossing</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --ink:#3c2a3a;
+    --paper:#efe7ee;
+    --amber:#f3b749;
+    --violet:#7c6cda;
+    --mono:"Courier New","Nimbus Mono PS",monospace;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--paper)}
+  body{
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .sheet{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--ink)}
+
+  /* ---------- plate ---------- */
+  .plate{position:relative;background:var(--paper);overflow:hidden;min-height:0}
+  #field{display:block;width:100%;height:100%;cursor:crosshair}
+  .plate::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ink)}
+
+  /* ---------- documentation strip ---------- */
+  .doc{
+    position:relative;display:grid;
+    grid-template-columns:minmax(0,25%) minmax(0,1fr) minmax(0,17%);
+    align-items:stretch;gap:0;
+    padding:0 3.4vw 16px;
+    background:var(--ink);
+  }
+
+  .cap{
+    position:relative;z-index:2;display:flex;flex-direction:column;justify-content:space-between;
+    margin:-72px -26px 0 -3.4vw;padding:15px 26px 0 3.4vw;
+    background:var(--ink);border-top:2px solid var(--amber);
+  }
+  .kick{font:400 8px/1 var(--mono);letter-spacing:.34em;text-transform:uppercase;
+    color:rgba(239,231,238,.6);margin-bottom:7px}
+  .no{display:flex;align-items:baseline;gap:7px}
+  .no b{font:700 54px/0.78 "Space Grotesk",sans-serif;letter-spacing:-.05em;color:var(--amber)}
+  .no span{font:400 9px/1 var(--mono);letter-spacing:.12em;opacity:.5}
+  .cap h2{
+    font:400 14px/1.15 var(--mono);letter-spacing:.24em;text-transform:uppercase;
+    margin-top:8px;color:var(--paper);white-space:nowrap;
+  }
+  .cap p{
+    font:400 8.6px/1.5 var(--mono);letter-spacing:.19em;text-transform:uppercase;
+    color:rgba(239,231,238,.55);margin-top:4px;white-space:nowrap;
+  }
+
+  .sect{border-left:1px solid rgba(239,231,238,.16);padding:16px 2vw 0 1.8vw;display:flex;flex-direction:column;min-width:0}
+  .sect-h{display:flex;gap:14px;align-items:baseline;
+    font:500 8px/1 "Space Grotesk",sans-serif;letter-spacing:.26em;text-transform:uppercase;
+    color:rgba(239,231,238,.62);margin-bottom:10px}
+  .sect-h .a{color:var(--amber)}
+  #profile{display:block;width:100%;height:78px;flex:1 1 auto;min-height:0}
+
+  .meta{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;text-align:right;
+    border-left:1px solid rgba(239,231,238,.16);padding:16px 0 2px 1.4vw}
+  .meta span{font:400 8.6px/1.5 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:rgba(239,231,238,.55)}
+  .meta b{font-weight:400;color:var(--paper)}
+  .key{display:flex;align-self:flex-end}
+  .key i{display:block;width:15px;height:15px;border:1px solid rgba(239,231,238,.42);margin-left:-1px;
+    background-repeat:repeat;background-size:5px 5px;background-position:0 0}
+  .key i:nth-child(1){background-image:radial-gradient(circle,var(--paper) 0 22%,transparent 24%)}
+  .key i:nth-child(2){background-image:radial-gradient(circle,var(--paper) 0 33%,transparent 35%)}
+  .key i:nth-child(3){background-image:radial-gradient(circle,var(--paper) 0 41%,transparent 43%)}
+  .key i:nth-child(4){background-image:radial-gradient(circle,var(--paper) 0 48%,transparent 50%)}
+  .key i:nth-child(5){background:var(--paper);border-color:var(--paper)}
+
+  @media (max-width:760px){
+    .doc{grid-template-columns:1fr;gap:11px;padding:13px 5.4vw 13px}
+    .cap{margin:0;padding:0;border-top:0;background:none}
+    .cap h2{font-size:11.5px;letter-spacing:.18em;margin-top:2px}
+    .cap p{font-size:8px;margin-top:2px}
+    .kick{display:none}
+    .no b{font-size:31px}
+    .sect{border-left:0;border-top:1px solid rgba(239,231,238,.16);padding:9px 0 0}
+    #profile{height:54px}
+    .sect-h{font-size:7px;letter-spacing:.2em;margin-bottom:6px}
+    .meta{flex-direction:row;justify-content:space-between;align-items:center;text-align:left;
+      border-left:0;border-top:1px solid rgba(239,231,238,.16);padding:8px 0 0}
+    .meta span{font-size:7.6px;letter-spacing:.16em}
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <section class="plate" aria-label="Halftone field survey of two tracks crossing inside a gated ring">
+    <canvas id="field"></canvas>
+    <h1 class="sr">The Crossing — a halftone field survey of two worn tracks meeting inside a gated circumambulation ring</h1>
+  </section>
+
+  <footer class="doc">
+    <div class="cap">
+      <div class="kick">Plate</div>
+      <div class="no"><b>078</b><span>/100</span></div>
+      <h2>The Crossing</h2>
+      <p>Field survey &middot; 1:200</p>
+    </div>
+    <div class="sect">
+      <div class="sect-h"><span class="a">A&#8212;A</span><span>transect</span></div>
+      <canvas id="profile"></canvas>
+    </div>
+    <div class="meta">
+      <span><b>The Hundred</b></span>
+      <div class="key" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <span>Xerox Zine</span>
+    </div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const INK = '#3c2a3a', PAPER = '#efe7ee', AMBER = '#f3b749', VIOLET = '#7c6cda';
+  const TAU = Math.PI * 2;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const plate = document.querySelector('.plate');
+  const cv = document.getElementById('field'), cx = cv.getContext('2d');
+  const pv = document.getElementById('profile'), pq = pv.getContext('2d');
+
+  let W = 0, H = 0, DPR = 1, MOBILE = false;
+  let CROSS = { x: 0, y: 0 }, R0 = 60, RW = 14, GATES = [];
+  let tracks = [];
+  let GW = 0, GH = 0, CELL = 8;
+  let base = null, dep = null, tv = null, tvs = null;
+  let tex = null;
+  let route = [], routeLen = 0, routeCum = [];
+  let stops = [], lastT = 0, lastDraw = 0;
+
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const smooth = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const angDist = (a, b) => {
+    let d = Math.abs(((a - b) % TAU + TAU * 1.5) % TAU - Math.PI);
+    return d;
+  };
+
+  /* ---------- geometry ---------- */
+  const dist2seg = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax, dy = by - ay;
+    const l = dx * dx + dy * dy;
+    let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0;
+    t = clamp(t, 0, 1);
+    return Math.hypot(ax + t * dx - px, ay + t * dy - py);
+  };
+  const distPoly = (px, py, pts) => {
+    let d = Infinity;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const s = dist2seg(px, py, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
+      if (s < d) d = s;
+    }
+    return d;
+  };
+
+  function buildGeometry() {
+    MOBILE = W <= 760;
+    const cxw = MOBILE ? 0.625 : 0.618, cyh = MOBILE ? 0.45 : 0.425;
+    CROSS = { x: cxw * W, y: cyh * H };
+    R0 = MOBILE ? W * 0.238 : Math.min(W, H * 1.62) * 0.174;
+    RW = R0 * 0.078;
+
+    const S = (p) => p.map(([x, y]) => ({ x: x * W, y: y * H }));
+    tracks = [
+      { pts: S([[-0.07, 1.00], [0.13, 0.815], [0.40, 0.615], [cxw, cyh], [0.865, 0.195], [1.07, -0.05]]),
+        sig: H * (MOBILE ? 0.028 : 0.030), wt: 0.90 },
+      { pts: S([[0.045, -0.05], [0.285, 0.205], [0.495, 0.325], [cxw, cyh], [0.795, 0.605], [0.99, 0.905]]),
+        sig: H * (MOBILE ? 0.021 : 0.023), wt: 0.78 }
+    ];
+
+    const samplePoly = (pts, n) => {
+      const segs = []; let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+        segs.push(l); total += l;
+      }
+      const out = [];
+      const at = (f) => {
+        let d = clamp(f, 0, 1) * total;
+        for (let i = 0; i < segs.length; i++) {
+          if (d <= segs[i] || i === segs.length - 1) {
+            const t = segs[i] ? clamp(d / segs[i], 0, 1) : 0;
+            return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * t, y: pts[i].y + (pts[i + 1].y - pts[i].y) * t };
+          }
+          d -= segs[i];
+        }
+      };
+      for (let i = 0; i <= n; i++) out.push(at(i / n));
+      return out;
+    };
+
+    // gateways: where each track enters and leaves the ring
+    GATES = [];
+    for (const tr of tracks) {
+      const p = tr.pts;
+      const ci = p.findIndex(q => Math.abs(q.x - CROSS.x) < 1 && Math.abs(q.y - CROSS.y) < 1);
+      GATES.push(Math.atan2(p[ci - 1].y - CROSS.y, p[ci - 1].x - CROSS.x));
+      GATES.push(Math.atan2(p[ci + 1].y - CROSS.y, p[ci + 1].x - CROSS.x));
+    }
+    GATES.sort((a, b) => a - b);
+
+    // route: approach on A, one lap of the ring, exit on B
+    const A = tracks[0].pts, rp = samplePoly(A, 96).slice(0, 92);
+    const entry = Math.atan2(A[A.length - 1].y - A[A.length - 2].y, A[A.length - 1].x - A[A.length - 2].x);
+    for (let i = 1; i <= 54; i++) {
+      const a = entry + (i / 54) * TAU;
+      rp.push({ x: CROSS.x + Math.cos(a) * R0, y: CROSS.y + Math.sin(a) * R0 });
+    }
+    rp.push(...samplePoly(tracks[1].pts, 72).slice(38));
+
+    route = rp; routeLen = 0; routeCum = [0];
+    for (let i = 1; i < route.length; i++) {
+      routeLen += Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y);
+      routeCum.push(routeLen);
+    }
+
+    const ringPt = (deg) => ({ x: CROSS.x + Math.cos(deg * Math.PI / 180) * R0, y: CROSS.y + Math.sin(deg * Math.PI / 180) * R0 });
+    stops = MOBILE ? [
+      { n: '1', at: [0.170, 0.070], to: { x: 0.322 * W, y: 0.232 * H }, lab: 'approach', side: 1 },
+      { n: '2', at: [0.812, 0.135], to: ringPt(-74), lab: 'ring', side: -1 },
+      { n: '3', at: [0.828, 0.290], to: CROSS, lab: 'node', side: 1 },
+      { n: '4', at: [0.112, 0.690], to: { x: 0.212 * W, y: 0.752 * H }, lab: 'tread', side: -1 }
+    ] : [
+      { n: '1', at: [0.180, 0.068], to: { x: 0.330 * W, y: 0.238 * H }, lab: 'approach', side: 1 },
+      { n: '2', at: [0.818, 0.120], to: ringPt(-76), lab: 'ring', side: -1 },
+      { n: '3', at: [0.836, 0.272], to: CROSS, lab: 'node', side: 1 },
+      { n: '4', at: [0.110, 0.678], to: { x: 0.212 * W, y: 0.750 * H }, lab: 'tread', side: -1 }
+    ];
+    stops.forEach(s => { s.x = s.at[0] * W; s.y = s.at[1] * H; });
+  }
+
+  /* ---------- the field ---------- */
+  const NW = 23, NH = 17;
+  let noise = new Float32Array(NW * NH);
+  for (let i = 0; i < noise.length; i++) noise[i] = 0.94 + Math.random() * 0.12;
+  function noiseAt(x, y) {
+    const fx = clamp(x / W * (NW - 1), 0, NW - 1.001), fy = clamp(y / H * (NH - 1), 0, NH - 1.001);
+    const i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j;
+    const a = noise[i + NW * j], b = noise[i + 1 + NW * j], c = noise[i + NW * (j + 1)], d = noise[i + 1 + NW * (j + 1)];
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  }
+
+  function density(x, y) {
+    let d = 0;
+    for (const tr of tracks) {
+      const t = distPoly(x, y, tr.pts) / tr.sig;
+      if (t < 1.9) d = Math.max(d, tr.wt * (1 - smooth(0.40, 1.50, t)));
+    }
+    const r = Math.hypot(x - CROSS.x, y - CROSS.y);
+    d = Math.max(d, 0.66 * (1 - smooth(0.03, 0.115, r / R0)));
+    return clamp(d * noiseAt(x, y), 0, 1);
+  }
+
+  function buildField() {
+    CELL = MOBILE ? 6 : 8;
+    GW = Math.ceil(W / CELL); GH = Math.ceil(H / CELL);
+    const n = (GW + 1) * (GH + 1);
+    base = new Float32Array(n); dep = new Float32Array(n); tv = new Float32Array(n); tvs = new Float32Array(n);
+    for (let j = 0; j <= GH; j++) {
+      for (let i = 0; i <= GW; i++) base[i + (GW + 1) * j] = density(i * CELL, j * CELL);
+    }
+  }
+
+  function deposit(x, y, rad, amt) {
+    const cw = GW + 1;
+    const i0 = Math.max(0, Math.floor((x - rad) / CELL)), i1 = Math.min(GW, Math.ceil((x + rad) / CELL));
+    const j0 = Math.max(0, Math.floor((y - rad) / CELL)), j1 = Math.min(GH, Math.ceil((y + rad) / CELL));
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const dx = i * CELL - x, dy = j * CELL - y;
+        const v = Math.exp(-(dx * dx + dy * dy) / (rad * rad));
+        const k = i + cw * j;
+        if (v > 0.02) dep[k] = Math.min(0.24, dep[k] + amt * v);
+      }
+    }
+  }
+
+  function refresh() {
+    for (let k = 0; k < tv.length; k++) {
+      const v = base[k] + dep[k];
+      tv[k] = v > 1 ? 1 : v;
+    }
+    // smoothed copy, so contour lines read as drawn arcs and not as noise
+    const cw = GW + 1;
+    for (let j = 0; j <= GH; j++) {
+      for (let i = 0; i <= GW; i++) {
+        let sum = 0, cnt = 0;
+        for (let b = -1; b <= 1; b++) {
+          const jj = j + b;
+          if (jj < 0 || jj > GH) continue;
+          for (let a = -1; a <= 1; a++) {
+            const ii = i + a;
+            if (ii < 0 || ii > GW) continue;
+            sum += tv[ii + cw * jj]; cnt++;
+          }
+        }
+        tvs[i + cw * j] = sum / cnt;
+      }
+    }
+  }
+  function sample(x, y) {
+    const cw = GW + 1;
+    const fx = clamp(x / CELL, 0, GW - 0.001), fy = clamp(y / CELL, 0, GH - 0.001);
+    const i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j;
+    const k = i + cw * j;
+    const a = tv[k], b = tv[k + 1], c = tv[k + cw], d = tv[k + cw + 1];
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  }
+
+  /* ---------- photocopy grain ---------- */
+  function buildTexture() {
+    const t = document.createElement('canvas');
+    t.width = Math.max(1, Math.round(W)); t.height = Math.max(1, Math.round(H));
+    const g = t.getContext('2d');
+    g.fillStyle = PAPER;
+    for (let i = 0; i < 3; i++) {
+      g.globalAlpha = 0.34;
+      g.fillRect(0, H * (0.16 + i * 0.31) + (Math.random() - 0.5) * 24, W, 1.5 + Math.random() * 7);
+    }
+    const n = Math.round(W * H / 2100);
+    for (let i = 0; i < n; i++) {
+      const x = Math.random() * W, y = Math.random() * H, r = Math.random() * 1.05 + 0.3;
+      g.fillStyle = Math.random() < 0.6 ? INK : PAPER;
+      g.globalAlpha = 0.10 + Math.random() * 0.26;
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    g.globalAlpha = 0.20;
+    g.fillStyle = PAPER;
+    g.fillRect(W * 0.615, 0, 4, H);
+    g.globalAlpha = 1;
+    tex = t;
+  }
+
+  /* ---------- drawing ---------- */
+  const gridStep = () => MOBILE ? 30 : 54;
+
+  function drawGrid() {
+    const s = gridStep();
+    cx.lineWidth = 1;
+    cx.strokeStyle = VIOLET;
+    cx.globalAlpha = 0.24;
+    cx.beginPath();
+    for (let x = 0; x <= W; x += s) { cx.moveTo(x + 1.6, 0); cx.lineTo(x + 1.6, H); }
+    for (let y = 0; y <= H; y += s) { cx.moveTo(0, y + 1.4); cx.lineTo(W, y + 1.4); }
+    cx.stroke();
+    cx.globalAlpha = 0.55;
+    cx.beginPath();
+    for (let x = 0; x <= W; x += s * 5) { cx.moveTo(x + 1.6, 0); cx.lineTo(x + 1.6, H); }
+    for (let y = 0; y <= H; y += s * 5) { cx.moveTo(0, y + 1.4); cx.lineTo(W, y + 1.4); }
+    cx.stroke();
+    cx.globalAlpha = 1;
+
+    cx.strokeStyle = INK;
+    cx.globalAlpha = 0.55;
+    cx.lineWidth = 1;
+    cx.beginPath();
+    const tick = MOBILE ? 4 : 6;
+    for (let x = 0; x <= W; x += s) {
+      const big = Math.round(x / s) % 5 === 0, l = big ? tick * 1.9 : tick;
+      cx.moveTo(x + 0.5, 0); cx.lineTo(x + 0.5, l);
+      cx.moveTo(x + 0.5, H); cx.lineTo(x + 0.5, H - l);
+    }
+    for (let y = 0; y <= H; y += s) {
+      const big = Math.round(y / s) % 5 === 0, l = big ? tick * 1.9 : tick;
+      cx.moveTo(0, y + 0.5); cx.lineTo(l, y + 0.5);
+      cx.moveTo(W, y + 0.5); cx.lineTo(W - l, y + 0.5);
+    }
+    cx.stroke();
+    cx.globalAlpha = 1;
+
+    // chainage, in metres, against the major grid
+    cx.fillStyle = INK;
+    cx.globalAlpha = 0.6;
+    cx.font = `500 ${MOBILE ? 6 : 7}px "Space Grotesk",sans-serif`;
+    cx.textBaseline = 'top';
+    cx.textAlign = 'left';
+    let n = 0;
+    for (let x = 0; x <= W; x += s * 5, n += 10) if (n) cx.fillText(String(n).padStart(2, '0'), x + 4, MOBILE ? 8 : 11);
+    cx.textAlign = 'right';
+    n = 0;
+    for (let y = 0; y <= H; y += s * 5, n += 10) if (n) cx.fillText(String(n).padStart(2, '0'), W - 4, y + 4);
+    cx.globalAlpha = 1;
+    cx.textBaseline = 'alphabetic';
+    cx.textAlign = 'left';
+  }
+
+  const BUCKETS = 7, TONE = 6;
+  function drawDots() {
+    const pitch = MOBILE ? 7.8 : 10.4;
+    const s = Math.SQRT1_2;
+    const lim = Math.ceil((W + H) / pitch) + 6;
+    const rmax = pitch * 0.78;
+    const bins = Array.from({ length: BUCKETS }, () => []);
+    for (let i = -lim; i <= lim; i++) {
+      for (let j = -lim; j <= lim; j++) {
+        const x = CROSS.x + (i - j) * pitch * s;
+        const y = CROSS.y + (i + j) * pitch * s;
+        if (x < -pitch || x > W + pitch || y < -pitch || y > H + pitch) continue;
+        let d = Math.pow(sample(x, y), 0.92);
+        d = Math.round(d * TONE) / TONE;
+        if (d < 0.05) continue;
+        const r = rmax * Math.sqrt(d);
+        bins[Math.min(BUCKETS - 1, Math.round((r / rmax) * (BUCKETS - 1)))].push(x, y);
+      }
+    }
+    cx.fillStyle = INK;
+    for (let b = 0; b < BUCKETS; b++) {
+      const arr = bins[b];
+      if (!arr.length) continue;
+      const r = rmax * ((b + 0.5) / BUCKETS);
+      cx.beginPath();
+      for (let k = 0; k < arr.length; k += 2) {
+        cx.moveTo(arr[k] + r, arr[k + 1]);
+        cx.arc(arr[k], arr[k + 1], r, 0, TAU);
+      }
+      cx.fill();
+    }
+  }
+
+  const LEVELS = [{ v: 0.30, a: 0.38 }, { v: 0.72, a: 0.90 }];
+  const CASES = {
+    1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]], 5: [[3, 0], [1, 2]],
+    6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]], 10: [[0, 1], [2, 3]],
+    11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[3, 0]]
+  };
+  function drawContours() {
+    const cw = GW + 1;
+    cx.strokeStyle = VIOLET;
+    cx.lineWidth = MOBILE ? 0.8 : 1;
+    for (const L of LEVELS) {
+      cx.globalAlpha = L.a;
+      cx.beginPath();
+      for (let j = 0; j < GH; j++) {
+        for (let i = 0; i < GW; i++) {
+          const k = i + cw * j;
+          const a = tvs[k], b = tvs[k + 1], c = tvs[k + cw + 1], d = tvs[k + cw];
+          let idx = 0;
+          if (a > L.v) idx |= 1;
+          if (b > L.v) idx |= 2;
+          if (c > L.v) idx |= 4;
+          if (d > L.v) idx |= 8;
+          if (idx === 0 || idx === 15) continue;
+          const x0 = i * CELL, y0 = j * CELL, x1 = x0 + CELL, y1 = y0 + CELL;
+          const e = [
+            { x: x0 + CELL * clamp((L.v - a) / (b - a || 1e-6), 0, 1), y: y0 },
+            { x: x1, y: y0 + CELL * clamp((L.v - b) / (c - b || 1e-6), 0, 1) },
+            { x: x0 + CELL * clamp((L.v - d) / (c - d || 1e-6), 0, 1), y: y1 },
+            { x: x0, y: y0 + CELL * clamp((L.v - a) / (d - a || 1e-6), 0, 1) }
+          ];
+          for (const [p, q] of CASES[idx]) {
+            cx.moveTo(e[p].x, e[p].y);
+            cx.lineTo(e[q].x, e[q].y);
+          }
+        }
+      }
+      cx.stroke();
+    }
+    cx.globalAlpha = 1;
+  }
+
+  function drawRing() {
+    // the ring: ink, solid, cut at four gateways
+    const half = 0.165;
+    cx.fillStyle = INK;
+    for (let i = 0; i < GATES.length; i++) {
+      const a0 = GATES[i] + half;
+      const a1 = (i === 3 ? GATES[0] + TAU : GATES[i + 1]) - half;
+      if (a1 <= a0) continue;
+      cx.beginPath();
+      cx.arc(CROSS.x, CROSS.y, R0 + RW, a0, a1);
+      cx.arc(CROSS.x, CROSS.y, R0 - RW, a1, a0, true);
+      cx.closePath();
+      cx.fill();
+    }
+    // kerb hairlines just outside the ink
+    cx.strokeStyle = INK;
+    cx.globalAlpha = 0.55;
+    cx.lineWidth = 1;
+    for (const rr of [R0 + RW + 5, R0 - RW - 5]) {
+      for (let i = 0; i < GATES.length; i++) {
+        const a0 = GATES[i] + half + 0.03;
+        const a1 = (i === 3 ? GATES[0] + TAU : GATES[i + 1]) - half - 0.03;
+        if (a1 <= a0) continue;
+        cx.beginPath(); cx.arc(CROSS.x, CROSS.y, rr, a0, a1); cx.stroke();
+      }
+    }
+    cx.globalAlpha = 1;
+
+    // station ticks on the outer kerb
+    cx.strokeStyle = VIOLET;
+    cx.globalAlpha = 0.55;
+    cx.beginPath();
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * TAU - Math.PI / 2;
+      let gated = false;
+      for (const g of GATES) if (angDist(a, g) < 0.24) gated = true;
+      if (gated) continue;
+      const r1 = R0 + RW + 5, r2 = R0 + RW + (i % 6 === 0 ? 12 : 8);
+      cx.moveTo(CROSS.x + Math.cos(a) * r1, CROSS.y + Math.sin(a) * r1);
+      cx.lineTo(CROSS.x + Math.cos(a) * r2, CROSS.y + Math.sin(a) * r2);
+    }
+    cx.stroke();
+    cx.globalAlpha = 1;
+
+    // gate posts
+    cx.strokeStyle = AMBER;
+    cx.lineWidth = MOBILE ? 1.6 : 2;
+    cx.beginPath();
+    for (const g of GATES) {
+      for (const side of [-1, 1]) {
+        const a = g + side * half;
+        const r1 = R0 - RW - 6, r2 = R0 + RW + 6;
+        cx.moveTo(CROSS.x + Math.cos(a) * r1, CROSS.y + Math.sin(a) * r1);
+        cx.lineTo(CROSS.x + Math.cos(a) * r2, CROSS.y + Math.sin(a) * r2);
+      }
+    }
+    cx.stroke();
+
+    // node datum diamond
+    const dm = MOBILE ? 9 : 12;
+    cx.beginPath();
+    cx.moveTo(CROSS.x, CROSS.y - dm); cx.lineTo(CROSS.x + dm, CROSS.y);
+    cx.lineTo(CROSS.x, CROSS.y + dm); cx.lineTo(CROSS.x - dm, CROSS.y);
+    cx.closePath(); cx.stroke();
+    cx.fillStyle = AMBER;
+    cx.beginPath(); cx.arc(CROSS.x, CROSS.y, MOBILE ? 2.2 : 2.8, 0, TAU); cx.fill();
+  }
+  function drawDimension() {
+    const off = MOBILE ? 30 : 44;
+    const y = CROSS.y - R0 - off;
+    const x1 = CROSS.x - R0 - RW, x2 = CROSS.x + R0 + RW;
+    const metres = (4 * (R0 + RW) / gridStep()).toFixed(1).replace('.', '\u00B7');
+    cx.strokeStyle = INK;
+    cx.globalAlpha = 0.7;
+    cx.lineWidth = 1;
+    cx.beginPath();
+    cx.moveTo(x1, y); cx.lineTo(x2, y);
+    for (const x of [x1, x2]) {
+      cx.moveTo(x - 5, y + 3); cx.lineTo(x + 5, y - 3);
+      cx.moveTo(x, y - 3); cx.lineTo(x, CROSS.y - R0 - RW + 2);
+    }
+    cx.stroke();
+    cx.globalAlpha = 1;
+    cx.fillStyle = PAPER;
+    cx.fillRect(CROSS.x - 17, y - 7, 34, 13);
+    cx.fillStyle = INK;
+    cx.font = `500 ${MOBILE ? 6.4 : 7.4}px "Space Grotesk",sans-serif`;
+    if ('letterSpacing' in cx) cx.letterSpacing = '1.1px';
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(metres, CROSS.x, y + 0.5);
+    if ('letterSpacing' in cx) cx.letterSpacing = '0px';
+    cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+  }
+  function drawTransect() {
+    const y = CROSS.y, s = gridStep();
+    cx.strokeStyle = VIOLET;
+    cx.globalAlpha = 0.65;
+    cx.lineWidth = MOBILE ? 0.8 : 1;
+    cx.setLineDash([11, 5, 2, 5]);
+    cx.beginPath();
+    cx.moveTo(W * 0.018, y + 0.5); cx.lineTo(W * 0.982, y + 0.5);
+    cx.stroke();
+    cx.setLineDash([]);
+    cx.globalAlpha = 1;
+    cx.fillStyle = INK;
+    cx.font = `500 ${MOBILE ? 8 : 9}px "Space Grotesk",sans-serif`;
+    cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+    cx.fillText('A', W * 0.018, y - 6);
+    cx.textAlign = 'right';
+    cx.fillText('A', W * 0.982, y - 6);
+
+    // chainage ticks
+    cx.strokeStyle = INK;
+    cx.globalAlpha = 0.6;
+    cx.beginPath();
+    for (let x = W * 0.018, i = 0; x < W * 0.982; x += s * 1.6, i++) {
+      const l = i % 5 === 0 ? 7 : 4;
+      cx.moveTo(x + 0.5, y + 3); cx.lineTo(x + 0.5, y + 3 + l);
+    }
+    cx.stroke();
+    cx.globalAlpha = 1;
+  }
+
+  function drawScale() {
+    const s = gridStep();
+    const x0 = Math.round(W * (MOBILE ? 0.30 : 0.335) / s) * s, y0 = Math.floor((H - (MOBILE ? 28 : 34)) / s) * s, h = MOBILE ? 5 : 6;
+    cx.lineWidth = 1;
+    cx.strokeStyle = INK; cx.fillStyle = INK;
+    for (let i = 0; i < 2; i++) {
+      cx.beginPath(); cx.rect(x0 + i * s, y0, s, h);
+      if (i === 0) cx.fill(); else cx.stroke();
+    }
+    cx.font = `500 ${MOBILE ? 6.6 : 7.6}px "Space Grotesk",sans-serif`;
+    cx.textAlign = 'center'; cx.textBaseline = 'top';
+    ['0', '2', '4'].forEach((l, i) => cx.fillText(l, x0 + i * s, y0 + h + 3.5));
+    cx.textAlign = 'left';
+    cx.fillText('m', x0 + 2 * s + 7, y0 + h + 3.5);
+    cx.textBaseline = 'alphabetic';
+  }
+
+  function label(text, x, y, align) {
+    cx.font = `500 ${MOBILE ? 6.6 : 7.8}px "Space Grotesk",sans-serif`;
+    if ('letterSpacing' in cx) cx.letterSpacing = MOBILE ? '1.1px' : '1.6px';
+    cx.textAlign = align; cx.textBaseline = 'middle';
+    cx.lineJoin = 'round';
+    cx.lineWidth = 3.4;
+    cx.strokeStyle = PAPER;
+    cx.strokeText(text, x, y);
+    cx.fillStyle = INK;
+    cx.fillText(text, x, y);
+    if ('letterSpacing' in cx) cx.letterSpacing = '0px';
+  }
+
+  function drawStops() {
+    const r = MOBILE ? 7.4 : 9;
+    for (const s of stops) {
+      const ang = Math.atan2(s.to.y - s.y, s.to.x - s.x);
+      const endGap = s.n === '3' ? 15 : 5;
+      const ex = s.to.x - Math.cos(ang) * endGap, ey = s.to.y - Math.sin(ang) * endGap;
+      cx.strokeStyle = VIOLET;
+      cx.globalAlpha = 0.95;
+      cx.lineWidth = MOBILE ? 0.8 : 1;
+      cx.beginPath();
+      cx.moveTo(s.x + Math.cos(ang) * (r + 2), s.y + Math.sin(ang) * (r + 2));
+      cx.lineTo(ex, ey);
+      cx.stroke();
+      cx.fillStyle = VIOLET;
+      cx.beginPath(); cx.arc(ex, ey, MOBILE ? 1.6 : 2, 0, TAU); cx.fill();
+      cx.globalAlpha = 1;
+
+      cx.fillStyle = PAPER;
+      cx.beginPath(); cx.arc(s.x, s.y, r + 1.8, 0, TAU); cx.fill();
+      cx.fillStyle = AMBER;
+      cx.beginPath(); cx.arc(s.x, s.y, r, 0, TAU); cx.fill();
+      cx.fillStyle = INK;
+      cx.font = `700 ${MOBILE ? 8 : 9.5}px "Space Grotesk",sans-serif`;
+      cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      cx.fillText(s.n, s.x, s.y + 0.5);
+      label(s.lab.toUpperCase(), s.x + (r + 8) * s.side, s.y, s.side > 0 ? 'left' : 'right');
+    }
+    cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+  }
+  function drawCompass() {
+    const r = MOBILE ? 8.5 : 10, x = MOBILE ? W * 0.075 : W * 0.058, y = MOBILE ? H * 0.235 : H * 0.195;
+    cx.fillStyle = PAPER;
+    cx.globalAlpha = 0.9;
+    cx.beginPath(); cx.arc(x, y, r + 3, 0, TAU); cx.fill();
+    cx.globalAlpha = 1;
+    cx.strokeStyle = INK;
+    cx.lineWidth = 0.9;
+    cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.stroke();
+    cx.fillStyle = AMBER;
+    cx.beginPath();
+    cx.moveTo(x, y - r * 0.84); cx.lineTo(x + r * 0.32, y + r * 0.30);
+    cx.lineTo(x, y + r * 0.06); cx.lineTo(x - r * 0.32, y + r * 0.30);
+    cx.closePath(); cx.fill();
+    cx.fillStyle = INK;
+    cx.font = `500 ${MOBILE ? 6.2 : 7}px "Space Grotesk",sans-serif`;
+    cx.textAlign = 'center'; cx.textBaseline = 'top';
+    cx.fillText('N', x, y + r + 3);
+    cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+  }
+  function drawSpots() {
+    const spots = MOBILE
+      ? [[0.30, 0.33, '26'], [0.14, 0.545, '31']]
+      : [[0.315, 0.335, '26'], [0.145, 0.545, '31'], [0.268, 0.615, '18']];
+    const arm = MOBILE ? 3 : 3.5;
+    cx.strokeStyle = INK;
+    cx.globalAlpha = 0.6;
+    cx.lineWidth = 1;
+    cx.beginPath();
+    cx.font = `500 ${MOBILE ? 6 : 6.8}px "Space Grotesk",sans-serif`;
+    cx.textAlign = 'left'; cx.textBaseline = 'middle';
+    for (const [fx, fy, v] of spots) {
+      const x = fx * W, y = fy * H;
+      cx.moveTo(x - arm, y + 0.5); cx.lineTo(x + arm, y + 0.5);
+      cx.moveTo(x + 0.5, y - arm); cx.lineTo(x + 0.5, y + arm);
+    }
+    cx.stroke();
+    cx.fillStyle = INK;
+    for (const [fx, fy, v] of spots) {
+      cx.fillText(v, fx * W + arm + 3, fy * H + 0.5);
+    }
+    cx.globalAlpha = 1;
+    cx.textBaseline = 'alphabetic';
+  }
+
+  function drawMarks() {
+    const m = MOBILE ? 12 : 16, L = MOBILE ? 6 : 8;
+    const spots = [[m, m], [W - m, m], [m, H - m], [W - m, H - m]];
+    cx.strokeStyle = VIOLET;
+    cx.globalAlpha = 0.9;
+    cx.lineWidth = 1;
+    cx.beginPath();
+    for (const [x, y] of spots) {
+      cx.moveTo(x - L, y + 0.5); cx.lineTo(x + L, y + 0.5);
+      cx.moveTo(x + 0.5, y - L); cx.lineTo(x + 0.5, y + L);
+    }
+    cx.stroke();
+    cx.globalAlpha = 1;
+  }
+
+  function drawKerbs() {
+    const off = MOBILE ? 1.30 : 1.34;
+    cx.lineWidth = 1;
+    for (const tr of tracks) {
+      const offs = [off, -off];
+      for (const o of offs) {
+        cx.strokeStyle = INK;
+        cx.globalAlpha = 0.45;
+        cx.beginPath();
+        const pts = tr.pts;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y;
+          const l = Math.hypot(dx, dy) || 1;
+          const nx = -dy / l * tr.sig * o, ny = dx / l * tr.sig * o;
+          if (i === 0) cx.moveTo(pts[i].x + nx, pts[i].y + ny);
+          cx.lineTo(pts[i + 1].x + nx, pts[i + 1].y + ny);
+        }
+        cx.stroke();
+      }
+      cx.globalAlpha = 0.55;
+      cx.strokeStyle = INK;
+      cx.setLineDash([9, 7]);
+      cx.beginPath();
+      tr.pts.forEach((q, i) => i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y));
+      cx.stroke();
+      cx.setLineDash([]);
+      cx.globalAlpha = 1;
+    }
+  }
+
+  function posAt(d) {
+    d = clamp(d, 0, routeLen - 0.01);
+    let lo = 0, hi = routeCum.length - 1;
+    while (lo < hi - 1) {
+      const mid = (lo + hi) >> 1;
+      if (routeCum[mid] <= d) lo = mid; else hi = mid;
+    }
+    const seg = routeCum[lo + 1] - routeCum[lo] || 1;
+    const f = (d - routeCum[lo]) / seg;
+    return {
+      x: route[lo].x + (route[lo + 1].x - route[lo].x) * f,
+      y: route[lo].y + (route[lo + 1].y - route[lo].y) * f
+    };
+  }
+
+  function drawWalker(d) {
+    if (!route.length) return;
+    const step = MOBILE ? 5.5 : 7.5;
+    for (let i = 14; i >= 0; i--) {
+      const q = posAt(d - i * step);
+      const f = 1 - i / 15;
+      cx.globalAlpha = 0.10 + f * 0.72;
+      cx.fillStyle = AMBER;
+      cx.beginPath(); cx.arc(q.x, q.y, (MOBILE ? 1.4 : 1.8) * (0.35 + f * 0.65), 0, TAU); cx.fill();
+    }
+    const head = posAt(d);
+    cx.globalAlpha = 1;
+    cx.fillStyle = PAPER;
+    cx.beginPath(); cx.arc(head.x, head.y, MOBILE ? 3.8 : 4.6, 0, TAU); cx.fill();
+    cx.fillStyle = AMBER;
+    const h = MOBILE ? 2.6 : 3.1;
+    cx.fillRect(head.x - h / 2, head.y - h / 2, h, h);
+  }
+
+  function drawPlate(t) {
+    cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    cx.fillStyle = PAPER; cx.fillRect(0, 0, W, H);
+    if (tex) cx.drawImage(tex, 0, 0, W, H);
+    drawGrid();
+    drawDots();
+    drawRing();
+    drawKerbs();
+    drawContours();
+    drawDimension();
+    drawTransect();
+    drawScale();
+    drawCompass();
+    drawSpots();
+    drawStops();
+    drawMarks();
+    drawWalker(t);
+  }
+
+  /* ---------- live section ---------- */
+  function drawProfile() {
+    const w = pv.clientWidth, h = pv.clientHeight;
+    if (!w || !h) return;
+    pv.width = Math.round(w * DPR); pv.height = Math.round(h * DPR);
+    pq.setTransform(DPR, 0, 0, DPR, 0, 0);
+    pq.clearRect(0, 0, w, h);
+
+    const n = Math.max(60, Math.round(w / 4));
+    const baseY = h - (MOBILE ? 17 : 13), hh = baseY - 4;
+    pq.strokeStyle = 'rgba(239,231,238,.16)';
+    pq.lineWidth = 1;
+    pq.beginPath();
+    pq.moveTo(0, baseY + 0.5); pq.lineTo(w, baseY + 0.5);
+    for (let i = 0; i <= 12; i++) {
+      const x = (i / 12) * w;
+      pq.moveTo(x + 0.5, baseY); pq.lineTo(x + 0.5, baseY + (i % 3 === 0 ? 6 : 3));
+    }
+    pq.moveTo(0, (baseY - hh * 0.66) + 0.5); pq.lineTo(w, (baseY - hh * 0.66) + 0.5);
+    pq.stroke();
+
+    pq.strokeStyle = 'rgba(239,231,238,.07)';
+    pq.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const x = (i / 12) * w;
+      pq.moveTo(x + 0.5, 0); pq.lineTo(x + 0.5, baseY);
+    }
+    pq.stroke();
+
+    pq.fillStyle = 'rgba(239,231,238,.5)';
+    pq.font = '500 6.4px "Space Grotesk",sans-serif';
+    pq.textAlign = 'center';
+    pq.textBaseline = 'top';
+    const span = (2 * W / gridStep()).toFixed(0);
+    pq.textAlign = 'left'; pq.fillText('0', 0, baseY + 8);
+    pq.textAlign = 'right'; pq.fillText(span, w, baseY + 8);
+    pq.textAlign = 'center'; pq.fillText(String(Math.round(span / 2)), w / 2, baseY + 8);
+    pq.textBaseline = 'alphabetic';
+
+    const xc = (CROSS.x / W) * w;
+    pq.strokeStyle = 'rgba(239,231,238,.30)';
+    pq.setLineDash([2, 4]);
+    pq.beginPath(); pq.moveTo(xc + 0.5, 0); pq.lineTo(xc + 0.5, baseY); pq.stroke();
+    pq.setLineDash([]);
+
+    pq.beginPath();
+    pq.moveTo(0, baseY);
+    for (let i = 0; i <= n; i++) {
+      const f = i / n;
+      const v = sample(f * W, CROSS.y);
+      pq.lineTo(f * w, baseY - v * hh);
+    }
+    pq.lineTo(w, baseY);
+    pq.closePath();
+    pq.fillStyle = 'rgba(243,183,73,.16)';
+    pq.fill();
+
+    pq.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const f = i / n;
+      const v = sample(f * W, CROSS.y);
+      i ? pq.lineTo(f * w, baseY - v * hh) : pq.moveTo(0, baseY - v * hh);
+    }
+    pq.strokeStyle = AMBER;
+    pq.lineWidth = 1.4;
+    pq.stroke();
+  }
+
+  /* ---------- loop ---------- */
+  let walkDist = 0;
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
+    lastT = now;
+
+    if (!reduce.matches) {
+      walkDist += dt * (MOBILE ? 40 : 62);
+      if (walkDist > routeLen) walkDist = 0;
+      let d = walkDist;
+      for (let i = 1; i < route.length; i++) {
+        const l = Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y);
+        if (d <= l) {
+          const f = l ? d / l : 0;
+          const wx = route[i - 1].x + (route[i].x - route[i - 1].x) * f;
+          const wy = route[i - 1].y + (route[i].y - route[i - 1].y) * f;
+          deposit(wx, wy, MOBILE ? 18 : 26, dt * 0.5);
+          break;
+        }
+        d -= l;
+      }
+      for (let i = 0; i < dep.length; i++) dep[i] *= 0.9993;
+    }
+
+    if (now - lastDraw > 30) {
+      lastDraw = now;
+      refresh();
+      drawPlate(walkDist);
+      drawProfile();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- input ---------- */
+  const atEvent = (e) => {
+    const r = cv.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  cv.addEventListener('pointermove', (e) => {
+    const p = atEvent(e);
+    deposit(p.x, p.y, MOBILE ? 18 : 26, e.buttons ? 0.032 : 0.007);
+  }, { passive: true });
+  cv.addEventListener('pointerdown', (e) => {
+    const p = atEvent(e);
+    deposit(p.x, p.y, MOBILE ? 24 : 32, 0.05);
+  });
+
+  /* ---------- build ---------- */
+  function build() {
+    const r = plate.getBoundingClientRect();
+    W = Math.max(1, Math.round(r.width));
+    H = Math.max(1, Math.round(r.height));
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    buildGeometry();
+    buildField();
+    buildTexture();
+    walkDist = routeLen * 0.34;
+    refresh();
+    drawPlate(walkDist);
+    drawProfile();
+  }
+
+  addEventListener('resize', build);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { refresh(); drawPlate(walkDist); drawProfile(); });
+  }
+  build();
+  requestAnimationFrame((t) => { lastT = t; frame(t); });
+})();
+</script>
+</body>
+</html>
