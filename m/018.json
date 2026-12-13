@@ -1,0 +1,3 @@
+{ "n": 18, "file": "018.html", "title": "Stage", "movement": "Bauhaus",
+  "subject": "a flood", "tech": "canvas contour field + dom, live stage",
+  "palette": ["#3c2a31", "#efe7e9", "#dcf349", "#b26cda"] }

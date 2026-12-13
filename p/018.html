@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>018 — Stage</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --plum:#3c2a31;
+    --ink:#efe7e9;
+    --lime:#dcf349;
+    --violet:#b26cda;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--plum);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--plum)}
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* header */
+  .hd{position:absolute;left:30px;top:26px;display:flex;align-items:center;gap:12px;z-index:6}
+  .hd .k{font-size:9px;letter-spacing:.34em;text-transform:uppercase;font-weight:500;color:var(--ink)}
+  .hd .bar{width:26px;height:1px;background:var(--ink);opacity:.5}
+  .hd b{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--lime);line-height:1}
+
+  /* the stage reading */
+  .stg{position:absolute;left:-0.6vw;top:92px;z-index:4;pointer-events:none}
+  .stg .lbl{display:block;margin-left:5.6vw;margin-bottom:6px;font-size:8.5px;letter-spacing:.42em;text-transform:uppercase;font-weight:500;color:var(--ink);opacity:.75}
+  .stg .row{display:flex;align-items:flex-end;gap:.09em;font-size:16.4vw;line-height:.78}
+  .stg b{font-size:1em;font-weight:500;letter-spacing:-.055em;
+    color:transparent;-webkit-text-stroke:2px var(--lime);font-feature-settings:"tnum";white-space:nowrap}
+  .stg i{font-style:normal;font-size:.058em;letter-spacing:.22em;color:var(--lime);font-weight:500;padding-bottom:.34em}
+
+  /* callout tags */
+  .tags{position:absolute;inset:0;z-index:6;pointer-events:none}
+  .tag{position:absolute;width:23px;height:23px;background:var(--lime);color:var(--plum);
+    display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:0;
+    transform:translate(-50%,-50%);font-feature-settings:"tnum";box-shadow:0 0 0 2px var(--plum)}
+  .tag::after{content:"";position:absolute;inset:3px;border:1px solid rgba(60,42,49,.28)}
+
+  /* probe */
+  .probe{position:absolute;z-index:7;pointer-events:none;background:var(--lime);color:var(--plum);
+    padding:3px 5px 4px;display:none;align-items:baseline;gap:3px;transform:translate(0,-50%)}
+  .probe b{font-size:11px;font-weight:700;letter-spacing:.02em}
+  .probe i{font-style:normal;font-size:8px;letter-spacing:.14em;opacity:.75}
+
+  /* cartouche */
+  .cart{position:absolute;right:30px;bottom:30px;width:352px;background:var(--ink);color:var(--plum);
+    padding:12px 16px 12px;z-index:8;border-top:4px solid var(--lime)}
+  .cart .fig{display:block;font-size:8px;letter-spacing:.3em;text-transform:uppercase;font-weight:500;opacity:.62}
+  .cart h2{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:38px;line-height:1;letter-spacing:-.015em;margin:3px 0 8px}
+  .cart .rule{height:1px;background:rgba(60,42,49,.28);margin-bottom:7px}
+  .cart .key{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:5px 16px;
+    font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;font-weight:500}
+  .cart .key span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .cart .key b{display:grid;place-items:center;width:11px;height:11px;background:var(--plum);color:var(--lime);font-size:6.5px;font-weight:700;letter-spacing:0}
+
+  /* scale bar */
+  .scale{position:absolute;z-index:9;display:flex;flex-direction:column;gap:4px;background:var(--plum);padding:6px 8px 6px}
+  .scale .bs{display:flex;height:9px;border:1px solid var(--ink);border-right:0}
+  .scale .bs i{display:block;width:46px;border-right:1px solid var(--ink)}
+  .scale .bs i:nth-child(odd){background:var(--ink)}
+  .scale .ns{display:flex;justify-content:space-between;width:184px;font-size:8px;letter-spacing:.14em;color:var(--ink);opacity:.8}
+  .scale .ns span:last-child{letter-spacing:.2em;color:var(--lime)}
+  .scale .dk{font-size:7.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);opacity:.62;margin-top:3px}
+
+  @media (max-width:760px){
+    .hd{left:14px;top:16px;gap:8px}
+    .hd b{font-size:17px}
+    .hd .k{font-size:8px;letter-spacing:.26em}
+    .stg{top:70px}
+    .stg{top:78px}
+    .stg .row{font-size:27vw}
+    .stg b{-webkit-text-stroke:1.6px var(--lime)}
+    .stg .lbl{margin-left:12px;font-size:7.5px;margin-bottom:4px}
+    .tag{width:20px;height:20px;font-size:10px}
+    .cart{left:12px;right:auto;width:286px;bottom:12px;padding:9px 12px 10px;border-top-width:3px}
+    .cart h2{font-size:26px;margin:2px 0 6px}
+    .cart .rule{margin-bottom:5px}
+    .cart .key{gap:3px 11px;font-size:7px;max-width:none}
+    .scale{padding:5px 6px 4px}
+    .scale .bs i{width:22px;height:6px}
+    .scale .ns{width:88px;font-size:5.5px;letter-spacing:.06em}
+    .scale .dk{display:none}
+    .cart .key span:nth-child(5){display:none}
+    .cart .key{grid-template-columns:repeat(2,auto);gap:4px 14px}
+    .probe b{font-size:10px}
+  }
+  @media (max-width:760px) and (max-height:700px){
+    .cart .key{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <canvas id="plate" aria-hidden="true"></canvas>
+  <h1 class="sr">Plate 018: a flood surveyed as a contour field, with a live stage reading.</h1>
+
+  <div class="hd"><span class="k">The Hundred</span><span class="bar"></span><b>018</b></div>
+
+  <div class="stg" id="stg"><span class="lbl">Stage &middot; m</span><span class="row"><b id="stgNum">3&#183;14</b></span></div>
+
+  <div class="tags" id="tags"></div>
+  <div class="probe" id="probe"><b>0&#183;00</b><i>m</i></div>
+
+  <div class="cart">
+    <span class="fig">Fig. 018</span>
+    <h2>Inundation</h2>
+    <div class="rule"></div>
+    <div class="key">
+      <span><b>1</b>Pond</span><span><b>2</b>Junction</span><span><b>3</b>Pool</span>
+      <span><b>4</b>Bar</span><span><b>5</b>Stage</span>
+    </div>
+  </div>
+
+  <div class="scale" id="scale">
+    <div class="bs"><i></i><i></i><i></i><i></i></div>
+    <div class="ns"><span>0</span><span>50</span><span>100</span><span>M</span></div>
+    <div class="dk">Datum 0&#183;00</div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const PLUM = '#3c2a31', INK = '#efe7e9', LIME = '#dcf349', VIOLET = '#b26cda';
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cvs = document.getElementById('plate');
+  const ctx = cvs.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+
+  let W = 0, H = 0, DPR = 1, M = false;
+  let grid = new Float32Array(0), gw = 0, gh = 0, gs = 7;
+  let hatchInk = null, hatchPlum = null;
+  const idx = [];
+  const P = {};
+  let sNow = 0.46, sTarget = 0.46, stage = 0.46;
+  let probeX = 0.6, pointerOn = false;
+  let t0 = performance.now();
+  let callouts = [];
+  let soundings = [];
+
+  /* ---------- terrain: a channel, a floodplain, a levee, a pond ---------- */
+  const ycAt = (x) => P.yA * H + (P.yB - P.yA) * H * (x / W) + Math.sin((x / W) * 5.4 + 0.62) * P.amp * H;
+
+  function depth(x, y) {
+    const u = x / W;
+    const yc = ycAt(x);
+    const slope = ((P.yB - P.yA) * H + Math.cos(u * 5.4 + 0.62) * P.amp * H * 5.4) / W;
+    const dist = Math.abs(y - yc) / Math.hypot(1, slope);
+    const widen = 1 + P.bulge * Math.exp(-Math.pow((u - P.bu) / P.bw, 2));
+    let d = Math.exp(-Math.pow(dist / (P.w * W * widen), 2));
+    d = Math.max(d, 0.50 * Math.exp(-Math.pow((y - yc) / (P.vw * H), 2)));
+    const yc2 = H * (1.14 - 1.62 * u);
+    const d2 = Math.abs(y - yc2) / Math.hypot(1, (1.62 * H) / W);
+    d = Math.max(d, 0.84 * Math.exp(-Math.pow(d2 / (0.05 * W), 2)) * Math.exp(-Math.pow((u - 0.26) / 0.20, 4)));
+    d = Math.max(d, 0.74 * Math.exp(-((x - P.pondX * W) ** 2 + (y - P.pondY * H) ** 2) / (P.pondR * W) ** 2));
+        const ix = (x - P.islX * W), iy = (y - P.islY * H);
+    const ir = (ix * 0.94 + iy * 0.34) / (P.islR * W), ic = (-ix * 0.34 + iy * 0.94) / (P.islR * W * 0.42);
+    d *= 1 - 0.66 * Math.exp(-(ir * ir + ic * ic));
+        d += 0.010 * Math.sin(x * 0.018 + y * 0.014) * Math.sin(y * 0.021 - x * 0.011);
+    return Math.max(0, Math.min(1, d));
+  }
+
+  function buildGrid() {
+    gs = M ? 9 : 7;
+    gw = Math.ceil(W / gs) + 2;
+    gh = Math.ceil(H / gs) + 2;
+    grid = new Float32Array(gw * gh);
+    for (let j = 0; j < gh; j++) {
+      const y = j * gs;
+      for (let i = 0; i < gw; i++) grid[j * gw + i] = depth(i * gs, y);
+    }
+  }
+
+  function sample(x, y) {
+    const fx = Math.max(0, Math.min(gw - 1.001, x / gs));
+    const fy = Math.max(0, Math.min(gh - 1.001, y / gs));
+    const i = fx | 0, j = fy | 0, tx = fx - i, ty = fy - j;
+    const a = grid[j * gw + i], b = grid[j * gw + i + 1];
+    const c = grid[(j + 1) * gw + i], d = grid[(j + 1) * gw + i + 1];
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  }
+
+  /* ---------- marching squares ---------- */
+  function addIso(path, level) {
+    const L = level;
+    const pair = (ax, ay, bx, by) => { path.moveTo(ax, ay); path.lineTo(bx, by); };
+    for (let j = 0; j < gh - 1; j++) {
+      const y0 = j * gs, y1 = y0 + gs;
+      for (let i = 0; i < gw - 1; i++) {
+        const x0 = i * gs, x1 = x0 + gs;
+        const a = grid[j * gw + i], b = grid[j * gw + i + 1];
+        const c = grid[(j + 1) * gw + i + 1], d = grid[(j + 1) * gw + i];
+        const ma = a > L, mb = b > L, mc = c > L, md = d > L;
+        if (ma === mb && mb === mc && mc === md) continue;
+        const k = (ma ? 8 : 0) | (mb ? 4 : 0) | (mc ? 2 : 0) | (md ? 1 : 0);
+        const tx = x0 + gs * ((L - a) / (b - a || 1e-9)), ty = y0;
+        const rx = x1, ry = y0 + gs * ((L - b) / (c - b || 1e-9));
+        const bx = x0 + gs * ((L - d) / (c - d || 1e-9)), by = y1;
+        const lx = x0, ly = y0 + gs * ((L - a) / (d - a || 1e-9));
+        switch (k) {
+          case 1: case 14: pair(lx, ly, bx, by); break;
+          case 2: case 13: pair(bx, by, rx, ry); break;
+          case 3: case 12: pair(lx, ly, rx, ry); break;
+          case 4: case 11: pair(tx, ty, rx, ry); break;
+          case 6: case 9: pair(tx, ty, bx, by); break;
+          case 7: case 8: pair(lx, ly, tx, ty); break;
+          case 5:
+            if ((a + b + c + d) / 4 > L) { pair(lx, ly, tx, ty); pair(bx, by, rx, ry); }
+            else { pair(tx, ty, rx, ry); pair(lx, ly, bx, by); }
+            break;
+          case 10:
+            if ((a + b + c + d) / 4 > L) { pair(tx, ty, rx, ry); pair(lx, ly, bx, by); }
+            else { pair(lx, ly, tx, ty); pair(bx, by, rx, ry); }
+            break;
+        }
+      }
+    }
+  }
+
+  /* ---------- etched hatching, built once ---------- */
+  function buildHatch() {
+    const dpr = Math.min(2, DPR);
+    const w = Math.round(W * dpr), h = Math.round(H * dpr);
+    const base = document.createElement('canvas');
+    base.width = w; base.height = h;
+    const b = base.getContext('2d');
+    b.scale(dpr, dpr);
+    b.strokeStyle = '#ffffff'; b.lineWidth = 0.62; b.lineCap = 'round';
+    const path = new Path2D();
+    for (let lv = 0.012; lv < 0.985; lv += 0.0172) addIso(path, lv);
+    b.stroke(path);
+
+    const tint = (color, alpha) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      g.drawImage(base, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.globalAlpha = alpha;
+      g.fillStyle = color;
+      g.fillRect(0, 0, w, h);
+      return c;
+    };
+    hatchInk = tint(INK, 0.44);
+    hatchPlum = tint(PLUM, 0.30);
+
+    idx.length = 0;
+    for (let lv = 0.08; lv < 0.95; lv += 0.155) {
+      const p = new Path2D();
+      addIso(p, lv);
+      idx.push(p);
+    }
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W < 760;
+    DPR = Math.min(2, devicePixelRatio || 1);
+    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    if (M) {
+      Object.assign(P, { yA: 0.86, yB: 0.16, amp: 0.020, w: 0.120, vw: 0.10,
+        bulge: 0.85, bu: 0.5, bw: 0.19, lx: 0.30, pondX: 0.80, pondY: 0.095, pondR: 0.045,
+        islX: 0.70, islY: 0.50, islR: 0.085 });
+    } else {
+      Object.assign(P, { yA: 0.74, yB: 0.34, amp: 0.026, w: 0.104, vw: 0.085,
+        bulge: 0.9, bu: 0.55, bw: 0.15, lx: 0.305, pondX: 0.44, pondY: 0.108, pondR: 0.034,
+        islX: 0.645, islY: 0.470, islR: 0.046 });
+    }
+    P.step = M ? 8 : 6;
+
+    buildGrid();
+    buildHatch();
+
+    probeX = M ? 0.66 : 0.6;
+
+    const uA = (u) => [u, ycAt(u * W) / H];
+    const defs = M
+      ? [
+          { n: 1, a: [P.pondX, P.pondY], d: [0.20, 0.055] },
+          { n: 2, a: [0.30, 0.70], d: [-0.105, -0.015] },
+          { n: 3, a: uA(0.56), d: [0.20, -0.09] },
+          { n: 4, a: [P.islX, P.islY], d: [0.16, 0.075] },
+        ]
+      : [
+          { n: 1, a: [P.pondX, P.pondY], d: [0.045, -0.062] },
+          { n: 2, a: [0.238, 0.688], d: [-0.052, 0.108] },
+          { n: 3, a: uA(0.556), d: [0.046, -0.118] },
+          { n: 4, a: [P.islX, P.islY], d: [0.056, 0.108] },
+          { n: 5, a: uA(0.965), d: [-0.072, -0.128] },
+        ];
+    callouts = defs.map((c) => {
+      const tx = Math.min(0.955, Math.max(0.045, c.a[0] + c.d[0]));
+      const ty = Math.min(0.94, Math.max(0.035, c.a[1] + c.d[1]));
+      return { n: c.n, a: c.a, t: [tx, ty] };
+    });
+    const cr = document.querySelector('.cart').getBoundingClientRect();
+    P.sec = M
+      ? { x: 12, y: Math.round(cr.top - 74), w: 286, h: 62 }
+      : { x: Math.round(cr.left), y: Math.round(cr.top - 108), w: Math.round(cr.width), h: 94 };
+
+    const scaleX = document.querySelector('.cart').getBoundingClientRect();
+    $('scale').style.left = (M ? Math.round(scaleX.left + scaleX.width - 138) : W * 0.355) + 'px';
+    $('scale').style.top = (M ? Math.round(scaleX.top + 10) : H - 80) + 'px';
+
+    soundings = [];
+    const gap = M ? 66 : 104;
+    for (let y = gap * 0.6; y < H; y += gap) {
+      for (let x = gap * 0.4; x < W; x += gap) {
+        const h1 = Math.sin(x * 0.913 + y * 1.771) * 43758.5453;
+        const h2 = Math.sin(x * 1.377 - y * 0.731) * 24634.6345;
+        const jx = (h1 - Math.floor(h1) - 0.5) * gap * 0.55;
+        const jy = (h2 - Math.floor(h2) - 0.5) * gap * 0.55;
+        const px = x + jx, py = y + jy;
+        if (px < 30 || px > W - 22 || py < 40 || py > H - 40) continue;
+        if (sample(px, py) < 0.28) continue;
+        if (callouts.some((c) => Math.hypot(c.t[0] * W - px, c.t[1] * H - py) < 46 || Math.hypot(c.a[0] * W - px, c.a[1] * H - py) < 34)) continue;
+        soundings.push({ x: px, y: py });
+      }
+    }
+
+    const host = $('tags');
+    host.innerHTML = '';
+    callouts.forEach((c) => {
+      const el = document.createElement('div');
+      el.className = 'tag';
+      el.style.left = (c.t[0] * 100) + '%';
+      el.style.top = (c.t[1] * 100) + '%';
+      el.textContent = c.n;
+      host.appendChild(el);
+    });
+  }
+
+  /* ---------- drawing ---------- */
+  function frame(now) {
+    const t = (now - t0) / 1000;
+    if (pointerOn) stage += (sTarget - stage) * 0.055;
+    else if (RM) stage += (0.44 - stage) * 0.04;
+    else {
+      const osc = 0.5 + 0.5 * Math.sin(t * 0.19 - 0.4);
+      sTarget = 0.16 + 0.40 * osc;
+      stage += (sTarget - stage) * 0.012;
+    }
+    const level = 0.72 - 0.44 * stage;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = PLUM;
+    ctx.fillRect(0, 0, W, H);
+
+    drawGraticule(level);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(hatchInk, 0, 0, W, H);
+
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.05;
+    idx.forEach((p) => ctx.stroke(p));
+    ctx.restore();
+
+    const flood = floodPath(level);
+    ctx.fillStyle = LIME;
+    ctx.globalAlpha = 0.52;
+    ctx.fill(flood);
+    ctx.globalAlpha = 1;
+    ctx.fill(floodPath(level + 0.038));
+
+    ctx.save();
+    ctx.clip(flood);
+    ctx.globalAlpha = 0.55;
+    ctx.drawImage(hatchPlum, 0, 0, W, H);
+    ctx.globalAlpha = 0.62;
+    ctx.strokeStyle = PLUM; ctx.lineWidth = 1.15;
+    idx.forEach((p) => ctx.stroke(p));
+    ctx.restore();
+
+    ctx.save();
+    ctx.clip(flood);
+    drawCurrents(t, level);
+    ctx.restore();
+
+    drawWater(level, t);
+    drawSection(level);
+    drawSoundings(level);
+    drawCallouts();
+    drawProbe(level);
+    drawDimension(level);
+
+    const st = 2.55 + stage * 2.4;
+    const numEl = $('stgNum');
+    const str = st.toFixed(2).replace('.', '\u00b7');
+    if (numEl.textContent !== str) numEl.textContent = str;
+
+    requestAnimationFrame(frame);
+  }
+
+  function drawGraticule(level) {
+    ctx.save();
+    ctx.strokeStyle = INK; ctx.globalAlpha = 0.095; ctx.lineWidth = 1;
+    const cols = M ? 6 : 12, rows = M ? 10 : 8;
+    for (let i = 1; i < cols; i++) {
+      const x = Math.round((W * i) / cols) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let j = 1; j < rows; j++) {
+      const y = Math.round((H * j) / rows) + 0.5;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    // plate frame + edge ticks
+    ctx.globalAlpha = 0.28;
+    ctx.strokeRect(14.5, 14.5, W - 29, H - 29);
+    ctx.globalAlpha = 0.6;
+    const tk = (x, y, dx, dy) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy); ctx.stroke(); };
+    for (let i = 1; i < cols; i++) {
+      const x = Math.round((W * i) / cols) + 0.5;
+      tk(x, 14.5, 0, 6); tk(x, H - 14.5, 0, -6);
+    }
+    for (let j = 1; j < rows; j++) {
+      const y = Math.round((H * j) / rows) + 0.5;
+      tk(14.5, y, 6, 0); tk(W - 14.5, y, -6, 0);
+    }
+    ctx.restore();
+  }
+
+  function crossings(x, level) {
+    const out = [];
+    if (sample(x, 0) > level) out.push(0);
+    let prev = sample(x, 0) - level, py = 0;
+    for (let y = P.step; y <= H + P.step; y += P.step) {
+      const yy = Math.min(y, H);
+      const cur = sample(x, yy) - level;
+      if ((prev < 0) !== (cur < 0)) {
+        let a = py, b = yy;
+        for (let k = 0; k < 8; k++) {
+          const m = (a + b) / 2;
+          if ((sample(x, m) - level < 0) !== (prev < 0)) b = m; else a = m;
+        }
+        out.push((a + b) / 2);
+      }
+      prev = cur; py = yy;
+      if (yy >= H) break;
+    }
+    if (sample(x, H) > level) out.push(H);
+    return out;
+  }
+
+  function floodPath(level) {
+    const path = new Path2D();
+    const st = M ? 4 : 3;
+    for (let x = 0; x < W; x += st) {
+      const ys = crossings(x + st / 2, level);
+      for (let i = 0; i + 1 < ys.length; i += 2) {
+        path.rect(x, ys[i], st + 1.2, Math.max(0.6, ys[i + 1] - ys[i]));
+      }
+    }
+    return path;
+  }
+
+  function drawWater(level, t) {
+    const p = new Path2D();
+    addIso(p, level);
+    ctx.save();
+    ctx.strokeStyle = VIOLET; ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
+    ctx.globalAlpha = 1;
+    ctx.stroke(p);
+
+    const p2 = new Path2D();
+    addIso(p2, level + 0.021);
+    ctx.strokeStyle = VIOLET; ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.75;
+    ctx.setLineDash([3, 5]);
+    ctx.stroke(p2);
+    ctx.setLineDash([]);
+
+    // perpendicular ticks riding the waterline
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = VIOLET; ctx.lineWidth = 1;
+    let acc = 0, px = 0, py = 0, first = true;
+    ctx.beginPath();
+    for (let x = 0; x < W; x += 3) {
+      const ys = crossings(x, level);
+      for (let i = 0; i < ys.length; i++) {
+        const y = ys[i];
+        if (first) { px = x; py = y; first = false; acc = 1e9; continue; }
+        acc += Math.hypot(x - px, y - py);
+        if (acc > 78) {
+          const ang = Math.atan2(y - py, x - px) + Math.PI / 2;
+          ctx.moveTo(x - Math.cos(ang) * 9, y - Math.sin(ang) * 9);
+          ctx.lineTo(x + Math.cos(ang) * 2, y + Math.sin(ang) * 2);
+          acc = 0;
+        }
+        px = x; py = y;
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCurrents(t, level) {
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    ctx.strokeStyle = PLUM; ctx.lineWidth = 1.5;
+    const speed = RM ? 0 : t * 34;
+    for (let k = 0; k < 4; k++) {
+      const off = (k - 1.5) * 0.072 * W;
+      const path = new Path2D();
+      for (let x = -30; x <= W + 30; x += 10) {
+        const y = ycAt(Math.max(0, Math.min(W, x))) + off * (0.8 + 0.3 * Math.sin(x * 0.004 + k));
+        if (x <= -30) path.moveTo(x, y); else path.lineTo(x, y);
+      }
+      ctx.setLineDash([30, 44]);
+      ctx.lineDashOffset = -(speed + k * 70);
+      ctx.stroke(path);
+      ctx.setLineDash([]);
+      // chevrons riding the current
+      for (let x = 120 + k * 61; x < W; x += 372) {
+        const xx = Math.min(W, x);
+        const y = ycAt(xx) + off * (0.8 + 0.3 * Math.sin(xx * 0.004 + k));
+        const y2 = ycAt(Math.min(W, xx + 10)) + off * (0.8 + 0.3 * Math.sin((xx + 10) * 0.004 + k));
+        const ang = Math.atan2(y2 - y, 10);
+        ctx.save();
+        ctx.translate(xx, y); ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(-5, -4.5); ctx.lineTo(1, 0); ctx.lineTo(-5, 4.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSection(level) {
+    const { x, y, w, h } = P.sec;
+    const pad = 10;
+    const n = 150;
+    const top = y + 14, bot = y + h - 12;
+    const vy = (e) => bot - e * (bot - top);
+    const cx = probeX * W, cy = ycAt(cx);
+    const slope = ((P.yB - P.yA) * H + Math.cos((cx / W) * 5.4 + 0.62) * P.amp * H * 5.4) / W;
+    const nx = -slope / Math.hypot(1, slope), ny = 1 / Math.hypot(1, slope);
+    const span = M ? 0.42 : 0.26;
+    const at = (i) => {
+      const t = ((i / n) * 2 - 1) * span * W;
+      const sx = Math.max(1, Math.min(W - 1, cx + nx * t));
+      const sy = Math.max(1, Math.min(H - 1, cy + ny * t));
+      return { sx, d: sample(sx, sy), px: x + pad + (i / n) * (w - pad * 2) };
+    };
+
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = PLUM;
+    ctx.globalAlpha = 0.9;
+    ctx.fillRect(x, y, w, h);
+    ctx.globalAlpha = 0.42; ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y + 0.5); ctx.lineTo(x + w, y + 0.5);
+    ctx.moveTo(x, y + h - 0.5); ctx.lineTo(x + w, y + h - 0.5);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    let dmin = 1, dmax = 0;
+    for (let i = 0; i <= n; i++) { const p = at(i); if (p.d < dmin) dmin = p.d; if (p.d > dmax) dmax = p.d; }
+    const lo = Math.max(0, dmin - 0.06), hi = Math.min(1, dmax + 0.06);
+    const el = (d) => 1 - (d - lo) / (hi - lo || 1);
+
+    const ground = new Path2D();
+    const water = new Path2D();
+    let open = false;
+    for (let i = 0; i <= n; i++) {
+      const p = at(i);
+      const e = vy(el(p.d));
+      if (i === 0) ground.moveTo(p.px, e); else ground.lineTo(p.px, e);
+      if (p.d > level) {
+        if (!open) { water.moveTo(p.px, vy(el(level))); open = true; }
+        water.lineTo(p.px, e);
+      } else if (open) { water.lineTo(p.px, vy(el(level))); water.closePath(); open = false; }
+    }
+    if (open) { const p = at(n); water.lineTo(p.px, vy(el(level))); water.closePath(); }
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x + pad, top - 6, w - pad * 2, bot - top + 6); ctx.clip();
+    ctx.fillStyle = LIME; ctx.fill(water);
+    ctx.globalAlpha = 0.45; ctx.strokeStyle = PLUM; ctx.lineWidth = 1; ctx.stroke(ground);
+    ctx.restore();
+
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = VIOLET; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(x + pad, vy(el(level))); ctx.lineTo(x + w - pad, vy(el(level))); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.globalAlpha = 0.85; ctx.lineWidth = 1;
+    ctx.stroke(ground);
+
+    // axis
+    ctx.globalAlpha = 0.35; ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + pad, y + h - 8.5); ctx.lineTo(x + w - pad, y + h - 8.5); ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= 8; i++) {
+      const sx = x + pad + (i / 8) * (w - pad * 2);
+      ctx.moveTo(sx, y + h - 8.5); ctx.lineTo(sx, y + h - (i % 4 === 0 ? 2.5 : 5));
+    }
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.75; ctx.fillStyle = INK;
+    ctx.font = '500 7px "Space Grotesk",sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillText('A', x + 3, y + 3);
+    ctx.textAlign = 'right';
+    ctx.fillText('A\u2032', x + w - 3, y + 3);
+    ctx.restore();
+  }
+
+  function drawSoundings(level) {
+    ctx.save();
+    ctx.font = '500 8px "Space Grotesk",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PLUM;
+    ctx.globalAlpha = 0.82;
+    soundings.forEach((sp) => {
+      const d = sample(sp.x, sp.y);
+      if (d <= level + 0.055) return;
+      const v = ((d - level) * 4.2).toFixed(1).replace('.', '\u00b7');
+      ctx.fillText(v, sp.x, sp.y);
+      ctx.beginPath(); ctx.arc(sp.x, sp.y + 5.6, 0.85, 0, 6.2832); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawCallouts() {
+    ctx.save();
+    ctx.lineJoin = 'round';
+    callouts.forEach((c) => {
+      const ax = c.a[0] * W, ay = c.a[1] * H;
+      const tx = c.t[0] * W, ty = c.t[1] * H;
+      const sx = Math.sign(ax - tx) || 1, sy2 = Math.sign(ay - ty) || 1;
+      const adx = Math.abs(ax - tx), ady = Math.abs(ay - ty);
+      const edge = 14;
+      const path = new Path2D();
+      if (adx - edge > ady) {
+        const kx = ax - sx * ady;
+        path.moveTo(tx + sx * edge, ty);
+        path.lineTo(kx, ty);
+        path.lineTo(ax, ay);
+      } else {
+        const ky = ay - sy2 * (adx - edge);
+        path.moveTo(tx, ty + sy2 * edge);
+        path.lineTo(tx, ky);
+        path.lineTo(ax, ay);
+      }
+      ctx.strokeStyle = PLUM; ctx.globalAlpha = 0.85; ctx.lineWidth = 3.4; ctx.stroke(path);
+      ctx.strokeStyle = INK; ctx.globalAlpha = 1; ctx.lineWidth = 1.15; ctx.stroke(path);
+      // anchor node
+      ctx.beginPath(); ctx.arc(ax, ay, 4.4, 0, 6.2832);
+      ctx.strokeStyle = PLUM; ctx.lineWidth = 3.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ax, ay, 4.4, 0, 6.2832);
+      ctx.strokeStyle = VIOLET; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ax, ay, 1.6, 0, 6.2832);
+      ctx.fillStyle = VIOLET; ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawProbe(level) {
+    const el = $('probe');
+    const x = probeX * W;
+    const ys = crossings(x, level);
+    const active = ys.length >= 2;
+    const top = active ? ys[0] : H * 0.5;
+    const bot = active ? ys[1] : H * 0.5;
+    const deepest = active ? (() => {
+      let m = 0;
+      for (let y = top; y <= bot; y += 6) m = Math.max(m, sample(x, y));
+      return m;
+    })() : 0;
+    const d = Math.max(0, (deepest - level) * 7.4);
+
+    ctx.save();
+    ctx.strokeStyle = VIOLET; ctx.lineWidth = 1; ctx.globalAlpha = 0.8;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(x + 0.5, 18); ctx.lineTo(x + 0.5, H - 18); ctx.stroke();
+    ctx.setLineDash([]);
+    // gauge ticks
+    ctx.beginPath();
+    for (let y = 20; y < H - 18; y += 14) {
+      const long = ((y - 20) / 14) % 5 === 0;
+      ctx.moveTo(x - 3.5, y); ctx.lineTo(x + (long ? 5 : 2.5), y);
+    }
+    ctx.globalAlpha = 0.55;
+    ctx.stroke();
+    // crossings marked on the staff
+    ctx.globalAlpha = 1;
+    ys.forEach((y) => {
+      ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y);
+      ctx.strokeStyle = VIOLET; ctx.lineWidth = 2; ctx.stroke();
+    });
+    ctx.restore();
+
+    el.style.display = active ? 'flex' : 'none';
+    if (active) {
+      el.style.left = Math.min(W - 70, x + 12) + 'px';
+      el.style.top = ((top + bot) / 2) + 'px';
+      const s = d.toFixed(2).replace('.', '\u00b7');
+      const b = el.querySelector('b');
+      if (b.textContent !== s) b.textContent = s;
+    }
+
+    // dimension: stage figure tied to the waterline
+    const dx = M ? W * 0.30 : W * 0.31;
+    const yTop = M ? H * 0.30 : H * 0.315;
+    const ys2 = crossings(dx, level);
+    if (ys2.length) {
+      const yW = ys2[0];
+      ctx.save();
+      ctx.strokeStyle = INK; ctx.globalAlpha = 0.5; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(dx - 54, yTop); ctx.lineTo(dx + 22, yTop); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(dx, yW - 10); ctx.lineTo(dx + 26, yW - 10); ctx.stroke();
+      ctx.strokeStyle = VIOLET; ctx.lineWidth = 1.2;
+      ctx.setLineDash([9, 5]); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.moveTo(dx, yTop); ctx.lineTo(dx, yW - 10); ctx.stroke();
+      ctx.setLineDash([]);
+      const head = (y, dir) => {
+        ctx.beginPath();
+        ctx.moveTo(dx, y); ctx.lineTo(dx - 4.5, y + dir * 9); ctx.lineTo(dx + 4.5, y + dir * 9);
+        ctx.closePath(); ctx.fillStyle = VIOLET; ctx.fill();
+      };
+      head(yTop, -1); head(yW - 10, 1);
+      ctx.restore();
+    }
+  }
+
+  function drawDimension(level) {}
+
+  addEventListener('resize', () => { layout(); });
+  addEventListener('pointermove', (e) => {
+    pointerOn = true;
+    probeX = Math.max(0.06, Math.min(0.94, e.clientX / W));
+    sTarget = Math.max(0.04, Math.min(0.62, 0.10 + 0.52 * (1 - e.clientY / H)));
+  });
+  addEventListener('pointerleave', () => { pointerOn = false; });
+
+  layout();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
