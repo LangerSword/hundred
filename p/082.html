@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>082 — Heddle</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#202722;
+    --ink:#dee3df;
+    --mint:#6ce591;
+    --violet:#7e59cf;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  #stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  text.lbl{
+    font-family:"Space Grotesk",sans-serif;font-weight:500;
+    fill:var(--ink);text-transform:uppercase;
+  }
+</style>
+</head>
+<body>
+<main aria-label="082 — Heddle: a jacquard heddle, the letter set as woven cloth">
+  <h1 class="sr">Heddle — a jacquard loom seen head-on, the letter woven from a punched card</h1>
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = document.getElementById('stage');
+  const el = (t, a, p) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    if (p) p.appendChild(e);
+    return e;
+  };
+
+  /* the card's weave: a five-row microform of the same letter, then a gap column */
+  const MICRO = ['10001', '10001', '11111', '10001', '10001'];
+  const PERIOD = 7;
+  const COLS = 21, ROWS = 5;
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const st = { phase: 0, s: 0.12, dir: 1, target: null, lastMove: -1e9 };
+  let L = null;
+
+  /* ink box of H in Instrument Serif, measured from the rendered glyph:
+     0.720 em tall from the baseline, 0.508 em wide, centred on the advance */
+  const INK = { asc: 0.720, desc: 0, w: 0.508 };
+
+  const label = (g, str, x, y, size, track, o) => {
+    const t = el('text', {
+      x: (x + track * 0.5).toFixed(1), y: y.toFixed(1), 'text-anchor': 'middle',
+      class: 'lbl', 'font-size': size, 'letter-spacing': track
+    }, g);
+    t.textContent = str;
+    if (o !== undefined) t.setAttribute('fill-opacity', o);
+    return t;
+  };
+
+  function build() {
+    stage.textContent = '';
+    const w = innerWidth, h = innerHeight, mob = w < 720;
+    stage.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    const mx = Math.round(w * (mob ? 0.052 : 0.030));
+    const fy0 = Math.round(h * (mob ? 0.036 : 0.047));
+    const fx0 = mx, fx1 = w - mx;
+    const span = fx1 - fx0;
+    const cx = w / 2;
+
+    const ccols = mob ? 14 : COLS;
+    const crows = mob ? 10 : ROWS;
+    const cardW = span * (mob ? 0.94 : 0.49);
+    const cpitch = cardW / ccols;
+    const rpitch = cpitch * (mob ? 0.58 : 0.52);
+    const cardH = crows * rpitch;
+
+    const botLab = h - Math.round(h * 0.030);
+    const cardBottom = botLab - (mob ? 28 : 32);
+    let cardTop = cardBottom - cardH;
+
+    const topLab = fy0 + (mob ? 19 : 23);
+    const combTop = topLab + (mob ? 12 : 14);
+    const combBot = combTop + (mob ? 24 : 30);
+    const hedY = combBot + (mob ? 22 : 26);
+
+    const capTop = hedY + (mob ? 32 : 38);
+    const avail = cardTop - (mob ? 30 : 40) - capTop;
+    const fs = Math.min(avail / INK.asc, (span * (mob ? 0.96 : 0.66)) / INK.w);
+    const capH = fs * INK.asc, gw = fs * INK.w;
+    const baseY = capTop + capH;
+    const glyphY = baseY, glyphX = cx;
+    const crossY = capTop + capH * 0.5;
+
+    cardTop = Math.min(cardTop, Math.round(baseY + (mob ? 48 : 46)));
+
+    L = { w, h, mob, fx0, fx1, fy0, span, cx, cardW, cpitch, rpitch, cardH, ccols, crows,
+          cardTop, cardBottom, cardX0: cx - cardW / 2, botLab,
+          topLab, combTop, combBot, hedY, capTop, capH, gw, fs, baseY, crossY,
+          glyphY, glyphX };
+
+    const g = {};
+    for (const k of ['bg', 'axis', 'field', 'rules', 'glyph', 'weave', 'harness', 'card', 'ship', 'labels'])
+      g[k] = el('g', {}, stage);
+    L.groups = g;
+
+    drawFrame();
+    drawComb();
+    drawAxis();
+    drawField();
+    drawRules();
+    drawGlyph();
+    drawWeave();
+    drawHarness();
+    drawCard();
+    drawShuttle();
+    drawPlinth();
+    drawLabels();
+    place();
+    paintCard();
+  }
+
+  function drawFrame() {
+    const { fx0, fx1, fy0, h, groups } = L;
+    el('path', {
+      d: `M${fx0} ${fy0}V${h}M${fx1} ${fy0}V${h}`,
+      stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': 0.26, fill: 'none'
+    }, groups.bg);
+    el('path', { d: `M${fx0} ${fy0}H${fx1}`, stroke: 'var(--ink)', 'stroke-width': 1.2, 'stroke-opacity': 0.5, fill: 'none' }, groups.bg);
+  }
+
+  /* the reed: a dense comb between two rails, heavier dents every twelfth wire */
+  function drawComb() {
+    const { fx0, fx1, combTop, combBot, groups, mob } = L;
+    const p = (fx1 - fx0) / (mob ? 108 : 236);
+    let d = '', heavy = '';
+    for (let x = fx0, i = 0; x <= fx1 + 0.1; x += p, i++) {
+      d += `M${x.toFixed(1)} ${combTop}V${(i % 2 ? combBot - 5 : combBot).toFixed(1)}`;
+      if (i % 12 === 0) heavy += `M${x.toFixed(1)} ${combTop - 5}V${combBot + 5}`;
+    }
+    el('path', { d, stroke: 'var(--ink)', 'stroke-width': 0.9, 'stroke-opacity': 0.28, fill: 'none' }, groups.bg);
+    el('path', { d: heavy, stroke: 'var(--ink)', 'stroke-width': 1.3, 'stroke-opacity': 0.5, fill: 'none' }, groups.bg);
+    el('path', {
+      d: `M${fx0} ${combTop}H${fx1}M${fx0} ${combBot}H${fx1}M${fx0} ${combBot + 7}H${fx1}`,
+      stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': 0.40, fill: 'none'
+    }, groups.bg);
+  }
+
+  function drawAxis() {
+    const { cx, combTop, cardTop, groups } = L;
+    el('path', {
+      d: `M${cx} ${combTop}V${cardTop}`,
+      stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': 0.18, fill: 'none'
+    }, groups.axis);
+  }
+
+  /* the cloth rhythm, carried past the letter: warp columns and weft rows at the weave's pitch */
+  function drawField() {
+    const { cx, gw, capH, capTop, baseY, combBot, fx0, fx1, span, groups, mob, cardW } = L;
+    const cw = gw / COLS;
+    const x0 = cx - gw / 2;
+    let v = '';
+    for (let x = x0; x <= fx1 + 0.1; x += cw) if (x > fx0 - 0.5) v += `M${x.toFixed(1)} ${combBot}V${baseY}`;
+    for (let x = x0 - cw; x >= fx0 - 0.1; x -= cw) v += `M${x.toFixed(1)} ${combBot}V${baseY}`;
+    el('path', { d: v, stroke: 'var(--ink)', 'stroke-width': 0.8, 'stroke-opacity': mob ? 0.11 : 0.15, fill: 'none' }, groups.field);
+
+    /* a single weft row at the pick the shuttle is laying, carried out to the frame */
+    let hz = '';
+    for (const k of [0.66]) {
+      const y = capTop + capH * k;
+      hz += `M${fx0} ${y.toFixed(1)}H${fx1}`;
+    }
+    el('path', { d: hz, stroke: 'var(--ink)', 'stroke-width': 0.8, 'stroke-opacity': 0.10, fill: 'none' }, groups.field);
+
+    /* two rules measure the cloth, one either side of it */
+    if (mob) return;
+    const off = gw / 2 + Math.max(30, span * 0.105);
+    const rows = Math.max(8, Math.round(capH / (cw * 0.62)));
+    const ry = capH / rows;
+    for (const sx of [-1, 1]) {
+      const x = cx + sx * off;
+      let ticks = '';
+      for (let i = 0, y = capTop; y <= baseY + 0.5; y += ry, i++) {
+        if (i % 8 === 0) ticks += `M${x} ${y.toFixed(1)}h${sx * 16}`;
+        else if (i % 2 === 0) ticks += `M${x} ${y.toFixed(1)}h${sx * 5}`;
+      }
+      el('path', { d: `M${x} ${capTop}V${baseY}${ticks}`, stroke: 'var(--ink)', 'stroke-width': 1.1, 'stroke-opacity': 0.42, fill: 'none' }, groups.field);
+      /* the heddle eye the cloth is threaded through */
+      el('rect', { x: x - 3.5, y: L.crossY - 11, width: 7, height: 22, fill: 'var(--ink)', 'fill-opacity': 0.85 }, groups.field);
+      el('rect', { x: x - 1, y: L.crossY - 5, width: 2, height: 10, fill: 'var(--bg)' }, groups.field);
+    }
+  }
+
+  /* three beams: the letter's head, bar and foot carried out to the frame */
+  function drawRules() {
+    const { fx0, fx1, capTop, crossY, baseY, groups } = L;
+    const g = groups.rules;
+    for (const [y, op] of [[capTop, 0.62], [crossY, 0.34], [baseY, 0.62]]) {
+      el('path', { d: `M${fx0} ${y}H${fx1}`, stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': op, fill: 'none' }, g);
+      el('path', {
+        d: `M${fx0} ${y - 4}H${fx1}M${fx0} ${y + 4}H${fx1}`,
+        stroke: 'var(--ink)', 'stroke-width': 0.8, 'stroke-opacity': op * 0.34, fill: 'none'
+      }, g);
+      el('path', { d: `M${fx0} ${y - 8}V${y + 8}M${fx1} ${y - 8}V${y + 8}`, stroke: 'var(--ink)', 'stroke-width': 1.2, 'stroke-opacity': op, fill: 'none' }, g);
+    }
+  }
+
+  function drawGlyph() {
+    const { glyphX, glyphY, fs, groups } = L;
+    const t = el('text', {
+      x: glyphX, y: glyphY, 'text-anchor': 'middle',
+      'font-family': '"Instrument Serif"', 'font-size': fs, fill: 'var(--mint)'
+    }, groups.glyph);
+    t.textContent = 'H';
+  }
+
+  /* 1:1 weave knocked through the glyph — the letter is the woven cloth */
+  function drawWeave() {
+    const { cx, gw, capH, capTop, groups, cardW } = L;
+    const defs = el('defs', {}, stage);
+    const cp = el('clipPath', { id: 'glyphClip' }, defs);
+    const ct = el('text', {
+      x: L.glyphX, y: L.glyphY, 'text-anchor': 'middle',
+      'font-family': '"Instrument Serif"', 'font-size': L.fs
+    }, cp);
+    ct.textContent = 'H';
+
+    const cw = gw / COLS;
+    const rows = Math.max(8, Math.round(capH / (cw * 0.62)));
+    const rh = capH / rows;
+    const x0 = cx - gw / 2;
+    let dH = '', dV = '';
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const x = x0 + c * cw, y = capTop + r * rh;
+        if (((r + c) & 1) === 0)
+          dH += `M${(x + cw * 0.08).toFixed(1)} ${(y + rh * 0.5).toFixed(1)}h${(cw * 0.84).toFixed(1)}`;
+        else
+          dV += `M${(x + cw * 0.5).toFixed(1)} ${(y + rh * 0.12).toFixed(1)}v${(rh * 0.76).toFixed(1)}`;
+      }
+    }
+    const g = el('g', { 'clip-path': 'url(#glyphClip)' }, groups.weave);
+    el('path', { d: dH, stroke: 'var(--bg)', 'stroke-width': rh * 0.34, fill: 'none' }, g);
+    el('path', { d: dV, stroke: 'var(--bg)', 'stroke-width': cw * 0.20, fill: 'none' }, g);
+
+  }
+
+  /* harness: cords carrying the card's instructions up into the cloth */
+  function drawHarness() {
+    const { cx, cardTop, cardW, baseY, groups } = L;
+    const g = groups.harness;
+    const top = baseY + 2, bot = cardTop - 10;
+    const n = L.mob ? 7 : 9;
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const x = cx - cardW / 2 + (cardW * i) / (n - 1);
+      d += `M${x.toFixed(1)} ${top}V${bot}`;
+    }
+    el('path', { d, stroke: 'var(--violet)', 'stroke-width': 1, 'stroke-opacity': 0.6, fill: 'none' }, g);
+    /* the comber board the cords pass through, and its eyes */
+    if (bot - top < 62) return;
+    const by = bot - (bot - top) * 0.22;
+    el('path', { d: `M${(cx - cardW / 2).toFixed(1)} ${by.toFixed(1)}h${cardW.toFixed(1)}`, stroke: 'var(--ink)', 'stroke-width': 1.2, 'stroke-opacity': 0.30, fill: 'none' }, g);
+    let eyes = '';
+    for (let i = 0; i < n; i++) {
+      const x = cx - cardW / 2 + (cardW * i) / (n - 1);
+      eyes += `M${(x - 3).toFixed(1)} ${by.toFixed(1)}h6`;
+    }
+    el('path', { d: eyes, stroke: 'var(--bg)', 'stroke-width': 3.2, fill: 'none' }, g);
+  }
+
+  /* a base course of wire where the cloth leaves the frame */
+  function drawPlinth() {
+    const { mob, fx0, fx1, botLab, cardTop, cardH, groups } = L;
+    if (!mob) return;
+    if (botLab - 40 - (cardTop + cardH) < 60) return;
+    const y = botLab - 46;
+    const p = (fx1 - fx0) / 84;
+    let d = '';
+    for (let x = fx0, i = 0; x <= fx1 + 0.1; x += p, i++) d += `M${x.toFixed(1)} ${y}V${(y + (i % 2 ? 11 : 16)).toFixed(1)}`;
+    el('path', { d, stroke: 'var(--ink)', 'stroke-width': 0.9, 'stroke-opacity': 0.28, fill: 'none' }, groups.bg);
+    el('path', { d: `M${fx0} ${y}H${fx1}M${fx0} ${y + 16}H${fx1}`, stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': 0.40, fill: 'none' }, groups.bg);
+  }
+
+  function drawCard() {
+    const { cardX0, cardTop, cardW, cardH, cx, cpitch, groups, fx0, fx1, ccols } = L;
+    const g = groups.card;
+    el('rect', { x: cardX0, y: cardTop, width: cardW, height: cardH, fill: 'var(--violet)' }, g);
+    L.gCells = el('g', {}, g);
+    el('rect', {
+      x: cardX0 + 3.5, y: cardTop + 3.5, width: cardW - 7, height: cardH - 7,
+      fill: 'none', stroke: 'var(--bg)', 'stroke-opacity': 0.5, 'stroke-width': 1
+    }, g);
+    /* reading head, fixed on the axis */
+    el('path', {
+      d: `M${cx - cpitch * 0.5} ${cardTop - 9}V${cardTop - 1}M${cx + cpitch * 0.5} ${cardTop - 9}V${cardTop - 1}`,
+      stroke: 'var(--violet)', 'stroke-width': 2, fill: 'none'
+    }, g);
+    el('path', { d: `M${cx - 4.5} ${cardTop - 15}h9l-4.5 5z`, fill: 'var(--violet)' }, g);
+    /* the needles that read the card */
+    let nd = '';
+    const nl = Math.min(13, cardH * 0.16);
+    for (let c = 0; c < ccols; c++) {
+      const x = cardX0 + (c + 0.5) * cpitch;
+      nd += `M${x.toFixed(1)} ${(cardTop + cardH).toFixed(1)}v${nl.toFixed(1)}`;
+    }
+    el('path', { d: nd, stroke: 'var(--violet)', 'stroke-width': 1.2, 'stroke-opacity': 0.55, fill: 'none' }, g);
+    /* the chain runs on past the card, out to the frame */
+    el('path', {
+      d: `M${fx0} ${cardTop}H${cardX0}M${cardX0 + cardW} ${cardTop}H${fx1}M${fx0} ${cardTop + cardH}H${cardX0}M${cardX0 + cardW} ${cardTop + cardH}H${fx1}`,
+      stroke: 'var(--violet)', 'stroke-width': 1, 'stroke-opacity': 0.45, fill: 'none',
+      'stroke-dasharray': '2 6'
+    }, g);
+  }
+
+  function paintCard() {
+    const g = L.gCells;
+    g.textContent = '';
+    const { cardX0, cardTop, cpitch, rpitch, ccols, crows } = L;
+    for (let r = 0; r < crows; r++) {
+      for (let c = 0; c < ccols; c++) {
+        const src = (c + st.phase) % ccols;
+        const k = src % PERIOD;
+        if (k < 5 && MICRO[r % ROWS][k] === '1') {
+          el('rect', {
+            x: cardX0 + c * cpitch + cpitch * 0.18, y: cardTop + r * rpitch + rpitch * 0.17,
+            width: cpitch * 0.64, height: rpitch * 0.66, fill: 'var(--mint)'
+          }, g);
+        }
+      }
+    }
+  }
+
+  function drawShuttle() {
+    const g = L.groups.ship;
+    L.trail = el('path', { d: '', stroke: 'var(--mint)', 'stroke-width': 1.8, 'stroke-opacity': 0.85, fill: 'none' }, g);
+    L.ship = el('g', {}, g);
+    el('path', {
+      d: 'M-18 0L-7 -6H9L18 0L9 6H-7Z',
+      fill: 'var(--bg)', stroke: 'var(--ink)', 'stroke-width': 1.3, 'stroke-linejoin': 'miter'
+    }, L.ship);
+    el('rect', { x: -4, y: -2, width: 8, height: 4, fill: 'var(--violet)' }, L.ship);
+  }
+
+  /* a cartouche: hairline wings and a diamond, level with the inscription */
+  function wings(g, t, y, gap, len, op) {
+    const half = t.getComputedTextLength() / 2;
+    const a = half + gap, b = a + len;
+    let d = `M${(L.cx - b).toFixed(1)} ${y}H${(L.cx - a).toFixed(1)}M${(L.cx + a).toFixed(1)} ${y}H${(L.cx + b).toFixed(1)}`;
+    el('path', { d, stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': op, fill: 'none' }, g);
+    for (const sgn of [-1, 1]) {
+      const x = L.cx + sgn * b, r = 3.2;
+      el('path', { d: `M${x - r} ${y}h${r * 2}M${x} ${y - r}v${r * 2}`, stroke: 'var(--ink)', 'stroke-width': 1, 'stroke-opacity': op * 1.35, fill: 'none' }, g);
+    }
+  }
+
+  function drawLabels() {
+    const { cx, topLab, hedY, botLab, capTop, baseY, fx0, fx1, groups, mob } = L;
+    const g = groups.labels;
+    label(g, '082 — The Hundred', cx, topLab, mob ? 8 : 10, mob ? 2.6 : 3.4, 0.78);
+    const ht = label(g, 'Heddle', cx, hedY, mob ? 9.4 : 11.5, mob ? 3.6 : 4.6, 0.95);
+    const bt = label(g, 'Jacquard · 1804', cx, botLab, mob ? 8 : 10, mob ? 2.6 : 3.2, 0.7);
+    wings(g, ht, hedY - 4, 16, mob ? 26 : 44, 0.34);
+    wings(g, bt, botLab - 4, 14, mob ? 22 : 38, 0.30);
+    if (mob) return;
+    const tw = 8.6;
+    const l = label(g, 'Warp', 0, baseY - 11, tw, 2.6, 0.62);
+    l.setAttribute('text-anchor', 'start'); l.setAttribute('x', fx0 + 4);
+    const r = label(g, 'Weft', 0, baseY - 11, tw, 2.6, 0.62);
+    r.setAttribute('text-anchor', 'end'); r.setAttribute('x', fx1 - 4);
+  }
+
+  function place() {
+    const { fx0, fx1, crossY } = L;
+    const y = L.capTop + L.capH * 0.66;
+    const x = fx0 + (fx1 - fx0) * st.s;
+    L.ship.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    const from = st.dir > 0 ? fx0 : fx1;
+    L.trail.setAttribute('d', `M${from} ${y.toFixed(1)}H${x.toFixed(1)}`);
+  }
+
+  /* ---------- pointer: drag the shuttle across the bar, feed the card ---------- */
+  let booted = false;
+  function boot() {
+    if (booted) return;
+    booted = true;
+    build();
+    addEventListener('resize', () => { build(); reflowPhase(); });
+    addEventListener('pointermove', (e) => {
+      const t = Math.max(0, Math.min(1, (e.clientX - L.fx0) / (L.fx1 - L.fx0)));
+      if (st.target === null || Math.abs(t - st.target) > 0.002) st.dir = Math.sign(t - st.s) || st.dir;
+      st.target = t;
+      st.lastMove = performance.now();
+    }, { passive: true });
+
+    if (reduce) { st.s = 0.5; place(); return; }
+
+    let prev = performance.now();
+    const SPEED = 1 / 7600;
+    function frame(now) {
+      const dt = Math.min(64, now - prev);
+      prev = now;
+      const held = st.target !== null && now - st.lastMove < 1500;
+      if (held) {
+        const d = st.target - st.s;
+        st.s += d * Math.min(1, dt / 60);
+        if (Math.abs(d) < 0.0015) st.s = st.target;
+      } else {
+        st.target = null;
+        st.s += st.dir * SPEED * dt;
+        if (st.s >= 0.982) { st.s = 0.982; turn(); }
+        if (st.s <= 0.018) { st.s = 0.018; turn(); }
+      }
+      place();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame((t) => { prev = t; frame(t); });
+  }
+  const reflowPhase = () => paintCard();
+
+  function turn() {
+    st.dir *= -1;
+    st.phase = (st.phase + 1) % PERIOD;
+    paintCard();
+  }
+
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
