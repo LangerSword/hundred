@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>080 — Ignition</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#0f121a;
+    --ink:#eeeff2;
+    --blue:#396bef;
+    --gold:#cca233;
+    --m:clamp(20px,2.8vw,40px);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden}
+
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #halo{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .lab{position:absolute;font-size:9px;font-weight:500;letter-spacing:.26em;
+    text-transform:uppercase;line-height:1;white-space:nowrap}
+
+  .spec{position:absolute;left:var(--m);top:calc(var(--m) - 1px);display:flex;flex-direction:column;gap:9px}
+  .spec .row{display:flex;align-items:baseline;gap:7px;font-size:9px;font-weight:500;
+    letter-spacing:.26em;text-transform:uppercase}
+  .spec .n{color:var(--ink)}
+  .spec .of{color:rgba(238,239,242,.55);letter-spacing:.2em}
+  .spec .t{font-size:9px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:rgba(238,239,242,.55)}
+  .spec .h{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:16px;line-height:1;letter-spacing:.005em;color:rgba(238,239,242,.88);padding-top:1px}
+
+  .edge{right:calc(var(--m) - 9px);bottom:var(--m);
+    writing-mode:vertical-rl;transform:rotate(180deg);color:rgba(238,239,242,.55)}
+
+  .dimlab{font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;color:rgba(238,239,242,.58)}
+  .dimlab b{font-weight:500;color:var(--gold);letter-spacing:.2em}
+  .dimlab span{margin-left:5px}
+
+  @media (max-width:760px){
+    .lab{font-size:7.6px;letter-spacing:.2em}
+    .spec{gap:7px}
+    .spec .row,.spec .t{font-size:7.6px;letter-spacing:.2em}
+    .spec .h{font-size:13px}
+    .dimlab{font-size:7.4px;letter-spacing:.18em}
+    .edge{right:calc(var(--m) - 9px);bottom:var(--m);font-size:7.4px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Ignition: a single struck match resting on a hairline</h1>
+
+  <svg id="plate" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <pattern id="screen" width="5.2" height="5.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <circle cx="2.6" cy="2.6" r="0.62" fill="#eeeff2"/>
+      </pattern>
+      <pattern id="tooth" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <circle cx="13" cy="13" r=".8" fill="#eeeff2"/>
+      </pattern>
+      <pattern id="flameScreen" width="3.6" height="3.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <circle cx="1.8" cy="1.8" r="1.02" fill="#396bef"/>
+      </pattern>
+    </defs>
+    <rect id="paper" width="100%" height="100%" fill="url(#screen)" opacity=".05"/>
+    <rect id="paper2" width="100%" height="100%" fill="url(#tooth)" opacity=".028"/>
+    <g id="specks"></g>
+    <g id="ruleG"></g>
+    <g id="stapleG"></g>
+    <g id="dimG"></g>
+    <g id="objG"></g>
+    <g id="flameG"></g>
+  </svg>
+
+  <canvas id="halo"></canvas>
+
+  <div class="spec" id="spec">
+    <div class="row"><span class="n">080</span><span class="of">/ 100</span></div>
+    <div class="t">The Hundred</div>
+    <div class="h">Ignition</div>
+  </div>
+
+  <div class="lab edge" id="edge">Xerox zine &middot; a birth</div>
+  <div class="lab dimlab" id="dimlab"><b>43</b><span>mm</span></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const TAU = Math.PI * 2;
+
+  const INK = '#eeeff2', BLUE = '#396bef', GOLD = '#cca233', BG = '#0f121a';
+  const PITCH = 5.2, LATT = PITCH;               /* the halo ignites the page's own screen points */
+  const ROT = Math.PI / 4;
+
+  const svg = $('plate');
+  const cv = $('halo'), cx = cv.getContext('2d');
+  const flameG = $('flameG');
+
+  const el = (t, a, kids) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    for (const c of (kids || [])) e.appendChild(c);
+    return e;
+  };
+  const put = (host, node) => { host.textContent = ''; host.appendChild(node); };
+  const f = (n) => Number(n).toFixed(1);
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let W = 0, H = 0, DPR = 1, M = false;
+  let L = {}, headR = 0, dots = [], fb = { x: 0, y: 0 };
+  let flare = 0, px = null, lastMove = -1e9, t0 = 0, lastHalo = 0;
+  let outer, inner, wick, under;
+
+  /* ---------------- geometry ---------------- */
+
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W < 760;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+
+    const len = M ? W * 0.42 : Math.min(W * 0.20, H * 0.335);
+    const ang = (M ? -5.2 : -6.4) * Math.PI / 180;
+    const th = len * 0.061;
+    const axisY = Math.round(H * (M ? 0.600 : 0.690)) + .5;
+    const headX = W * (M ? .620 : .452);
+    const tx = headX - len * Math.cos(ang);
+    const ty = axisY;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const loc = (x, y) => [tx + x * c - y * s, ty + x * s + y * c];
+
+    L = { len, ang, th, axisY, tx, ty, headX, c, s, loc };
+    headR = len * .062;
+
+    $('paper').setAttribute('width', W); $('paper').setAttribute('height', H);
+    $('paper2').setAttribute('width', W); $('paper2').setAttribute('height', H);
+
+    /* --- the one hairline --- */
+    put($('ruleG'), el('path', {
+      d: `M0 ${axisY} H${W}`, stroke: INK, 'stroke-width': 1, 'stroke-opacity': .34, fill: 'none'
+    }));
+
+    /* --- staple pinning the rule to the sheet edge --- */
+    const st = M ? 8 : 11;
+    put($('stapleG'), el('path', {
+      d: `M${f(st + 3.5)} ${f(axisY - st)} H1.5 M${f(st + 3.5)} ${f(axisY - st)} V${f(axisY + st)} M1.5 ${f(axisY + st)} H${f(st + 3.5)}`,
+      fill: 'none', stroke: INK, 'stroke-width': 1.15, 'stroke-opacity': .6, 'stroke-linecap': 'square'
+    }));
+
+    /* --- the artefact --- */
+    const shaft = `M0 ${f(-th * .5)} L${f(len * .945)} ${f(-th * .42)} L${f(len)} ${f(-th * .40)} ` +
+                  `L${f(len)} ${f(th * .40)} L${f(len * .945)} ${f(th * .42)} L0 ${f(th * .5)} Z`;
+    let head = '';
+    for (let i = 0; i < 18; i++) {
+      const a = i / 18 * TAU;
+      const r = headR * (1 + .085 * Math.sin(i * 2.31 + .7) + .05 * Math.cos(i * 1.17));
+      head += `${i ? 'L' : 'M'}${f(len + Math.cos(a) * r * 1.14)} ${f(Math.sin(a) * r * .86)}`;
+    }
+    head += 'Z';
+
+    const g = el('g', { transform: `translate(${f(tx)} ${f(ty)}) rotate(${(ang * 180 / Math.PI).toFixed(2)})` });
+
+    g.appendChild(el('rect', {
+      x: -2.5, y: -headR * 1.4, width: len + headR * 1.35, height: headR * 2.8, fill: BG
+    }));
+
+    /* misregistration: blue plate drifted up-left, thin pale plate down-right */
+    g.appendChild(el('g', { transform: 'translate(-1.3 -1.2)', opacity: .20 }, [el('path', { d: head, fill: BLUE })]));
+    g.appendChild(el('g', { transform: 'translate(1.6 1.3)', opacity: .10 }, [
+      el('path', { d: shaft, fill: INK }), el('path', { d: head, fill: INK })
+    ]));
+
+    g.appendChild(el('path', { d: shaft, fill: INK }));
+    g.appendChild(el('path', {
+      d: `M0 ${f(th * .18)} L${f(len * .945)} ${f(th * .12)} L${f(len * .945)} ${f(th * .42)} L0 ${f(th * .5)} Z`,
+      fill: BG, opacity: .17
+    }));
+
+    g.appendChild(el('path', {
+      d: `M${f(len * .012)} ${f(th * .44)} L${f(len * .945)} ${f(th * .36)}`,
+      stroke: BG, 'stroke-width': 1, 'stroke-opacity': .30, fill: 'none'
+    }));
+    g.appendChild(el('path', {
+      d: `M${f(len * .06)} ${f(th * .16)} q${f(len * .22)} ${f(-th * .07)} ${f(len * .46)} ${f(th * .03)}`,
+      stroke: BG, 'stroke-width': .85, 'stroke-opacity': .24, fill: 'none'
+    }));
+    [[.12, -.12, .10], [.34, .13, .16], [.55, -.05, .09], [.70, .22, .07]].forEach(([a, k, l]) =>
+      g.appendChild(el('path', {
+        d: `M${f(len * a)} ${f(th * k)} q${f(len * l * .5)} ${f(th * .04)} ${f(len * l)} ${f(th * .01)}`,
+        stroke: BG, 'stroke-width': .8, 'stroke-opacity': .17, fill: 'none'
+      })));
+
+    g.appendChild(el('path', {
+      d: `M${f(len * .935)} ${f(-th * .43)} L${f(len * .948)} ${f(-th * .43)} L${f(len * .948)} ${f(th * .43)} L${f(len * .935)} ${f(th * .44)} Z`,
+      fill: BG, opacity: .55
+    }));
+    [[.921, -.30, .55], [.912, .05, .35], [.928, .28, .45]].forEach(([a, k, h]) =>
+      g.appendChild(el('path', {
+        d: `M${f(len * a)} ${f(-th * k)} v${f(th * h)}`,
+        stroke: BG, 'stroke-width': 1.2, 'stroke-opacity': .45, fill: 'none'
+      })));
+
+    g.appendChild(el('path', { d: head, fill: GOLD }));
+
+    [[1.02, -.30], [1.05, .17], [.972, .44], [.988, -.06], [1.062, -.02]].forEach(([kx, ky], i) =>
+      g.appendChild(el('circle', {
+        cx: f(len * kx), cy: f(headR * ky), r: i % 2 ? .8 : 1.15, fill: BG, opacity: i % 2 ? .48 : .7
+      })));
+
+    g.appendChild(el('path', {
+      d: `M${f(len - headR * .95)} ${f(headR * .62)} q${f(headR * .9)} ${f(headR * .46)} ${f(headR * 1.9)} ${f(-headR * .12)}`,
+      fill: 'none', stroke: BG, 'stroke-width': 2.2, 'stroke-opacity': .38
+    }));
+    g.appendChild(el('path', {
+      d: `M${f(len - headR * .42)} ${f(-headR * .55)} q${f(headR * .5)} ${f(-headR * .3)} ${f(headR * .95)} ${f(-headR * .05)}`,
+      fill: 'none', stroke: INK, 'stroke-width': .9, 'stroke-opacity': .28
+    }));
+
+    put($('objG'), g);
+
+    /* --- flame hangs from the head, rising in page space --- */
+    const b = loc(len * .995, -headR * .74);
+    fb = { x: b[0], y: b[1] };
+
+    flameG.textContent = '';
+    const fg = el('g');
+    outer = el('path', {
+      fill: 'url(#flameScreen)', stroke: BLUE, 'stroke-width': 1.05, 'stroke-linejoin': 'round', 'stroke-opacity': .95
+    });
+    under = el('path', { fill: BLUE, opacity: .26 });
+    inner = el('path', { fill: BLUE, opacity: .5, stroke: 'none' });
+    wick = el('path', {
+      d: `M${f(fb.x)} ${f(fb.y - 1)} v${f(len * .03)}`, fill: 'none',
+      stroke: BLUE, 'stroke-width': 1.1, 'stroke-opacity': .75
+    });
+    fg.appendChild(under); fg.appendChild(outer); fg.appendChild(inner); fg.appendChild(wick);
+    flameG.appendChild(fg);
+
+    /* --- dimension under the specimen --- */
+    const tailW = loc(0, 0), headW = loc(len, 0);
+    const x0 = Math.min(tailW[0], headW[0]) - 3;
+    const x1 = Math.max(tailW[0], headW[0]) + 3;
+    const by = Math.round(axisY + (M ? 40 : 58)) + .5;
+    put($('dimG'), el('path', {
+      d: `M${f(x0)} ${f(axisY + 9)} V${f(by - 6)} M${f(x1)} ${f(axisY + 9)} V${f(by - 6)} ` +
+         `M${f(x0 - 4)} ${by} H${f(x1 + 4)} M${f(x0)} ${f(by + 5)} V${f(by - 5)} M${f(x1)} ${f(by + 5)} V${f(by - 5)}`,
+      fill: 'none', stroke: INK, 'stroke-width': 1, 'stroke-opacity': .30
+    }));
+    $('dimlab').style.left = (x0 + 2) + 'px';
+    $('dimlab').style.top = (by + 9) + 'px';
+
+    /* --- toner specks, kept off the specimen --- */
+    const sp = $('specks');
+    sp.textContent = '';
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 14; i++) {
+      const x = rnd() * W, y = rnd() * H;
+      if (x > tx - 60 && x < tx + len + 60 && y > ty - 120 && y < ty + 90) continue;
+      sp.appendChild(el('rect', {
+        x: f(x), y: f(y), width: f(.9 + rnd() * 1.7), height: f(.9 + rnd() * 1.4),
+        fill: INK, opacity: (0.035 + rnd() * 0.05).toFixed(3)
+      }));
+    }
+
+    buildHalo();
+    lastHalo = 0;
+  }
+
+  /* ---------------- the screen igniting ---------------- */
+
+  function buildHalo() {
+    const R = L.len * .42;
+    dots = [];
+    const n = Math.ceil(R / .78 / LATT) + 2;
+    const cs = Math.cos(ROT), sn = Math.sin(ROT);
+    const len = L.len, th = L.th, ca = L.c, sa = L.s;
+    for (let j = -n; j <= n; j++) {
+      for (let i = -n; i <= n; i++) {
+        const u = i * LATT, v = j * LATT;
+        const x = u * cs - v * sn + fb.x;
+        const y = u * sn + v * cs + fb.y;
+        const d = Math.hypot((x - fb.x) * .82, y - fb.y) / R;
+        if (d > 1 || d < .08) continue;
+        const dx = x - L.tx, dy = y - L.ty;
+        const lx = dx * ca + dy * sa;
+        const ly = -dx * sa + dy * ca;
+        if (lx > -3 && lx < len + headR * 1.3 && Math.abs(ly) < th * .85) continue;
+        dots.push({ x, y, d, ph: (x * .7 + y * 1.3) * .012 });
+      }
+    }
+  }
+
+  /* ---------------- the flame ---------------- */
+
+  function flamePath(bx, by, w, h, lean) {
+    const tx = bx + lean * h, ty = by - h;
+    return `M${f(bx - w * .58)} ${f(by + h * .01)} ` +
+      `Q${f(bx)} ${f(by + h * .13)} ${f(bx + w * .58)} ${f(by + h * .01)} ` +
+      `C${f(bx + w * 1.02)} ${f(by - h * .24)} ${f(bx + w * .46 + lean * h * .42)} ${f(by - h * .68)} ${f(tx)} ${f(ty)} ` +
+      `C${f(bx - w * .42 + lean * h * .42)} ${f(by - h * .64)} ${f(bx - w * 1.0)} ${f(by - h * .22)} ${f(bx - w * .58)} ${f(by + h * .01)}Z`;
+  }
+
+  addEventListener('pointermove', (e) => {
+    px = Math.max(-1, Math.min(1, (e.clientX / W) * 2 - 1));
+    lastMove = performance.now();
+  }, { passive: true });
+  addEventListener('pointerdown', () => { flare = 1; }, { passive: true });
+
+  function tick(now) {
+    const still = reduce.matches;
+    const t = still ? 3.4 : (now - t0) / 1000;
+    flare *= .942;
+
+    const lean = still ? .015
+      : .05 * Math.sin(t * 2.3) + .03 * Math.sin(t * 5.1 + 1.2) +
+        (px !== null && now - lastMove < 2400 ? px * .18 : 0);
+
+    const base = L.len * .34;
+    const h = still ? base : base * (1 + .075 * Math.sin(t * 7.4) + .045 * Math.sin(t * 12.9 + .9)) + flare * base * .75;
+    const w = L.len * .040;
+
+    const od = flamePath(fb.x, fb.y, w * (1 + flare * .25), h, lean);
+    outer.setAttribute('d', od);
+    under.setAttribute('d', od);
+    inner.setAttribute('d', flamePath(fb.x + lean * h * .06, fb.y - h * .20, w * .40, h * .44, lean * 1.2));
+
+    if (now - lastHalo > 33) {
+      lastHalo = now;
+      cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      cx.clearRect(0, 0, W, H);
+      const R = L.len * .42 * (1 + flare * .16);
+      const gain = .82 + flare * .18 + (still ? 0 : .12 * Math.sin(t * 3.1));
+      cx.fillStyle = BLUE;
+      for (const p of dots) {
+        const d = p.d * (L.len * .42) / R;
+        const fall = Math.pow(Math.max(0, 1 - d), 2.5);
+        const flick = still ? 1 : .8 + .2 * Math.sin(t * 5.7 + p.ph);
+        const a = fall * flick * gain;
+        if (a < .02) continue;
+        cx.globalAlpha = a;
+        cx.beginPath();
+        cx.arc(p.x, p.y, .45 + fall * 1.15, 0, TAU);
+        cx.fill();
+      }
+      cx.globalAlpha = 1;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  addEventListener('resize', layout);
+  layout();
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((ts) => { t0 = ts; tick(ts); });
+})();
+</script>
+</body>
+</html>
