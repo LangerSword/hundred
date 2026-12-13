@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>039 — Recessional</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e9e2e4;
+    --ink:#312124;
+    --mint:#17d3a7;
+    --wine:#772236;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Instrument Sans",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--paper)}
+  #plate{position:absolute;inset:0;display:block;width:100%;height:100%}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .micro{position:absolute;z-index:3;font-size:8.6px;line-height:1.62;letter-spacing:.26em;
+    text-transform:uppercase;font-weight:500;white-space:nowrap}
+  .mast{left:24px;top:20px}
+  .mast span{display:block}
+  .mast .a{color:var(--ink)}
+  .mast .b{color:rgba(49,33,36,.74)}
+
+  .folio{position:absolute;z-index:3;right:28px;top:8px;text-align:right;
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:80px;line-height:.86;letter-spacing:-.025em;color:var(--paper)}
+  .folio em{display:block;font-family:"Instrument Sans",sans-serif;font-style:normal;
+    font-size:8.2px;font-weight:500;letter-spacing:.3em;margin-top:4px;color:rgba(233,226,228,.76)}
+
+  .sc{position:absolute;z-index:3;font-size:7.4px;letter-spacing:.12em;font-weight:500;
+    color:var(--ink);transform:translate(-100%,-50%)}
+  .sc i{display:inline-block;width:12px;height:1px;background:var(--ink);
+    vertical-align:.25em;margin-right:5px}
+
+  @media (max-width:720px){
+    .micro{font-size:7.2px;letter-spacing:.2em;line-height:1.7}
+    .mast{left:14px;top:14px}
+    .mast .b{display:none}
+    .folio{right:12px;top:6px;font-size:44px}
+    .folio em{font-size:6px;letter-spacing:.24em;margin-top:2px}
+    .sc{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <canvas id="plate" aria-hidden="true"></canvas>
+  <h1 class="sr">Recessional — a farewell, cut on the diagonal</h1>
+
+  <div class="micro mast">
+    <span class="a">The Hundred</span>
+    <span class="a">Recessional</span>
+    <span class="b">Swiss Editorial &middot; 039&#8211;100</span>
+  </div>
+
+  <div class="folio" aria-hidden="true">039<em>of one hundred</em></div>
+  <div class="sc" id="sc" aria-hidden="true"><i></i>039</div>
+</main>
+
+<script>
+(() => {
+  const PAPER = '#e9e2e4', INK = '#312124', MINT = '#17d3a7', WINE = '#772236';
+  const WORD = 'Recessional';
+  const cvs = document.getElementById('plate');
+  const ctx = cvs.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+  let W = 0, H = 0, DPR = 1, M = false;
+  const A = {};
+  let gInk = null, gPaper = null, pPale = null, gWine = null;
+
+  const poly = (pts) => {
+    const p = new Path2D();
+    pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+    p.closePath();
+    return p;
+  };
+
+  function measure() {
+    W = innerWidth; H = innerHeight; M = W < 720;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    /* the cut: one straight line, top edge to bottom edge */
+    const x0 = M ? W * 0.20 : W * 0.135;
+    const x1 = M ? W * 1.06 : W * 0.87;
+    const dx = x1 - x0, dy = H;
+    const len = Math.hypot(dx, dy);
+    A.x0 = x0; A.x1 = x1;
+    A.tx = dx / len; A.ty = dy / len;
+    A.nx = A.ty; A.ny = -A.tx;            /* normal: positive side is the wine field */
+    A.len = len;
+    A.phi = Math.atan2(dy, dx);
+
+    A.PX = M ? W / 17 : W / 64;            /* column pitch */
+    A.PY = A.PX * 0.94;                    /* row pitch */
+    A.W = M ? 2.1 : 3;                     /* mark weight */
+    A.ox = M ? 32 : 78; A.ruleX = M ? 26 : 68; A.oy = M ? 96 : 86;
+
+    gWine = poly([[x0, 0], [W, 0], [W, H], [x1, H]]);
+    pPale = poly([[0, 0], [x0, 0], [x1, H], [0, H]]);
+
+    A.fs = M ? Math.min(W * 0.150, H * 0.062) : Math.min(W * 0.102, H * 0.176);
+    A.typeU = M ? 0.45 : 0.44;
+    A.typeRot = M ? -0.17 : -0.142;
+    A.typePt = { x: x0 + A.tx * len * A.typeU, y: A.ty * len * A.typeU };
+
+    A.font = 'italic 400 ' + A.fs + 'px "Instrument Serif", Georgia, serif';
+    build();
+    place();
+    draw();
+  }
+
+  const sdist = (x, y) => (x - A.x0) * A.nx + y * A.ny;
+
+  /* the rank field: tallies on row baselines. Standing on the pale side, fallen along
+     the cut on the wine side; both sides step down in measured bands running parallel
+     to the cut, so the whole page is one pattern read across the seam. */
+  const STAND = [1.78, 1.46, 1.16, 0.90, 0.66, 0.46, 0.32, 0.22];
+  const STAND_AT = [0, 3, 7, 11, 16, 22, 30, 42, 64];
+  const FALL = [1.58, 1.30, 1.00, 0.70, 0.42];
+  const FALL_AT = [0, 2, 4.5, 7, 10, 13];
+
+  const band = (d, at, val) => {
+    let k = 0;
+    while (k + 1 < at.length && d >= at[k + 1]) k++;
+    return k < val.length ? val[k] : 0;
+  };
+
+  function build() {
+    gInk = new Path2D(); gPaper = new Path2D();
+    const PX = A.PX, PY = A.PY;
+    const mark = (p, x, yb, h, th) => {
+      p.moveTo(x, yb);
+      p.lineTo(x + Math.sin(th) * h, yb - Math.cos(th) * h);
+    };
+    const fallen = A.phi - Math.PI / 2;
+
+    for (let j = 0, yb = A.oy; yb < H + PY; j++, yb += PY) {
+      for (let x = A.ox + PX * 0.5; x < W + PX; x += PX) {
+        const q = sdist(x, yb) / PY;
+        if (q > 0) {
+          const h = PY * band(q, FALL_AT, FALL);
+          if (h > 1) mark(gPaper, x, yb, h, fallen);
+        } else {
+          /* three held angles so the ranks are caught mid-fall at the cut */
+          const stage = q > -1.05 ? 3 : q > -2.1 ? 2 : q > -3.15 ? 1 : 0;
+          mark(gInk, x, yb, PY * band(-q, STAND_AT, STAND), fallen * stage / 4 * 0.94);
+        }
+      }
+    }
+  }
+
+  function place() {
+    const y0 = H * 0.20, y1 = H * 0.95;
+    A.ladY0 = y0; A.ladY1 = y1;
+    const sc = document.getElementById('sc');
+    sc.style.left = (M ? 24 : 62) + 'px';
+    sc.style.top = (y0 + (y1 - y0) * 38 / 99) + 'px';
+  }
+
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = WINE; ctx.fill(gWine);
+
+    ctx.lineCap = 'butt';
+
+    ctx.save(); ctx.clip(pPale); ctx.lineWidth = A.W; ctx.strokeStyle = INK;
+    ctx.stroke(gInk); ctx.restore();
+    ctx.save(); ctx.clip(gWine); ctx.lineWidth = A.W * 0.85; ctx.strokeStyle = PAPER;
+    ctx.stroke(gPaper); ctx.restore();
+
+    /* the cut, doubled: two hairlines running inside the wine field */
+    ctx.save(); ctx.clip(gWine);
+    ctx.strokeStyle = PAPER; ctx.lineWidth = 1;
+    for (const off of [3, 11]) {
+      ctx.beginPath();
+      ctx.moveTo(A.x0 + A.nx * off, A.ny * off);
+      ctx.lineTo(A.x1 + A.nx * off, H + A.ny * off);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    /* the plate's left edge, holding the scale */
+    ctx.save(); ctx.clip(pPale);
+    ctx.strokeStyle = 'rgba(49,33,36,.42)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(A.ruleX, 0); ctx.lineTo(A.ruleX, H); ctx.stroke();
+
+    /* folio ladder: one tick for every page, the thirty-ninth struck */
+    const tx0 = M ? 11 : 14;
+    for (let i = 0; i < 100; i++) {
+      if (M && i % 2) continue;
+      const yy = A.ladY0 + (A.ladY1 - A.ladY0) * i / 99;
+      const r = (i + 1) % 10 === 0 ? (M ? 9 : 14) : (i + 1) % 5 === 0 ? 8 : (M ? 4 : 6);
+      const struck = i === 38;
+      if (struck) {
+        ctx.strokeStyle = PAPER; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(tx0 + r + 5, yy); ctx.lineTo(tx0 - 2, yy); ctx.stroke();
+      }
+      ctx.strokeStyle = INK; ctx.lineWidth = struck ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(tx0 + r, yy); ctx.lineTo(tx0, yy); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* the word, printed in the other field's ink: wine on paper, paper on wine */
+    ctx.font = A.font;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.letterSpacing = '0.5px';
+    const put = (clip, field, fill) => {
+      ctx.save(); ctx.clip(clip);
+      ctx.translate(A.typePt.x, A.typePt.y); ctx.rotate(A.typeRot);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = field; ctx.lineWidth = 11; ctx.strokeText(WORD, 0, 0);
+      ctx.fillStyle = fill; ctx.fillText(WORD, 0, 0);
+      ctx.restore();
+    };
+    put(pPale, PAPER, WINE);
+    put(gWine, WINE, PAPER);
+
+    /* registration crosses, split by the cut */
+    for (const u of [0.07, 0.94]) {
+      const cx = A.x0 + A.tx * A.len * u, cy = A.ty * A.len * u, r = M ? 5 : 8;
+      const cross = (clip, col) => {
+        ctx.save(); ctx.clip(clip);
+        ctx.strokeStyle = col; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+        ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke();
+        ctx.restore();
+      };
+      cross(pPale, INK); cross(gWine, PAPER);
+    }
+
+    /* the one still standing */
+    if (A.mintU != null) {
+      const mx = A.x0 + A.tx * A.len * A.mintU, my = A.ty * A.len * A.mintU;
+      const top = my - (M ? 2.6 : 3.5) * A.PY;
+      const head = M ? 2.9 : 3.5;
+      ctx.beginPath();
+      ctx.moveTo(mx, my + A.PY * 0.45); ctx.lineTo(mx, top + head * 1.5);
+      ctx.lineWidth = A.W + 3; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.lineWidth = A.W * 1.05; ctx.strokeStyle = MINT; ctx.stroke();
+      ctx.beginPath(); ctx.arc(mx, top, head + 1.5, 0, 6.2832); ctx.fillStyle = INK; ctx.fill();
+      ctx.beginPath(); ctx.arc(mx, top, head, 0, 6.2832); ctx.fillStyle = MINT; ctx.fill();
+    }
+  }
+
+  let mintU = 0.695, target = null, lastMove = -1e9, raf = 0;
+
+  addEventListener('pointermove', (e) => {
+    const u = ((e.clientX - A.x0) * A.tx + e.clientY * A.ty) / A.len;
+    target = clamp(u, 0.05, 0.95);
+    lastMove = performance.now();
+  }, { passive: true });
+
+  function frame(now) {
+    const chasing = target != null && now - lastMove < 2600;
+    const goal = chasing ? target : 0.695 + 0.055 * Math.sin(now * 0.00034);
+    mintU = mintU + (goal - mintU) * (chasing ? 0.13 : 0.026);
+    A.mintU = mintU;
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    A.mintU = mintU;
+    if (reduce.matches) { draw(); return; }
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', () => { A.mintU = mintU; measure(); start(); });
+  reduce.addEventListener('change', start);
+
+  A.mintU = mintU;
+  measure();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  start();
+})();
+</script>
+</body>
+</html>
