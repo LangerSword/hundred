@@ -45,7 +45,7 @@ for (let n = 1; n <= 100; n++) {
       <div class="sw">${sw}</div>
       <div class="cell__acts">
         <button class="act" data-act="preview">preview</button>
-        <button class="act" data-act="prompt">dna</button>
+        <button class="act" data-act="prompt">prompt</button>
       </div>
     </div>
   </article>`);
@@ -193,7 +193,7 @@ document.querySelectorAll('.cell').forEach((cell) => {
         const ta = document.createElement('textarea'); ta.value = PROMPTS[n]; document.body.appendChild(ta);
         ta.select(); document.execCommand('copy'); ta.remove(); say('prompt copied · ' + String(n).padStart(3, '0'));
       }
-      b.classList.add('done'); b.textContent = 'copied'; setTimeout(() => { b.classList.remove('done'); b.textContent = 'dna'; }, 1600);
+      b.classList.add('done'); b.textContent = 'copied'; setTimeout(() => { b.classList.remove('done'); b.textContent = 'prompt'; }, 1600);
     }
   }));
 });
@@ -201,8 +201,8 @@ const cells = [...document.querySelectorAll('.cell')];
 const state = { view: localStorage.getItem('hundred.view') === 'grid' ? 'grid' : 'cards', page: 1 };
 const perPage = () => {
   const narrow = window.innerWidth <= 700;
-  if (state.view === 'grid') return narrow ? 10 : 40;
-  return narrow ? 10 : 24;
+  if (narrow) return 10;          // phones page, 10 at a time
+  return cells.length;            // desktop: the whole hundred, no paging
 };
 const pages = () => Math.max(1, Math.ceil(cells.length / perPage()));
 function render() {
@@ -220,6 +220,11 @@ function render() {
   const fc = document.getElementById('footcount'); if (fc) fc.textContent = 'plates ' + (from + 1) + '–' + Math.min(to, cells.length) + ' of ' + cells.length;
   ['prev', 'prev2'].forEach((id) => { const el = document.getElementById(id); if (el) el.disabled = state.page === 1; });
   ['next', 'next2'].forEach((id) => { const el = document.getElementById(id); if (el) el.disabled = state.page === total; });
+  const single = total === 1;
+  document.querySelectorAll('.bar--foot').forEach((el) => { el.style.display = single ? 'none' : ''; });
+  document.querySelectorAll('#prev, #next, #pager, .bar__r .count').forEach((el) => {
+    if (el) el.style.display = single ? 'none' : '';
+  });
   history.replaceState(null, '', '#p=' + state.page);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
