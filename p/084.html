@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>084 — Volute</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --field:#3c3a2a;
+    --ink:#efeee7;
+    --mint:#49f38c;
+    --rose:#da6c78;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--field)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+    font-weight:500;color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .sheet{position:fixed;inset:0;overflow:hidden}
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  #orn{fill:none;stroke:var(--ink);stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round}
+  #coil{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #mid{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+  #far{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #outer{fill:none;stroke:var(--ink);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+  #flow{fill:none;stroke:var(--mint);stroke-width:1.6;stroke-linecap:round;stroke-opacity:.95}
+  #bead{fill:var(--mint);stroke:none}
+  #mk{fill:none;stroke:var(--rose);stroke-width:1;stroke-linecap:butt}
+
+  .lab{
+    position:absolute;white-space:nowrap;
+    font-size:9px;letter-spacing:.26em;text-transform:uppercase;line-height:1;
+  }
+  .dim{opacity:.62}
+  .rose{color:var(--rose)}
+
+  .plate{
+    position:absolute;left:var(--m);top:var(--m2);
+    background:var(--ink);color:var(--field);
+    padding:14px 18px 13px;width:262px;
+  }
+  .plate .pn{font-size:8.5px;letter-spacing:.26em;text-transform:uppercase;opacity:.66}
+  .plate h1{
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:44px;line-height:.9;letter-spacing:-.012em;margin:3px 0 9px;
+  }
+  .plate .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .plate .mov{font-size:8px;letter-spacing:.2em;text-transform:uppercase;opacity:.72}
+  .plate .sub{font-size:8px;letter-spacing:.2em;text-transform:uppercase;opacity:.72;white-space:nowrap}
+  .plate .hundred{margin-top:9px;padding-top:8px;border-top:1px solid rgba(60,58,42,.32);
+    font-size:8px;letter-spacing:.26em;text-transform:uppercase;opacity:.55}
+  .plate b{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--rose)}
+  .plate .r1{left:6px;top:6px}.plate .r2{right:6px;top:6px}
+  .plate .r3{left:6px;bottom:6px}.plate .r4{right:6px;bottom:6px}
+
+  .scale{position:absolute;left:0;bottom:var(--m2);height:26px;width:100%}
+  .scale i{position:absolute;bottom:0;width:1px;background:var(--ink);opacity:.34}
+  .scale b{position:absolute;bottom:11px;font-size:8px;letter-spacing:.2em;font-weight:500;opacity:.42;transform:translateX(3px)}
+  .scale u{position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--ink);opacity:.22;text-decoration:none}
+  .scale s{position:absolute;bottom:0;width:1px;height:46px;background:var(--ink);opacity:.16;text-decoration:none}
+
+  .cap{position:absolute;transform-origin:0 0}
+  .cm{position:absolute;width:13px;height:13px;opacity:.5;pointer-events:none}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--ink)}
+  .cm::before{width:13px;height:1px}.cm::after{width:1px;height:13px}
+  .cm.c1{left:12px;top:12px}.cm.c1::before,.cm.c1::after{left:0;top:0}
+  .cm.c2{right:12px;top:12px}.cm.c2::before,.cm.c2::after{right:0;top:0}
+  .cm.c3{left:12px;bottom:12px}.cm.c3::before,.cm.c3::after{left:0;bottom:0}
+  .cm.c4{right:12px;bottom:12px}.cm.c4::before,.cm.c4::after{right:0;bottom:0}
+
+  @media (max-width:700px){
+    .plate{width:214px;padding:11px 14px 10px}
+    .plate h1{font-size:34px;margin:2px 0 7px}
+    .plate .mov,.plate .sub,.plate .pn,.plate .hundred{font-size:7.5px;letter-spacing:.17em}
+    .plate .row{flex-direction:column;gap:3px}
+    .lab{font-size:8px;letter-spacing:.18em}
+    #lR{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+  <svg id="plate" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g id="field">
+      <path id="orn"/>
+      <path id="mid"/>
+      <path id="far"/>
+      <path id="outer"/>
+      <path id="coil"/>
+      <g id="mk"></g>
+      <g id="eye"></g>
+    </g>
+    <path id="flow"/>
+    <circle id="bead" r="2.9"/>
+  </svg>
+
+  <div class="plate" id="nameplate">
+    <b class="r1"></b><b class="r2"></b><b class="r3"></b><b class="r4"></b>
+    <div class="pn">084 / 100</div>
+    <h1>Volute</h1>
+    <div class="row">
+      <span class="mov">Baroque Ornament</span>
+      <span class="sub">Nautilus pump</span>
+    </div>
+    <div class="hundred">The Hundred</div>
+  </div>
+
+  <div class="scale" id="scale"></div>
+  <div class="cm c1"></div><div class="cm c2"></div><div class="cm c3"></div><div class="cm c4"></div>
+
+  <div class="lab dim cap" id="lIn">Inlet</div>
+  <div class="lab rose cap" id="lPhi">&#966; 1&#183;618</div>
+  <div class="lab rose cap" id="lR">R 0&#183;618</div>
+  <div class="lab dim cap" id="lEye" style="text-align:right">Eye</div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const TAU = Math.PI * 2;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const orn = $('orn'), mk = $('mk'), eyeG = $('eye'), flow = $('flow'), bead = $('bead'), coilP = $('coil');
+
+  /* ---------------- pen ---------------- */
+  let S, pts;
+  const begin = (x, y, a) => { S = { x, y, a }; pts = [x, y]; };
+  const tick = () => {
+    const n = pts.length;
+    if (n < 2 || Math.hypot(S.x - pts[n - 2], S.y - pts[n - 1]) > 0.82) pts.push(S.x, S.y);
+  };
+  const line = (len) => { S.x += Math.cos(S.a) * len; S.y += Math.sin(S.a) * len; tick(); };
+  const arc = (r, ang) => {
+    const R = Math.abs(r);
+    if (R < 0.5 || !ang) return;
+    const st = Math.min(0.26, Math.sqrt(2.8 / R));
+    const n = Math.max(1, Math.ceil(Math.abs(ang) / st));
+    const d = ang / n, ch = 2 * R * Math.sin(Math.abs(d) / 2);
+    for (let i = 0; i < n; i++) {
+      S.x += Math.cos(S.a + d / 2) * ch;
+      S.y += Math.sin(S.a + d / 2) * ch;
+      S.a += d;
+      tick();
+    }
+  };
+  const spiral = (r0, r1, ang) => {
+    const n = Math.max(14, Math.ceil(Math.abs(ang) / 0.05));
+    const d = ang / n, g = Math.pow(r1 / r0, 1 / n);
+    let r = r0;
+    for (let i = 0; i < n; i++) { arc(r, d); r *= g; }
+  };
+
+  /* a C-scroll: winds in to an eye, rounds it, winds out on the far arm.
+     total turn is exactly 2π, so heading is restored — the garland runs straight. */
+  const scroll = (R, dir, k) => {
+    const re = R * 0.165;
+    const e = 2 - 2 * k;
+    spiral(R, re, dir * Math.PI * k);
+    arc(re * 0.78, dir * Math.PI * e);
+    spiral(re, R * (1 - 0.02 * k), dir * Math.PI * k);
+  };
+
+  /* ---------------- build ---------------- */
+  let L = {};
+  let PTS = null, CUM = null, TOTAL = 0;
+
+  const build = () => {
+    const W = innerWidth, H = innerHeight, M = W < 700;
+    $('plate').setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    const co = { x: W * (M ? 0.60 : 0.675), y: H * (M ? 0.315 : 0.415), r: 0 };
+    co.r = Math.min(W, H) * (M ? 0.30 : 0.265);
+    const Rt = Math.hypot(W, H) * (M ? 0.78 : 0.45);
+    const gap0 = M ? 42 : 68;
+    const pitch = M ? 34 : 58;
+    const eyeR = co.r / Math.pow(1.42, 5.1);
+
+    let c0 = 0, c1 = 0, iMid = 0, iFar = 0, iOut = 0;
+    begin(co.x + eyeR, co.y, Math.PI / 2);
+    {
+      const N = 520, sweep = TAU * 5.1;
+      const gc = Math.pow(co.r / eyeR, 1 / N);
+      let rc = eyeR;
+      for (let n = 0; n < N; n++) {
+        const w = 1 + 0.022 * Math.sin(n * 0.11 + 1.3) + 0.014 * Math.sin(n * 0.037);
+        arc(rc * w, sweep / N);
+        rc *= gc;
+      }
+    }
+    c0 = 0; c1 = pts.length;
+
+    let r = co.r, cellN = 0, trav = 0;
+    for (let i = 0; i < 1600 && r < Rt; i++) {
+      const a = Math.atan2(S.y - co.y, S.x - co.x);
+      const wav = 0.82 + 0.26 * Math.sin(trav * 0.62) + 0.10 * Math.sin(trav * 1.9 + 1.2);
+      const gap = gap0 * Math.max(0.5, wav) * (0.86 + 0.52 * r / Rt);
+      const bloom = 0.74 + 0.80 * Math.pow(0.5 + 0.5 * Math.cos(2 * a + 2.4 + 0.9 * Math.log(r / co.r)), 1.6);
+      const R = gap * (M ? 0.60 : 0.80) * bloom;
+      const j = cellN % 4;
+      const kk = [1.18, 0.62, 1.42, 0.86][j];
+      const rm = [1.0, 0.44, 0.92, 0.42][j];
+      if (R > 6) scroll(R * rm, cellN % 2 ? 1 : -1, kk);
+
+      const dA = pitch / r * (1 + (M ? 0.14 : 0.22) * Math.cos(a - 0.9 - 0.30 * trav));
+      trav += dA;
+      const rNext = r + gap * dA / TAU;
+      arc((r + rNext) / 2, dA);
+      r = rNext;
+      cellN++;
+      if (r > Rt * 0.44 && !iMid) iMid = pts.length;
+      if (r > Rt * 0.66 && !iFar) iFar = pts.length;
+      if (r > Rt * 0.87 && !iOut) iOut = pts.length;
+    }
+    /* the flourish the plate ends on */
+    scroll(Math.min(W, H) * (M ? 0.115 : 0.088), cellN % 2 ? 1 : -1, 1.34);
+    scroll(Math.min(W, H) * (M ? 0.062 : 0.048), cellN % 2 ? -1 : 1, 0.68);
+
+    let d = 'M' + pts[0].toFixed(1) + ' ' + pts[1].toFixed(1);
+    for (let i = 2; i < pts.length; i += 2) d += 'L' + pts[i].toFixed(1) + ' ' + pts[i + 1].toFixed(1);
+    orn.setAttribute('d', d);
+    const slice = (i0, i1) => {
+      if (!i1 || i1 <= i0) return '';
+      let q = 'M' + pts[i0].toFixed(1) + ' ' + pts[i0 + 1].toFixed(1);
+      for (let i = i0 + 2; i < i1; i += 2) q += 'L' + pts[i].toFixed(1) + ' ' + pts[i + 1].toFixed(1);
+      return q;
+    };
+    $('mid').setAttribute('d', slice(iMid, iFar || pts.length));
+    $('far').setAttribute('d', slice(iFar, iOut || pts.length));
+    $('outer').setAttribute('d', slice(iOut, pts.length));
+    if (c1 > c0) {
+      let cd = 'M' + pts[c0].toFixed(1) + ' ' + pts[c0 + 1].toFixed(1);
+      for (let i = c0 + 2; i < c1; i += 2) cd += 'L' + pts[i].toFixed(1) + ' ' + pts[i + 1].toFixed(1);
+      coilP.setAttribute('d', cd);
+    }
+
+    /* ---------------- measurements ---------------- */
+    let total = 0;
+    const cum = [0];
+    for (let i = 2; i < pts.length; i += 2) {
+      total += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
+      cum.push(total);
+    }
+    PTS = pts; CUM = cum; TOTAL = total;
+    mapVisible(W, H);
+
+    /* ---------------- drafting layer ---------------- */
+    mk.textContent = '';
+    const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const ink = '#efeee7', rose = '#da6c78';
+
+    /* axes through the eye */
+    mk.appendChild(el('path', {
+      d: `M${co.x.toFixed(1)} ${(-H).toFixed(1)}V${(2 * H).toFixed(1)}M${(-W).toFixed(1)} ${co.y.toFixed(1)}H${(2 * W).toFixed(1)}`,
+      stroke: ink, 'stroke-width': .7, opacity: .26
+    }));
+    let tk = '';
+    for (let x = -W; x < 2 * W; x += 24) tk += `M${x} ${co.y - 3}V${co.y + 3}`;
+    for (let y = -H; y < 2 * H; y += 24) tk += `M${co.x - 3} ${y}H${co.x + 3}`;
+    mk.appendChild(el('path', { d: tk, stroke: ink, 'stroke-width': .7, opacity: .18 }));
+    mk.appendChild(el('circle', { cx: co.x, cy: co.y, r: co.r * 1.0, fill: 'none', stroke: rose, 'stroke-width': .8, opacity: .5 }));
+
+    /* the measured growth: a radius line and its arc */
+    const aM = Math.PI * 0.86, aN = Math.PI * 1.42;
+    mk.appendChild(el('path', {
+      d: `M${(co.x + co.r * 1.13 * Math.cos(aM)).toFixed(1)} ${(co.y + co.r * 1.13 * Math.sin(aM)).toFixed(1)} A${co.r * 1.13} ${co.r * 1.13} 0 0 1 ${(co.x + co.r * 1.13 * Math.cos(aN)).toFixed(1)} ${(co.y + co.r * 1.13 * Math.sin(aN)).toFixed(1)}`,
+      stroke: rose, 'stroke-width': 1
+    }));
+    for (let n = 0; n <= 16; n++) {
+      const a2 = aM + (aN - aM) * n / 16, big = n % 4 === 0;
+      const r0 = co.r * 1.06, r1 = co.r * (big ? 1.19 : 1.145);
+      mk.appendChild(el('path', {
+        d: `M${(co.x + r0 * Math.cos(a2)).toFixed(1)} ${(co.y + r0 * Math.sin(a2)).toFixed(1)}L${(co.x + r1 * Math.cos(a2)).toFixed(1)} ${(co.y + r1 * Math.sin(a2)).toFixed(1)}`,
+        stroke: rose, 'stroke-width': big ? 1.2 : .8, opacity: big ? .95 : .5
+      }));
+    }
+    mk.appendChild(el('path', {
+      d: `M${(co.x + co.r * 0.06 * Math.cos(aN)).toFixed(1)} ${(co.y + co.r * 0.06 * Math.sin(aN)).toFixed(1)}L${(co.x + co.r * 1.20 * Math.cos(aN)).toFixed(1)} ${(co.y + co.r * 1.20 * Math.sin(aN)).toFixed(1)}`,
+      stroke: rose, 'stroke-width': .8, opacity: .55, 'stroke-dasharray': '2 5'
+    }));
+    for (const a2 of [aM, aN]) {
+      const r0 = co.r * 1.05, r1 = co.r * 1.215, px = Math.cos(a2), py = Math.sin(a2);
+      mk.appendChild(el('path', {
+        d: `M${(co.x + r0 * px).toFixed(1)} ${(co.y + r0 * py).toFixed(1)}L${(co.x + r1 * px).toFixed(1)} ${(co.y + r1 * py).toFixed(1)}`,
+        stroke: rose, 'stroke-width': 1.4
+      }));
+    }
+    /* the casing radius, dimensioned */
+    const aR = Math.PI * 1.02;
+    mk.appendChild(el('path', {
+      d: `M${co.x.toFixed(1)} ${co.y.toFixed(1)}L${(co.x + co.r * 1.33 * Math.cos(aR)).toFixed(1)} ${(co.y + co.r * 1.33 * Math.sin(aR)).toFixed(1)}`,
+      stroke: rose, 'stroke-width': .7, opacity: .5, 'stroke-dasharray': '7 4 1 4'
+    }));
+    mk.appendChild(el('path', {
+      d: `M${(co.x - 5 * Math.cos(aR + Math.PI / 2)).toFixed(1)} ${(co.y - 5 * Math.sin(aR + Math.PI / 2)).toFixed(1)}L${(co.x + 5 * Math.cos(aR + Math.PI / 2)).toFixed(1)} ${(co.y + 5 * Math.sin(aR + Math.PI / 2)).toFixed(1)}`,
+      stroke: rose, 'stroke-width': 1
+    }));
+    const rEnd = { x: co.x + co.r * 1.20 * Math.cos(aR), y: co.y + co.r * 1.20 * Math.sin(aR) };
+    mk.appendChild(el('path', {
+      d: `M${(rEnd.x - 4.5 * Math.cos(aR + Math.PI / 2)).toFixed(1)} ${(rEnd.y - 4.5 * Math.sin(aR + Math.PI / 2)).toFixed(1)}L${(rEnd.x + 4.5 * Math.cos(aR + Math.PI / 2)).toFixed(1)} ${(rEnd.y + 4.5 * Math.sin(aR + Math.PI / 2)).toFixed(1)}`,
+      stroke: rose, 'stroke-width': 1.2
+    }));
+
+    /* impeller in the eye */
+    eyeG.textContent = '';
+    const iblade = eyeR * 0.86;
+    for (let i = 0; i < 7; i++) {
+      const a = i * TAU / 7;
+      eyeG.appendChild(el('path', {
+        d: `M${(co.x + iblade * 0.28 * Math.cos(a)).toFixed(1)} ${(co.y + iblade * 0.28 * Math.sin(a)).toFixed(1)} Q${(co.x + iblade * 0.78 * Math.cos(a + .42)).toFixed(1)} ${(co.y + iblade * 0.78 * Math.sin(a + .42)).toFixed(1)} ${(co.x + iblade * Math.cos(a - .12)).toFixed(1)} ${(co.y + iblade * Math.sin(a - .12)).toFixed(1)}`,
+        fill: 'none', stroke: '#da6c78', 'stroke-width': 1.15
+      }));
+    }
+    eyeG.appendChild(el('circle', { cx: co.x, cy: co.y, r: 1.7, fill: '#da6c78', stroke: 'none' }));
+
+    /* ---------------- labels ---------------- */
+    const m = M ? 22 : Math.round(W * 0.04);
+    document.documentElement.style.setProperty('--m', m + 'px');
+    document.documentElement.style.setProperty('--m2', (M ? 24 : 32) + 'px');
+
+    const at = (id, x, y, r2, anchor) => {
+      const e = $(id);
+      e.style.left = x.toFixed(0) + 'px';
+      e.style.top = y.toFixed(0) + 'px';
+      let tr = `rotate(${r2}deg)`;
+      if (anchor === 'r') tr += ' translate(-100%,-50%)';
+      else if (anchor === 'l') tr += ' translate(0,-50%)';
+      e.style.transform = tr;
+    };
+
+    const sx = 1, sy = M ? 0.86 : 0.80, rot = M ? -4 : -8;
+    const cr = Math.cos(rot * Math.PI / 180), sr = Math.sin(rot * Math.PI / 180);
+    $('field').setAttribute('transform', `translate(${co.x} ${co.y}) rotate(${rot}) scale(${sx} ${sy}) translate(${-co.x} ${-co.y})`);
+    L = { W, H, M, co, ts: (x, y) => {
+      const dx = x - co.x, dy = y - co.y;
+      return { x: co.x + sx * dx * cr - sy * dy * sr, y: co.y + sx * dx * sr + sy * dy * cr };
+    } };
+
+    const sc = $('scale');
+    sc.textContent = '';
+    const sy2 = H - (M ? 24 : 32);
+    const x0s = m, x1s = M ? W - m : W * 0.60;
+    const seg = document.createElement('u'); sc.appendChild(seg);
+    const nT = Math.round((x1s - x0s) / (M ? 15 : 22));
+    for (let n = 0; n <= nT; n++) {
+      const x = x0s + (x1s - x0s) * n / nT;
+      const i = document.createElement('i');
+      i.style.left = x.toFixed(0) + 'px';
+      i.style.height = (n % 5 === 0 ? 8 : 4) + 'px';
+      sc.appendChild(i);
+      if (n % 5 === 0) {
+        const b = document.createElement('b');
+        b.textContent = String(n * 4).padStart(2, '0');
+        b.style.left = x.toFixed(0) + 'px';
+        sc.appendChild(b);
+        const ext = document.createElement('s');
+        ext.style.left = x.toFixed(0) + 'px';
+        sc.appendChild(ext);
+      }
+    }
+    const put = (id, r2, ang, rad, dx, dy, anchor) => {
+      const q = L.ts(co.x + rad * Math.cos(ang), co.y + rad * Math.sin(ang));
+      at(id, q.x + dx, q.y + dy, r2, anchor);
+    };
+    put('lIn', rot, Math.PI * 1.30, co.r * 1.245, -8, -6, 'r');
+    put('lPhi', rot, Math.PI * 1.46, co.r * 1.135, 6, 2, 'l');
+    put('lEye', rot, -Math.PI * 0.42, eyeR * 1.55, 4, 0, 'l');
+    put('lR', rot + 58, Math.PI * 1.02, co.r * 1.11, 2, 0, 'l');
+    drawFlow();
+  };
+
+  /* ---------------- the flow ---------------- */
+  let pos = 0, target = 0, runs = [], probes = [], primed = false;
+
+  const idxAt = (l) => {
+    let lo = 0, hi = CUM.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (CUM[m] < l) lo = m + 1; else hi = m; }
+    return lo;
+  };
+
+  const mapVisible = (W, H) => {
+    runs = []; probes = [];
+    let run = null;
+    for (let i = 0; i < CUM.length; i += 2) {
+      const x = PTS[i * 2], y = PTS[i * 2 + 1];
+      const inside = x > 16 && x < W - 16 && y > 16 && y < H - 16;
+      if (inside) {
+        if (!run) run = { a: CUM[i], b: CUM[i] };
+        else run.b = CUM[i];
+        probes.push({ x, y, l: CUM[i] });
+      } else if (run) {
+        if (run.b - run.a > 90) runs.push(run);
+        run = null;
+      }
+    }
+    if (run && run.b - run.a > 90) runs.push(run);
+    if (!primed && runs.length) { pos = runs[Math.floor(runs.length / 2)].a + 40; primed = true; }
+    if (pos > TOTAL) pos = 0;
+  };
+
+  const wrap = (l) => {
+    for (const r of runs) if (l >= r.a && l <= r.b) return l;
+    let best = runs[0] ? runs[0].a : 0;
+    for (const r of runs) if (r.a > l) { best = r.a; break; }
+    return best;
+  };
+
+  const drawFlow = () => {
+    const half = L.M ? 74 : 128;
+    let a0 = pos - half, a1 = pos + half;
+    for (const r of runs) {
+      if (pos >= r.a && pos <= r.b) { a0 = Math.max(r.a, a0); a1 = Math.min(r.b, a1); break; }
+    }
+    if (a1 <= a0) return;
+    const i0 = idxAt(a0), i1 = idxAt(a1);
+    let d = 'M' + PTS[i0 * 2].toFixed(1) + ' ' + PTS[i0 * 2 + 1].toFixed(1);
+    for (let i = i0 + 1; i <= i1; i++) d += 'L' + PTS[i * 2].toFixed(1) + ' ' + PTS[i * 2 + 1].toFixed(1);
+    flow.setAttribute('d', d);
+    const bi = idxAt(pos);
+    bead.setAttribute('cx', PTS[bi * 2].toFixed(1));
+    bead.setAttribute('cy', PTS[bi * 2 + 1].toFixed(1));
+  };
+
+  const nearestL = (x, y) => {
+    let best = 1e18, bl = 0;
+    for (const q of probes) {
+      const d = (q.x - x) * (q.x - x) + (q.y - y) * (q.y - y);
+      if (d < best) { best = d; bl = q.l; }
+    }
+    return bl;
+  };
+
+  addEventListener('pointermove', (e) => {
+    if (!probes.length) return;
+    target = nearestL(e.clientX, e.clientY);
+  }, { passive: true });
+
+  let prev = performance.now();
+  const frame = (now) => {
+    const dt = Math.min(50, now - prev); prev = now;
+    if (!runs.length) { requestAnimationFrame(frame); return; }
+    if (!reduce.matches) target += dt * 0.34;
+    const d = target - pos;
+    const step = reduce.matches ? d * 0.2 : Math.max(-dt * 0.9, Math.min(dt * 0.9, d * 0.06));
+    pos = wrap(pos + step + (reduce.matches ? 0 : dt * 0.16));
+    drawFlow();
+    requestAnimationFrame(frame);
+  };
+
+  build();
+  let t;
+  addEventListener('resize', () => { clearTimeout(t); t = setTimeout(build, 120); });
+  document.fonts.ready.then(build);
+  requestAnimationFrame((n) => { prev = n; frame(n); });
+})();
+</script>
+</body>
+</html>
