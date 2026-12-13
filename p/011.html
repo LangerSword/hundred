@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>011 — Tide</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --paper:#d7eae2;
+  --ink:#2a4319;
+  --green:#57b814;
+  --mag:#a02294;
+  --shade:rgba(42,67,25,.20);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);overflow:hidden;
+  font-family:"Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.page{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+
+#plate{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block}
+
+.figure{
+  position:absolute;z-index:0;left:0;top:0;transform-origin:0 0;
+  font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;
+  font-size:16vw;line-height:.8;letter-spacing:-.055em;
+  color:transparent;-webkit-text-stroke:.5vw var(--ink);
+  white-space:nowrap;pointer-events:none;
+}
+
+.moon{position:absolute;z-index:3;border-radius:50%;background:var(--mag);
+  box-shadow:10px 11px 0 var(--shade);pointer-events:none}
+.moon::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid var(--ink)}
+.moon::after{content:"";position:absolute;inset:28%;border-radius:50%;border:1px solid rgba(215,234,226,.55)}
+
+.photo{position:absolute;z-index:4;border:1px solid var(--ink);background:var(--paper);
+  box-shadow:9px 10px 0 var(--shade);display:block}
+
+.slip{position:absolute;z-index:5;background:var(--paper);border:1px solid var(--ink);
+  box-shadow:9px 10px 0 var(--shade);padding:9px 11px 8px}
+.slip i{display:block;width:22px;height:3px;background:var(--mag);margin-bottom:6px}
+.slip b{display:block;font-family:"Space Grotesk",sans-serif;font-size:21px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.slip span{display:block;margin-top:4px;font-size:8px;letter-spacing:.28em;text-transform:uppercase}
+
+.mast{position:absolute;z-index:7;left:0;top:0;display:flex;gap:11px;align-items:flex-start}
+.blk{width:60px;height:60px;background:var(--ink);position:relative;flex:none;box-shadow:8px 9px 0 var(--shade)}
+.blk::after{content:"";position:absolute;left:0;top:0;width:60px;height:5px;background:var(--mag)}
+.blk b{position:absolute;left:7px;bottom:5px;font:700 16px/1 "Space Grotesk",sans-serif;color:var(--paper)}
+.mast .t{display:flex;flex-direction:column;gap:4px;padding-top:2px}
+.mast .t span{font-size:8.5px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;white-space:nowrap}
+.mast .t span.m{color:var(--mag)}
+
+.lbl{position:absolute;z-index:6;white-space:nowrap;transform-origin:0 0;
+  font-family:"Instrument Sans",system-ui,sans-serif;font-size:8.5px;font-weight:500;
+  letter-spacing:.26em;text-transform:uppercase;color:var(--ink)}
+.num{position:absolute;z-index:6;white-space:nowrap;transform-origin:0 0;
+  font-family:"Space Grotesk",sans-serif;font-size:9.5px;font-weight:500;letter-spacing:.12em;
+  color:rgba(42,67,25,.8)}
+.readout{position:absolute;z-index:7;white-space:nowrap;transform-origin:0 0;
+  font-family:"Space Grotesk",sans-serif;font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--mag)}
+
+@media (max-width:720px){
+  .figure{font-size:23vw;line-height:.78;-webkit-text-stroke:.7vw var(--ink)}
+  .blk{width:44px;height:44px}
+  .blk::after{width:44px;height:4px}
+  .blk b{font-size:11px;left:5px;bottom:4px}
+  .mast .t span{font-size:7px;letter-spacing:.18em}
+  .lbl{font-size:7.5px;letter-spacing:.18em}
+  .num{font-size:8.5px}
+  .slip b{font-size:16px}
+  .slip span{font-size:7px;letter-spacing:.2em}
+}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <div class="figure" id="figure">6&#183;4</div>
+  <canvas id="plate"></canvas>
+
+  <div class="moon" id="moon"></div>
+  <canvas class="photo" id="photo"></canvas>
+  <div class="slip" id="slip"><i></i><b>2&#183;2</b><span>Neap</span></div>
+
+  <div class="mast" id="mast">
+    <div class="blk"><b>011</b></div>
+    <div class="t"><span class="m">Constructivism</span><span>The Hundred</span><span>Tide</span></div>
+  </div>
+
+  <div class="lbl" id="yLab">Metres</div>
+  <div class="lbl" id="xLab">Hours</div>
+  <div class="readout" id="readout">0&#183;0&#160;m</div>
+  <div id="numsX"></div>
+  <div id="numsY"></div>
+</div>
+
+<script>
+(() => {
+  const INK = '#2a4319', GREEN = '#57b814', MAG = '#a02294', PAPER = '#d7eae2';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const cvs = document.getElementById('plate');
+  const ctx = cvs.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+
+  const TH = 26;
+  const tide = (t) => 3.02 * Math.sin((2 * Math.PI * t) / 12.42 + 0.42)
+                    + 0.36 * Math.sin((2 * Math.PI * t) / 24.84 + 1.95);
+
+  let W = 0, H = 0, DPR = 1, M = false;
+  const A = {};
+  let nowT = 0, scrub = null, armed = false;
+
+  const rad = (d) => d * Math.PI / 180;
+  const tOf = (i) => ((i + 0.5) / A.n) * TH;
+  const hOf = (i) => (tide(tOf(i)) + 3.6) * A.ms;
+
+  function barX(i) { return i * A.pitch + A.pitch / 2; }
+  function toPage(x, y) {
+    const a = rad(A.ang), c = Math.cos(a), s = Math.sin(a);
+    return { x: A.ox + x * c - y * s, y: A.oy + x * s + y * c };
+  }
+
+  function dotPattern(alpha, r) {
+    const d = document.createElement('canvas');
+    d.width = d.height = 9;
+    const p = d.getContext('2d');
+    p.fillStyle = INK; p.globalAlpha = alpha;
+    p.beginPath(); p.arc(4.5, 4.5, r, 0, 6.2832); p.fill();
+    return ctx.createPattern(d, 'repeat');
+  }
+
+  /* ---------- the plate ---------- */
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const nowI = Math.min(A.n - 1, Math.floor((nowT / TH) * A.n));
+
+    // the diagonal the moon runs on, passing behind the field
+    const mm = moonPos();
+    const kx = Math.tan(rad(31));
+    ctx.beginPath();
+    ctx.moveTo(mm.x + W * 1.1, mm.y - kx * W * 1.1);
+    ctx.lineTo(mm.x - W * 1.1, mm.y + kx * W * 1.1);
+    ctx.strokeStyle = 'rgba(160,34,148,.30)'; ctx.lineWidth = 1; ctx.stroke();
+
+    ctx.save();
+    ctx.translate(A.ox, A.oy);
+    ctx.rotate(rad(A.ang));
+
+    // the datum rule, running past both ends of the record
+    ctx.beginPath();
+    ctx.moveTo(-A.pitch * 0.9, 0); ctx.lineTo(A.n * A.pitch + A.pitch * 0.4, 0);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+
+    // hour ticks on the datum
+    for (let i = 0; i < A.n; i++) {
+      const big = i % 3 === 0;
+      ctx.beginPath();
+      ctx.moveTo(barX(i), 0); ctx.lineTo(barX(i), big ? 11 : 5);
+      ctx.strokeStyle = 'rgba(42,67,25,.85)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+
+    // the bars
+    for (let i = 0; i < A.n; i++) {
+      const x = barX(i), h = hOf(i), w = A.bar;
+      const tilt = (i % 2 ? 1 : -1) * A.barTilt;
+      const past = i < nowI, now = i === nowI;
+
+      ctx.save();
+      ctx.translate(x, 0);
+      ctx.rotate(rad(tilt));
+
+      if (now) {
+        ctx.save(); ctx.translate(6, 7);
+        ctx.fillStyle = 'rgba(42,67,25,.22)';
+        ctx.fillRect(-w / 2, -h, w, h); ctx.restore();
+        ctx.fillStyle = GREEN;
+        ctx.fillRect(-w / 2, -h, w, h);
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+        ctx.strokeRect(-w / 2, -h, w, h);
+      } else if (past) {
+        ctx.save(); ctx.translate(5, 6);
+        ctx.fillStyle = 'rgba(42,67,25,.20)';
+        ctx.fillRect(-w / 2, -h, w, h); ctx.restore();
+        ctx.fillStyle = INK;
+        ctx.fillRect(-w / 2, -h, w, h);
+      } else {
+        ctx.fillStyle = dotPattern(.30, 1.15);
+        ctx.fillRect(-w / 2, -h, w, h);
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+        ctx.strokeRect(-w / 2 + .5, -h + .5, w - 1, h - 1);
+      }
+      ctx.restore();
+    }
+
+    // the period, spanned between two high bars
+    const peaks = [];
+    for (let i = 1; i < A.n - 1; i++) if (hOf(i) > hOf(i - 1) && hOf(i) >= hOf(i + 1)) peaks.push(i);
+    if (peaks.length >= 2) {
+      const i0 = peaks[0], i1 = peaks[1];
+      const yb = -Math.max(hOf(i0), hOf(i1)) - 26;
+      const x0 = barX(i0), x1 = barX(i1);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0, yb + .5); ctx.lineTo(x1, yb + .5); ctx.stroke();
+      for (const x of [x0, x1]) {
+        ctx.beginPath(); ctx.moveTo(x, yb - 6); ctx.lineTo(x, yb + 6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, yb + 6); ctx.lineTo(x, -hOf(x === x0 ? i0 : i1) - 4);
+        ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(42,67,25,.45)'; ctx.stroke();
+        ctx.setLineDash([]); ctx.strokeStyle = INK;
+      }
+      ctx.fillStyle = INK;
+      ctx.font = '500 9.5px "Instrument Sans",sans-serif';
+      ctx.letterSpacing = '2.8px';
+      const lab = '12H 25M';
+      ctx.fillText(lab, (x0 + x1) / 2 - ctx.measureText(lab).width / 2, yb - 12);
+      ctx.letterSpacing = '0px';
+    }
+
+    // the reading
+    const rx = barX(nowI), rh = hOf(nowI);
+    ctx.beginPath(); ctx.moveTo(rx + .5, -rh); ctx.lineTo(rx + .5, -rh - 44);
+    ctx.strokeStyle = MAG; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(rx, -rh, 5.2, 0, 6.2832);
+    ctx.fillStyle = MAG; ctx.fill(); ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(rx, -rh, 5.2, 0, 6.2832);
+    ctx.strokeStyle = MAG; ctx.lineWidth = 1.4; ctx.stroke();
+
+    ctx.restore();
+
+    // the moon's pull
+    const rp = toPage(rx, -rh - 44);
+    const mp = moonPos();
+    ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(rp.x, rp.y);
+    ctx.strokeStyle = 'rgba(160,34,148,.8)'; ctx.lineWidth = 1;
+    ctx.setLineDash([2, 6]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function moonPos() {
+    const r = M ? W * 0.105 : Math.min(W, H) * 0.072;
+    const f = (Math.sin((nowT / TH) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+    return { x: W * (M ? 0.66 : 0.775) + f * W * (M ? 0.16 : 0.13), y: H * (M ? 0.13 : 0.135), r };
+  }
+
+  /* ---------- the pasted photograph ---------- */
+  function drawPhoto() {
+    const el = $('photo');
+    const w = el.clientWidth, h = el.clientHeight;
+    el.width = Math.round(w * DPR); el.height = Math.round(h * DPR);
+    const p = el.getContext('2d');
+    p.setTransform(DPR, 0, 0, DPR, 0, 0);
+    p.fillStyle = PAPER; p.fillRect(0, 0, w, h);
+    p.fillStyle = INK;
+    const step = 3.0, c4 = Math.SQRT1_2;
+    for (let j = -h; j < h * 1.8; j += step) {
+      for (let i = -w; i < w * 1.8; i += step) {
+        const x = i * c4 - j * c4 + w * .5, y = i * c4 + j * c4 + h * .5;
+        if (x < -step || y < -step || x > w + step || y > h + step) continue;
+        const nx = (x / w) * 2 - 1, ny = (y / h) * 2 - 1;
+        const depth = (ny + 1) * .5;
+        const warp = 1.6 * Math.sin(nx * 2.4 + ny * 2.1) + .5 * Math.sin(nx * 5.7 - ny * 1.5);
+        let b = .5 + .5 * Math.sin((ny * (6.4 - 3.4 * depth) + warp) * 1.55);
+        b = Math.pow(b, 2.4);
+        const glint = Math.exp(-(Math.pow(nx + .22, 2) * 1.9 + Math.pow(ny + .4, 2) * 2.3));
+        const v = Math.min(1, b * .48 + glint * 1.0);
+        const r = step * .78 * (1 - v);
+        if (r < .28) continue;
+        p.beginPath(); p.arc(x, y, r, 0, 6.2832); p.fill();
+      }
+    }
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W < 720;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+
+    A.n = M ? 13 : 26;
+    A.pitch = W / (A.n + 0.55);
+    A.bar = A.pitch * 0.74;
+    A.barTilt = M ? 0.5 : 0.42;
+    A.ms = M ? H * 0.062 : H * 0.078;
+    A.ang = M ? -3.4 : -5.0;
+    A.ox = M ? W * 0.135 : W * 0.078;
+    A.oy = M ? H * 0.845 : H * 0.865;
+
+    const fig = $('figure');
+    fig.style.left = (M ? W * 0.24 : W * 0.20) + 'px';
+    fig.style.top = (M ? H * 0.235 : H * 0.215) + 'px';
+    fig.style.transform = 'translate(-50%,-50%) rotate(-31deg)';
+
+    $('mast').style.left = (M ? 14 : 30) + 'px';
+    $('mast').style.top = (M ? 14 : 26) + 'px';
+
+    // numerals under the datum
+    const nx = $('numsX'), ny = $('numsY');
+    nx.innerHTML = ''; ny.innerHTML = '';
+    for (let i = 0; i < A.n - 1; i += 6) {
+      const p = toPage(barX(i), 26);
+      if (p.x < 24 || p.x > W - 26) continue;
+      const el = document.createElement('span');
+      el.className = 'num';
+      el.textContent = String(i).padStart(2, '0');
+      el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+      el.style.transform = `translate(-50%,-50%) rotate(${A.ang}deg)`;
+      nx.appendChild(el);
+    }
+    // metre numerals up the left margin
+    for (let m = 0; m <= 6; m += 2) {
+      if (m === 0) continue;
+      const p = toPage(-14, -m * A.ms);
+      const el = document.createElement('span');
+      el.className = 'num';
+      el.textContent = String(m);
+      el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+      el.style.transform = `translate(-100%,-50%)`;
+      ny.appendChild(el);
+    }
+
+    const yl = toPage(M ? -52 : -13, -3.0 * A.ms);
+    $('yLab').style.left = yl.x + 'px';
+    $('yLab').style.top = yl.y + 'px';
+    $('yLab').style.transform = `rotate(-90deg) translate(-50%,-100%)`;
+    $('xLab').style.left = 'auto';
+    $('xLab').style.right = (M ? 18 : 26) + 'px';
+    $('xLab').style.top = (toPage(barX(A.n - 1), 46).y + 14) + 'px';
+    $('xLab').style.transform = `rotate(${A.ang}deg)`;
+
+    // pasted photograph
+    const ph = $('photo');
+    const pw = M ? Math.round(W * 0.34) : Math.round(W * 0.175);
+    const phh = M ? Math.round(H * 0.062) : Math.round(H * 0.105);
+    ph.style.width = pw + 'px'; ph.style.height = phh + 'px';
+    const pi = Math.round(A.n * (M ? 0.66 : 0.80));
+    const pp = toPage(barX(pi), -A.ms * (M ? 4.1 : 4.4));
+    ph.style.left = (pp.x - pw / 2) + 'px';
+    ph.style.top = (pp.y - phh / 2) + 'px';
+    ph.style.transform = `rotate(-31deg)`;
+    drawPhoto();
+
+    // the slip
+    const slip = $('slip');
+    slip.style.left = (M ? 16 : 42) + 'px';
+    slip.style.top = 'auto';
+    slip.style.bottom = (M ? 16 : 26) + 'px';
+    slip.style.transform = `rotate(${M ? -2.4 : -3.2}deg)`;
+
+    draw();
+    positionMoon();
+  }
+
+  function positionMoon() {
+    const m = moonPos();
+    const el = $('moon');
+    el.style.width = m.r * 2 + 'px';
+    el.style.height = m.r * 2 + 'px';
+    el.style.left = (m.x - m.r) + 'px';
+    el.style.top = (m.y - m.r) + 'px';
+  }
+
+  /* ---------- pointer ---------- */
+  $('page').addEventListener('pointermove', (e) => {
+    const a = rad(-A.ang), c = Math.cos(a), s = Math.sin(a);
+    const dx = e.clientX - A.ox, dy = e.clientY - A.oy;
+    const x = dx * c - dy * s;
+    const i = x / A.pitch - 0.5;
+    if (i < -0.5 || i > A.n - 0.5) { armed = false; return; }
+    armed = true;
+    scrub = Math.max(0, Math.min(TH - 0.001, ((i + 0.5) / A.n) * TH));
+  });
+  $('page').addEventListener('pointerleave', () => { armed = false; });
+
+  /* ---------- loop ---------- */
+  let last = performance.now(), acc = 12000;
+  function tick(now) {
+    const dt = Math.min(64, now - last); last = now;
+    if (armed && scrub !== null) nowT = scrub;
+    else if (!reduce.matches) { acc += dt; nowT = ((acc / 1000) * (TH / 52)) % TH; }
+
+    draw();
+    positionMoon();
+
+    const i = Math.min(A.n - 1, Math.floor((nowT / TH) * A.n));
+    const rd = $('readout');
+    const v = tide(tOf(i));
+    const m = (v >= 0 ? '+' : '\u2212') + Math.abs(v).toFixed(1).replace('.', '\u00b7');
+    const txt = m + '\u00a0m';
+    if (rd.textContent !== txt) rd.textContent = txt;
+    const p = toPage(barX(i), -hOf(i) - 58);
+    rd.style.left = p.x + 'px';
+    rd.style.top = p.y + 'px';
+    rd.style.transform = `translate(-50%,-50%) rotate(${A.ang}deg)`;
+    requestAnimationFrame(tick);
+  }
+
+  addEventListener('resize', layout);
+  layout();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
