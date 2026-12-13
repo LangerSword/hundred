@@ -1,0 +1,3 @@
+{ "n": 85, "file": "085.html", "title": "Nine Blades", "movement": "Scientific Plate",
+  "subject": "a camera iris", "tech": "svg + live blade geometry, pointer-set aperture",
+  "palette": ["#f4f5f6", "#152428", "#1e9bb8", "#23328b"] }
