@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>097 — Rise</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{--paper:#f6f5f4;--ink:#282215;--ochre:#b8881e;--olive:#668b23}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  main{position:fixed;inset:0;overflow:hidden}
+  #stage{display:block;width:100%;height:100%;touch-action:none}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main>
+  <h1 class="sr">Rise — a moonrise register in two unequal columns</h1>
+  <svg id="stage" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const PAPER = '#f6f5f4', INK = '#282215', OCH = '#b8881e', OLV = '#668b23';
+  const stage = document.getElementById('stage');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const S = (t, a, txt) => {
+    const e = document.createElementNS(NS, t);
+    if (a) for (const k in a) e.setAttribute(k, a[k]);
+    if (txt != null) e.textContent = txt;
+    return e;
+  };
+  const line = (x1, y1, x2, y2, c, w, o) =>
+    S('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w || 1, opacity: o == null ? 1 : o });
+
+  let W = 0, H = 0, mob = false, M = 46, rx = 0, r = 0, cxMin = 0, cxMax = 0, azY = 0, yTop = 0, yBot = 0;
+  let hz = 0, hzT = 0, cx = 0, cxT = 0, osc = 0, built = false;
+  let R = {};
+
+  const micro = (x, y, txt, extra) =>
+    S('text', Object.assign({
+      'font-family': 'Space Grotesk', 'font-weight': 500, 'font-size': mob ? 7.4 : 9,
+      'letter-spacing': mob ? 1.5 : 2.1, fill: INK, opacity: .9, x, y
+    }, extra || {}), txt);
+
+  const WORD = () => mob
+    ? [{ c: 'R', s: .240, b: .660, x: .180 }, { c: 'I', s: .270, b: .630, x: .345 },
+       { c: 'S', s: .300, b: .600, x: .435 }, { c: 'E', s: .340, b: .572, x: .630 }]
+    : [{ c: 'R', s: .165, b: .782, x: .232 }, { c: 'I', s: .195, b: .742, x: .352 },
+       { c: 'S', s: .235, b: .702, x: .428 }, { c: 'E', s: .275, b: .662, x: .600 }];
+
+  function build() {
+    W = innerWidth; H = innerHeight; mob = W < 720;
+    M = mob ? 14 : 46;
+    rx = Math.round(W * (mob ? .255 : .314));
+    r = mob ? W * .085 : H * .054;
+    cxMin = Math.max(rx + r * 1.3, W * (mob ? .52 : .79));
+    cxMax = W - r * (mob ? 1.15 : 1.9);
+    azY = (mob ? .868 : .874) * H;
+    yTop = (mob ? .300 : .245) * H;
+    yBot = (mob ? .780 : .785) * H;
+
+    stage.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    stage.textContent = '';
+    const defs = S('defs');
+    const cpA = S('clipPath', { id: 'cA' }), rA = S('rect', { x: 0, y: 0, width: W, height: H });
+    const cpB = S('clipPath', { id: 'cB' }), rB = S('rect', { x: 0, y: 0, width: W, height: H });
+    cpA.appendChild(rA); cpB.appendChild(rB);
+    defs.appendChild(cpA); defs.appendChild(cpB);
+    stage.appendChild(defs);
+
+    if (!built) { hz = hzT = H * (W < 720 ? .620 : .575); cx = cxT = W * (W < 720 ? .845 : .80); built = true; }
+    hzT = clamp(hzT, H * .33, H * .775);
+    cxT = clamp(cxT, cxMin, cxMax);
+    cx = clamp(cx, cxMin, cxMax);
+
+    /* 1 — the hard rule between unequal columns */
+    stage.appendChild(line(rx, 0, rx, H, INK, 2));
+
+    /* 2 — altitude scale hanging off the rule */
+    const gScale = S('g');
+    const altY = (a) => yBot - (a / 90) * (yBot - yTop);
+    gScale.appendChild(line(M, 0, M, H, INK, 1, .3));
+    gScale.appendChild(line(W - M, 0, W - M, H, INK, 1, .3));
+    for (let a = 0; a <= 90; a += 5) {
+      const y = altY(a), maj = a % 15 === 0;
+      const len = a % 30 === 0 ? (mob ? 9 : 30) : maj ? (mob ? 6 : 19) : (mob ? 3 : 7);
+      gScale.appendChild(line(M, y, M + len, y, INK, maj ? 1.2 : .8, maj ? 1 : .55));
+      if (maj && (!mob || a % 45 === 0)) {
+        const sz = mob ? 8 : 16, end = a === 0 || a === 90;
+        gScale.appendChild(S('text', {
+          x: M + (mob ? 19 : 44), y: y + sz * .34,
+          'font-family': 'Space Grotesk', 'font-weight': end ? 700 : 500, 'font-size': sz,
+          'letter-spacing': sz * -.02, fill: INK, opacity: end ? .92 : .7
+        }, String(a)));
+      }
+    }
+    stage.appendChild(gScale);
+
+    /* 3 — horizon: hairline in the narrow column, brass-edged line in the wide one */
+    const hL = line(0, hz, rx, hz, INK, 1, .26);
+    const hBand = S('rect', { x: rx, y: hz + (mob ? 4 : 5), width: W - rx, height: mob ? 1.4 : 2, fill: OCH });
+    const hR = line(rx, hz, W, hz, INK, mob ? 1.6 : 2);
+    stage.appendChild(hL); stage.appendChild(hBand); stage.appendChild(hR);
+
+    /* 4 — the moon: one disc, split by the same line, riding it */
+    const gMoon = S('g');
+    const cA1 = S('circle', { cx, cy: hz, r, fill: OCH, 'clip-path': 'url(#cA)' });
+    const cB1 = S('circle', { cx, cy: hz, r, fill: OLV, 'clip-path': 'url(#cB)' });
+    const edge = S('circle', { cx, cy: hz, r, fill: 'none', stroke: INK, 'stroke-width': 1.1 });
+    const mer = line(cx, hz - r, cx, hz + r, INK, .8, .38);
+    gMoon.appendChild(cA1); gMoon.appendChild(cB1); gMoon.appendChild(edge); gMoon.appendChild(mer);
+    stage.appendChild(gMoon);
+
+    /* 5 — the word, its lower half hollow below the horizon */
+    const gWord = S('g');
+    const solidG = S('g', { 'clip-path': 'url(#cA)' });
+    const hollowG = S('g', { 'clip-path': 'url(#cB)' });
+    WORD().forEach((L) => {
+      const size = L.s * W, x = L.x * W, y = L.b * H, ls = -size * .022;
+      solidG.appendChild(S('text', { x, y, 'font-family': 'Space Grotesk', 'font-weight': 700, 'font-size': size, 'letter-spacing': ls, fill: INK }, L.c));
+      hollowG.appendChild(S('text', { x, y, 'font-family': 'Space Grotesk', 'font-weight': 700, 'font-size': size, 'letter-spacing': ls, fill: 'none', stroke: INK, 'stroke-width': mob ? 1.2 : 2.2 }, L.c));
+    });
+    gWord.appendChild(solidG); gWord.appendChild(hollowG);
+    stage.appendChild(gWord);
+
+    /* 6 — folio plate straddling the divide */
+    const pw = mob ? 132 : 168, ph = mob ? 52 : 78;
+    const px = rx - (mob ? 82 : 104), py = mob ? 22 : 42;
+    stage.appendChild(S('rect', { x: px, y: py, width: pw, height: ph, fill: INK, stroke: PAPER, 'stroke-width': 4 }));
+    stage.appendChild(line(px, py, px + pw, py, OCH, 4));
+    stage.appendChild(S('text', { x: px + (mob ? 10 : 13), y: py + ph - (mob ? 16 : 22),
+      'font-family': 'Space Grotesk', 'font-weight': 700, 'font-size': mob ? 24 : 34,
+      'letter-spacing': (mob ? 24 : 34) * -.02, fill: OCH }, '097'));
+    const tot = micro(px + pw - (mob ? 12 : 16), py + ph - (mob ? 12 : 18), '100', { fill: PAPER, opacity: .7, 'text-anchor': 'end' });
+    stage.appendChild(tot);
+
+    /* 7 — caption */
+    stage.appendChild(micro(M, py + ph + (mob ? 20 : 24), 'The Hundred'));
+    stage.appendChild(micro(M, py + ph + (mob ? 33 : 38), 'De Stijl'));
+    stage.appendChild(S('text', { x: M - 1, y: py + ph + (mob ? 58 : 66), 'font-family': 'Instrument Serif',
+      'font-style': 'italic', 'font-size': mob ? 17 : 23, fill: INK }, 'Moonrise'));
+
+    /* 8 — azimuth rule beneath the moon, with its plumb line */
+    const gAz = S('g');
+    gAz.appendChild(line(rx, azY, W - M, azY, INK, 1, .3));
+    for (let x = rx + 4; x < W - M; x += mob ? 7 : 12) {
+      gAz.appendChild(line(x, azY, x, azY - (mob ? 3.5 : 6), OLV, .9, .7));
+    }
+    if (!mob) for (const [fx, v] of [[.62, '090'], [.78, '110'], [.94, '130']]) {
+      gAz.appendChild(micro(W * fx, azY - 16, v, { opacity: .6 }));
+    }
+    const plumb = line(cx, hz + r, cx, azY, OLV, 1, .55);
+    const caret = S('path', { d: `M${-5} 0 L5 0 L0 ${mob ? -8 : -11} Z`, fill: OCH });
+    gAz.appendChild(plumb); gAz.appendChild(caret);
+    stage.appendChild(gAz);
+
+    /* 9 — the register: one hundred marks, the ninety-seventh in brass */
+    const gReg = S('g');
+    const gy = H - (mob ? 18 : 24), span = W - M * 2;
+    gReg.appendChild(line(M, gy, W - M, gy, INK, 1, .26));
+    for (let i = 0; i < 100; i++) {
+      const x = M + (span * i) / 99, hot = i === 96;
+      gReg.appendChild(line(x, gy, x, gy - (hot ? (mob ? 16 : 22) : (mob ? 7 : 10)), hot ? OCH : INK, hot ? 2.2 : 1, hot ? 1 : .45));
+    }
+    stage.appendChild(gReg);
+
+    /* 10 — the reading, and two crop ticks */
+    stage.appendChild(micro(M, (mob ? .868 : .874) * H - (mob ? 30 : 46), 'Altitude'));
+    const read = S('text', { x: M - (mob ? 1 : 2), y: (mob ? .868 : .874) * H,
+      'font-family': 'Space Grotesk', 'font-weight': 500, 'font-size': mob ? 26 : 42,
+      'letter-spacing': (mob ? 26 : 42) * -.03, fill: INK });
+    const rv = S('tspan', null, '0');
+    const rd = S('tspan', { fill: OCH, dx: mob ? 1 : 2 }, '°');
+    read.appendChild(rv); read.appendChild(rd);
+    stage.appendChild(read);
+
+    const cm = S('g', { stroke: INK, 'stroke-width': 1 });
+    const k = mob ? 10 : 16, o = mob ? 10 : 15;
+    cm.appendChild(S('path', { d: `M${W - o - k} ${o + 0.5} H${W - o} V${o + k}`, fill: 'none' }));
+    cm.appendChild(S('path', { d: `M${o} ${H - o - k} V${H - o} H${o + k}`, fill: 'none' }));
+    stage.appendChild(cm);
+
+    R = { rA, rB, hL, hR, hBand, cA1, cB1, edge, mer, plumb, caret, rv, altY };
+  }
+
+  function apply() {
+    if (!R.rA) return;
+    const cy = hz;
+    R.rA.setAttribute('height', Math.max(0, hz));
+    R.rB.setAttribute('y', hz); R.rB.setAttribute('height', Math.max(0, H - hz));
+    R.hL.setAttribute('y1', hz); R.hL.setAttribute('y2', hz);
+    R.hR.setAttribute('y1', hz); R.hR.setAttribute('y2', hz);
+    R.hBand.setAttribute('y', hz + (mob ? 4 : 5));
+    R.cA1.setAttribute('cy', cy); R.cB1.setAttribute('cy', cy); R.edge.setAttribute('cy', cy);
+    R.mer.setAttribute('y1', cy - r); R.mer.setAttribute('y2', cy + r);
+    R.cA1.setAttribute('cx', cx); R.cB1.setAttribute('cx', cx); R.edge.setAttribute('cx', cx);
+    R.mer.setAttribute('x1', cx); R.mer.setAttribute('x2', cx);
+    R.plumb.setAttribute('x1', cx); R.plumb.setAttribute('x2', cx);
+    R.plumb.setAttribute('y1', cy + r);
+    R.caret.setAttribute('transform', `translate(${cx} ${azY})`);
+    const a = Math.round(clamp((90 * (yBot - hz)) / (yBot - yTop), 0, 90));
+    R.rv.textContent = String(a);
+  }
+
+  let lastMove = -1e9, pxv = null;
+  addEventListener('pointermove', (e) => { pxv = e; lastMove = performance.now(); }, { passive: true });
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(48, now - prev); prev = now;
+    if (now - lastMove > 2200 && !reduce.matches) {
+      osc += dt * .00022;
+      hzT = H * (mob ? .620 : .575) + Math.sin(osc) * H * .05;
+      cxT = W * (mob ? .855 : .80) + Math.cos(osc * .63) * W * (mob ? .03 : .075);
+    } else if (pxv) {
+      hzT = clamp(pxv.clientY, H * .33, H * .775);
+      cxT = clamp(pxv.clientX, cxMin, cxMax);
+    }
+    hz += (hzT - hz) * .11;
+    cx += (cxT - cx) * .08;
+    apply();
+    requestAnimationFrame(frame);
+  }
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { build(); apply(); }, 90); });
+  document.fonts.ready.then(() => { build(); apply(); });
+  build(); apply();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
