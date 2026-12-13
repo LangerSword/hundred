@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>067 — Atlas</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#f4f4f6;
+    --ink:#151728;
+    --ink2:#4e5063;
+    --blue:#1e28b8;
+    --violet:#61238b;
+    --hair:rgba(21,23,40,.24);
+    --grid:rgba(21,23,40,.13);
+    --mg:clamp(18px,4.45vw,64px);
+    --mt:clamp(18px,6.2vh,56px);
+    --mb:clamp(16px,5.4vh,48px);
+    --fold:62.6%;
+    --datumy:67.4vh;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);overflow:hidden;
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;font-weight:400;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--paper);isolation:isolate}
+
+  /* ---------- structural: fold + grid ---------- */
+  .grid{position:absolute;inset:0;z-index:1;pointer-events:none}
+  .grid i{position:absolute;top:var(--mt);bottom:var(--mb);width:1px;background:var(--grid)}
+
+  .fold{position:absolute;top:0;bottom:0;left:var(--fold);width:9px;margin-left:-4.5px;
+    background:var(--blue);z-index:26;pointer-events:none}
+  .ft{position:absolute;left:9px;top:0;width:7px;height:1px;background:var(--ink);opacity:.55}
+  .ft.l{left:auto;right:9px}
+
+  /* ---------- masthead ---------- */
+  .micro{font-size:10px;line-height:1;letter-spacing:.27em;text-transform:uppercase;font-weight:500}
+  .kicker{position:absolute;left:var(--mg);top:var(--mt);z-index:36;color:var(--ink)}
+  .credit{position:absolute;right:14px;top:50%;z-index:36;color:var(--ink2);
+    writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg)}
+
+  /* ---------- the hero: two plates of one word ---------- */
+  .display{
+    position:absolute;left:var(--mg);bottom:34%;z-index:6;
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:300px;line-height:.72;letter-spacing:-.035em;white-space:nowrap;
+    color:var(--ink);pointer-events:none;
+  }
+  .display > span{display:block}
+  .display .plate{position:absolute;left:0;top:0;color:var(--blue);z-index:1;
+    transform:translate(.017em,0)}
+  .display .imp{position:relative;z-index:2}
+  .display .a{font-size:1.62em;line-height:0}
+
+  /* ---------- bottom grid references ---------- */
+  .refs{position:absolute;inset:0;z-index:8;pointer-events:none}
+  .refs span{position:absolute;font-size:8px;letter-spacing:.14em;color:var(--ink2);
+    transform:translateX(-50%)}
+
+  /* ---------- graticule knocked through the word ---------- */
+  .knock{position:absolute;inset:0;z-index:7;pointer-events:none}
+  .knock i{position:absolute;width:1px;background:var(--paper)}
+
+  /* ---------- datum + measure ---------- */
+  .datum{position:absolute;left:var(--mg);right:calc(100% - var(--fold));top:var(--datumy);height:1px;
+    background:var(--ink);z-index:8}
+  .datum .tk{position:absolute;top:0;width:1px;height:6px;background:var(--ink);opacity:.7}
+  .datum .tk.tall{height:10px}
+  .sub{position:absolute;left:var(--mg);top:74.6vh;z-index:8;
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:clamp(14px,1.15vw,17px);
+    color:var(--ink2);letter-spacing:.01em;white-space:nowrap}
+
+  /* ---------- the legend column ---------- */
+  .topline{position:absolute;left:var(--mg);right:var(--mg);top:15.6vh;height:1px;background:var(--ink);
+    z-index:9}
+  .key{position:absolute;left:calc(var(--fold) + 34px);top:12.4vh;z-index:21;
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:clamp(19px,1.95vw,28px);
+    line-height:1;color:var(--ink)}
+  .legend{position:absolute;left:calc(var(--fold) + 34px);right:var(--mg);top:16.9vh;z-index:22}
+  .legend ol{list-style:none}
+  .row{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:0 10px;
+    height:6.2vh;min-height:44px;border-top:1px solid var(--hair);position:relative}
+  .row:last-child{border-bottom:1px solid var(--hair)}
+  .name{font-size:10px;letter-spacing:.25em;text-transform:uppercase;font-weight:500;color:var(--ink)}
+  .code{font-size:9px;letter-spacing:.14em;color:var(--ink2);text-align:right}
+  .code.live{color:var(--violet);font-weight:500;letter-spacing:.1em}
+  .sym{position:relative;display:block;width:26px;height:22px}
+
+  .s-fold i{position:absolute;left:9px;top:1px;width:4px;height:20px;background:var(--blue)}
+  .s-plate i{position:absolute;width:12px;height:12px;display:block}
+  .s-plate .b{left:6px;top:6px;background:var(--blue)}
+  .s-plate .k{left:3px;top:3px;border:1px solid var(--ink);background:var(--paper)}
+  .s-datum i{position:absolute;left:2px;top:10px;width:22px;height:1px;background:var(--ink)}
+  .s-datum i::before,.s-datum i::after{content:"";position:absolute;top:-4px;width:1px;height:9px;background:var(--ink)}
+  .s-datum i::before{left:0}.s-datum i::after{right:0}
+  .s-survey{color:var(--violet)}
+  .s-survey svg{display:block;width:22px;height:22px;margin-left:1px;overflow:visible}
+  .s-survey path{fill:none;stroke:currentColor;stroke-width:1}
+  .s-index i{position:absolute;left:2px;height:1px;background:var(--ink)}
+  .s-index i:nth-child(1){top:4px;width:22px}
+  .s-index i:nth-child(2){top:10px;width:15px}
+  .s-index i:nth-child(3){top:16px;width:8px}
+
+  /* ---------- folio block ---------- */
+  .look{position:absolute;left:calc(var(--fold) - 40px);right:0;bottom:0;
+    height:clamp(104px,19.2vh,173px);background:var(--blue);z-index:30;
+    display:flex;align-items:flex-end;justify-content:space-between;
+    padding:0 var(--mg) clamp(16px,3.4vh,30px) 34px;color:var(--paper)}
+  .look b{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:clamp(48px,6.2vw,90px);line-height:.7;letter-spacing:-.02em;display:block}
+  .look span{font-size:10px;letter-spacing:.26em;font-weight:500;opacity:.82;padding-bottom:2px}
+
+  /* ---------- scale ---------- */
+  .scale{position:absolute;left:calc(var(--fold) + 34px);right:var(--mg);top:calc(var(--datumy) - 17px);z-index:22}
+  .scale .cap{color:var(--ink2);margin-bottom:7px;text-align:right}
+  .srun{margin-left:clamp(-92px,-6.2vw,-64px)}
+  .sbar{display:flex;height:10px;border:1px solid var(--ink)}
+  .sbar i{flex:1;border-right:1px solid var(--ink)}
+  .sbar i:nth-child(1),.sbar i:nth-child(3){background:var(--ink)}
+  .sbar i:last-child{border-right:0}
+  .sticks{position:relative;height:11px;margin-top:5px}
+  .sticks span{position:absolute;top:0;font-size:8px;letter-spacing:.1em;color:var(--ink2);
+    transform:translateX(-50%);white-space:nowrap}
+  .sticks span:first-child{transform:none}
+  .sticks span:last-child{transform:translateX(-100%)}
+
+  /* ---------- registration marks ---------- */
+  .reg i{position:absolute;width:13px;height:13px;z-index:50;opacity:.62}
+  .reg i::before,.reg i::after{content:"";position:absolute;background:var(--ink)}
+  .reg i::before{left:6px;top:0;width:1px;height:13px}
+  .reg i::after{top:6px;left:0;height:1px;width:13px}
+  .reg i:nth-child(1){left:16px;top:16px}
+  .reg i:nth-child(2){right:16px;top:16px}
+  .reg i:nth-child(3){left:16px;bottom:16px}
+  .reg i:nth-child(4){right:16px;bottom:16px}
+  .reg i:nth-child(4)::before,.reg i:nth-child(4)::after{background:var(--paper)}
+
+  /* ---------- live survey ---------- */
+  .xh{position:absolute;inset:0;z-index:45;pointer-events:none}
+  .xhv{position:absolute;top:0;bottom:0;width:1px;background:var(--violet);left:0;will-change:transform}
+  .xhh{position:absolute;left:0;right:0;height:1px;background:var(--violet);top:0;will-change:transform}
+  .ret{position:absolute;left:0;top:0;width:27px;height:27px;margin:-13.5px 0 0 -13.5px;
+    fill:var(--violet);stroke:var(--violet);stroke-width:1;will-change:transform}
+  .ret path{fill:none}
+
+  @media (max-width:700px){
+    :root{--fold:56.5%;--mg:18px;--mt:16px;--mb:14px;--datumy:66.5vh}
+    .micro{font-size:8.4px;letter-spacing:.2em}
+    .credit{display:none}
+    .row{grid-template-columns:24px 1fr auto;gap:0 6px;height:7.1vh;min-height:40px}
+    .name{font-size:8px;letter-spacing:.14em}
+    .code{font-size:8px;letter-spacing:.06em}
+    .sym{width:20px;height:18px;transform:scale(.82);transform-origin:0 50%}
+    .s-datum i{width:18px}
+    .s-index i:nth-child(1){width:18px}
+    .s-index i:nth-child(2){width:12px}
+    .s-index i:nth-child(3){width:6px}
+    .key{left:calc(var(--fold) + 12px)}
+    .legend{left:calc(var(--fold) + 12px);top:17.5vh}
+    .topline{top:15.9vh}
+    .look{left:calc(var(--fold) - 20px);height:96px}
+    .srun{margin-left:0}
+    .refs{display:none}
+    .look b{font-size:44px}
+    .reg i{width:10px;height:10px}
+    .reg i::before{left:4.5px;height:10px}
+    .reg i::after{top:4.5px;width:10px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <div class="grid" id="grid" aria-hidden="true"></div>
+  <div class="fold" id="fold" aria-hidden="true"></div>
+
+  <div class="kicker micro">The Hundred</div>
+
+  <h1 class="display" id="display" aria-label="atlas">
+    <span class="plate" aria-hidden="true"><span class="a">a</span>tlas</span>
+    <span class="imp"><span class="a">a</span>tlas</span>
+  </h1>
+
+  <div class="knock" id="knock" aria-hidden="true"></div>
+  <div class="refs" id="refs" aria-hidden="true"></div>
+  <div class="datum" id="datum" aria-hidden="true"></div>
+  <p class="sub">an index of marks</p>
+
+  <div class="topline" aria-hidden="true"></div>
+  <div class="key" aria-hidden="true">Key</div>
+
+  <section class="legend" aria-label="Key to the plate">
+    <ol>
+      <li class="row">
+        <span class="sym s-fold" aria-hidden="true"><i></i></span>
+        <span class="name">Fold</span>
+        <span class="code">01</span>
+      </li>
+      <li class="row">
+        <span class="sym s-plate" aria-hidden="true"><i class="b"></i><i class="k"></i></span>
+        <span class="name">Plate</span>
+        <span class="code">02</span>
+      </li>
+      <li class="row">
+        <span class="sym s-datum" aria-hidden="true"><i></i></span>
+        <span class="name">Datum</span>
+        <span class="code">03</span>
+      </li>
+      <li class="row">
+        <span class="sym s-survey" aria-hidden="true">
+          <svg viewBox="0 0 22 22"><g id="mini"><path d="M11 0v6.4M11 15.6v6.4M0 11h6.4M15.6 11h6.4"/><rect x="9.6" y="9.6" width="2.8" height="2.8" stroke="none"/></g></svg>
+        </span>
+        <span class="name">Survey</span>
+        <span class="code live" id="coord">61·44</span>
+      </li>
+      <li class="row">
+        <span class="sym s-index" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="name">Index</span>
+        <span class="code">05</span>
+      </li>
+    </ol>
+  </section>
+
+  <div class="scale" aria-hidden="true">
+    <div class="cap micro">Scale</div>
+    <div class="srun">
+      <div class="sbar"><i></i><i></i><i></i><i></i></div>
+      <div class="sticks">
+        <span style="left:0">0</span><span style="left:25%">10</span><span style="left:50%">20</span>
+        <span style="left:75%">30</span><span style="left:100%">40</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="look"><b>067</b><span>100</span></div>
+  <div class="credit micro">Fashion Editorial</div>
+
+  <div class="reg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <div class="xh" id="xh" aria-hidden="true">
+    <i class="xhv" id="xhv"></i><i class="xhh" id="xhh"></i>
+    <svg class="ret" id="ret" viewBox="0 0 27 27">
+      <path d="M13.5 0v8M13.5 19v8M0 13.5h8M19 13.5h8"/>
+      <rect x="11.8" y="11.8" width="3.4" height="3.4" stroke="none"/>
+    </svg>
+  </div>
+</main>
+
+<script>
+(() => {
+  const page = document.getElementById('page');
+  const fold = document.getElementById('fold');
+  const grid = document.getElementById('grid');
+  const knock = document.getElementById('knock');
+  const refs = document.getElementById('refs');
+  const meas = document.createElement('canvas').getContext('2d');
+  const display = document.getElementById('display');
+  const datum = document.getElementById('datum');
+  const mini = document.getElementById('mini');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const W = () => page.clientWidth, H = () => page.clientHeight;
+
+  /* ---- fit the word to the column, sit it on the datum ---- */
+  function fitWord() {
+    const w = W(), h = H();
+    const left = document.querySelector('.kicker').getBoundingClientRect().left;
+    const fr = fold.getBoundingClientRect();
+    const foldX = fr.x - 1;
+    const target = foldX - left - 2;
+
+    display.style.fontSize = '200px';
+    const base = display.querySelector('.imp').offsetWidth || 1;
+    let fs = 200 * target / base;
+    display.style.fontSize = fs + 'px';
+    const got = display.querySelector('.imp').offsetWidth || 1;
+    fs *= target / got;
+    display.style.fontSize = fs.toFixed(2) + 'px';
+
+    /* baseline sits a hair above the datum rule */
+    const datumY = h * (w <= 700 ? 0.665 : 0.674);
+    display.style.bottom = Math.max(0, h - datumY + 4) + 'px';
+
+    /* graticule */
+    const cols = 8, mt = h * (w <= 700 ? 0.019 : 0.062), mb = h * (w <= 700 ? 0.017 : 0.054);
+    let g = '';
+    for (let i = 1; i < cols; i++) {
+      const x = left + (foldX - left) * (i / cols);
+      g += `<i style="left:${x.toFixed(1)}px;top:${mt.toFixed(0)}px;bottom:${mb.toFixed(0)}px"></i>`;
+    }
+    grid.innerHTML = g;
+
+    /* the same grid, printed over the solid of the word */
+    meas.font = `italic 400 ${fs.toFixed(1)}px "Instrument Serif"`;
+    const ink = meas.measureText('atlas');
+    const baseY = parseFloat(display.style.bottom) ? h - parseFloat(display.style.bottom) - fs * 0.02 : h * 0.674;
+    const asc = (ink.actualBoundingBoxAscent || fs * 0.73), dsc = (ink.actualBoundingBoxDescent || 0);
+    const top = baseY - Math.max(asc * 1.06, fs * 0.72);
+    const ht = Math.max(asc, fs * 0.7) + dsc + 10;
+    let k = '';
+    for (let i = 1; i < cols; i++) {
+      const x = left + (foldX - left) * (i / cols);
+      k += `<i style="left:${x.toFixed(1)}px;top:${top.toFixed(1)}px;height:${ht.toFixed(1)}px"></i>`;
+    }
+    knock.innerHTML = k;
+
+    /* grid references along the foot of the plate */
+    let rf = '';
+    for (let i = 1; i < cols; i++) {
+      const x = left + (foldX - left) * (i / cols);
+      rf += `<span style="left:${x.toFixed(1)}px;top:${(h - mb - 16).toFixed(1)}px">${String(i).padStart(2, '0')}</span>`;
+    }
+    refs.innerHTML = rf;
+
+    /* datum ticks */
+    let d = '';
+    for (let i = 0; i <= cols; i++) {
+      const x = (foldX - left) * (i / cols);
+      const tall = i === 0 || i === cols;
+      d += `<b class="tk${tall ? ' tall' : ''}" style="left:${x.toFixed(1)}px"></b>`;
+    }
+    datum.innerHTML = d;
+
+    /* fold ticks */
+    let t = '';
+    const n = w <= 700 ? 11 : 15;
+    for (let i = 1; i < n; i++) {
+      const y = h * (i / n), long = i % 5 === 0;
+      t += `<b class="ft${i % 2 ? '' : ' l'}" style="top:${y.toFixed(1)}px;${long ? 'width:11px' : ''}"></b>`;
+    }
+    fold.innerHTML = t;
+  }
+
+  /* ---- the live survey ---- */
+  const xhv = document.getElementById('xhv');
+  const xhh = document.getElementById('xhh');
+  const ret = document.getElementById('ret');
+  const coord = document.getElementById('coord');
+  let tx = innerWidth * 0.35, ty = innerHeight * 0.55;
+  let cx = tx, cy = ty, lastIn = -1e9, touched = false;
+  let prevTxt = '';
+
+  addEventListener('pointermove', (e) => {
+    tx = e.clientX; ty = e.clientY; lastIn = performance.now(); touched = true;
+  }, { passive: true });
+
+  function frame(now) {
+    const idle = now - lastIn > 3200;
+    if (!reduce && (idle || !touched)) {
+      const k = touched ? Math.min(1, (now - lastIn - 3200) / 2400) : 1;
+      const dxx = W() * 0.33 + Math.cos(now * 0.00021) * W() * 0.12;
+      const dyy = H() * 0.52 + Math.sin(now * 0.00017) * H() * 0.14;
+      tx += (dxx - tx) * 0.025 * k;
+      ty += (dyy - ty) * 0.025 * k;
+    }
+    cx += (tx - cx) * 0.13;
+    cy += (ty - cy) * 0.13;
+
+    xhv.style.transform = `translateX(${cx.toFixed(2)}px)`;
+    xhh.style.transform = `translateY(${cy.toFixed(2)}px)`;
+    ret.style.transform = `translate(${cx.toFixed(2)}px,${cy.toFixed(2)}px)`;
+
+    const ex = Math.round((cx / W()) * 99), ny = Math.round((cy / H()) * 99);
+    const txt = String(Math.max(0, ex)).padStart(2, '0') + '·' + String(Math.max(0, ny)).padStart(2, '0');
+    if (txt !== prevTxt) { coord.textContent = txt; prevTxt = txt; }
+
+    const mx = ((cx / W()) - 0.5) * 7.2, my = ((cy / H()) - 0.5) * 7.2;
+    mini.setAttribute('transform', `translate(${mx.toFixed(2)} ${my.toFixed(2)})`);
+
+    requestAnimationFrame(frame);
+  }
+
+  fitWord();
+  addEventListener('resize', fitWord);
+  document.fonts.ready.then(fitWord);
+  requestAnimationFrame((t) => { cx = tx; cy = ty; frame(t); });
+})();
+</script>
+</body>
+</html>
