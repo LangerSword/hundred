@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>015 — Standpipe</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --field:#E7E2E9;
+  --ink:#2D2131;
+  --acid:#44D317;
+  --violet:#622277;
+  --micro:10.6px;
+  --tx:10vw;
+  --tw:47vw;
+  --base:81vh;
+  --px:70vw;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--field)}
+body{
+  font-family:"Space Grotesk",system-ui,sans-serif;color:var(--ink);
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+}
+.sheet{position:fixed;inset:0;overflow:hidden;background:var(--field);isolation:isolate}
+
+/* ---------- the standpipe ---------- */
+.tube{
+  position:absolute;left:var(--tx);width:var(--tw);top:0;height:var(--base);
+  background:var(--field);overflow:hidden;z-index:3;
+  border-left:18px solid var(--ink);border-right:8px solid var(--ink);
+}
+.type{position:absolute;left:0;top:0;width:100%;z-index:1}
+.type div{
+  font-family:"Space Grotesk",sans-serif;font-weight:700;
+  line-height:.945;white-space:nowrap;color:var(--ink);
+}
+.water{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--acid);z-index:2}
+.grad{position:absolute;inset:0;z-index:4;pointer-events:none}
+.grad i{position:absolute;left:0;right:0;height:2px;background:var(--ink);opacity:.6}
+.surface{position:absolute;left:0;right:0;height:5px;background:var(--ink);z-index:6}
+
+/* ---------- plinth ---------- */
+.plinth{position:absolute;left:0;width:calc(var(--tx) + var(--tw) + 6vw);top:var(--base);height:16px;background:var(--ink);z-index:6}
+.stem{position:absolute;left:calc(var(--tx) + 11vw);width:calc(var(--tw) - 22vw);top:calc(var(--base) + 16px);bottom:0;background:var(--ink);z-index:6}
+
+/* ---------- measure gutter ---------- */
+.gutter{position:absolute;left:calc(var(--tx) + var(--tw) + 5px);width:calc(var(--px) - var(--tx) - var(--tw) - 5px);top:0;height:var(--base);z-index:7}
+.gutter b{position:absolute;left:0;width:30px;height:1px;background:var(--ink);opacity:.85}
+.gutter b.minor{width:14px;opacity:.4}
+.gutter span{position:absolute;left:39px;transform:translateY(-50%);font-size:10.5px;font-weight:500;letter-spacing:.12em}
+
+/* the live dimension */
+.vdim{position:absolute;width:1px;background:var(--ink);z-index:8;left:calc(var(--px) - 1.9vw);top:0}
+.vdim::before,.vdim::after{content:"";position:absolute;left:-5px;width:11px;height:1px;background:var(--ink)}
+.vdim::before{top:0}.vdim::after{bottom:0}
+.vdimk{position:absolute;left:calc(var(--px) - 5.2vw);z-index:9;
+  font-size:9.5px;font-weight:500;letter-spacing:.14em;white-space:nowrap;
+  background:var(--field);padding:2px 4px;transform:translate(-100%,-50%)}
+
+/* ---------- the missing water ---------- */
+.deficit{position:absolute;left:var(--px);right:0;top:0;height:0;background:var(--violet);z-index:2;border-left:3px solid var(--ink)}
+.colmeasure{position:absolute;left:var(--px);right:0;top:0;height:var(--base);z-index:3;pointer-events:none}
+.colmeasure i{position:absolute;left:0;right:0;height:1px;background:var(--ink);opacity:.12}
+.colm2{position:absolute;left:var(--px);right:0;top:0;height:var(--base);z-index:4;pointer-events:none}
+.colm2 i{position:absolute;left:0;right:0;height:1px;background:var(--field);opacity:.22}
+
+/* ---------- level ---------- */
+.levelline{position:absolute;left:calc(var(--tx) + var(--tw) + 8px);right:calc(100% - var(--px));height:8px;background:var(--ink);z-index:7}
+.levelline2{position:absolute;left:var(--px);right:0;height:8px;background:var(--field);z-index:7}
+
+/* ---------- labels ---------- */
+.lbl{position:absolute;z-index:8;font-size:var(--micro);font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;line-height:1.55;white-space:nowrap;transition:color .18s}
+.lbl em{font-style:normal;opacity:.55}
+.hd{left:1.7vw;top:2.7vh}
+.mv{left:1.7vw;bottom:calc(2.5vh + 3.2em)}
+.ft{left:1.7vw;bottom:2.5vh}
+.ft2{left:1.7vw;bottom:calc(2.5vh + 1.6em)}
+.dl{left:calc(var(--px) + 1.7vw);top:2.7vh;color:var(--field)}
+.dl2{left:calc(var(--px) + 1.7vw);top:calc(2.7vh + 1.6em);color:var(--field)}
+.lbl.dl.on,.lbl.dl2.on{color:var(--ink)}
+
+@media (max-width:700px){
+  :root{--tx:0vw;--tw:71vw;--base:76vh;--px:80vw;--micro:9px}
+  .tube{border-left:0;border-right:5px solid var(--ink)}
+  .gutter{left:calc(71vw + 5px);width:calc(9vw - 5px)}
+  .gutter b{width:10px}
+  .gutter b.minor{width:5px}
+  .gutter span{left:15px;font-size:7.5px;letter-spacing:.08em}
+  .vdim,.vdimk{display:none}
+  .levelline{left:calc(71vw + 8px);right:20vw;height:5px}
+  .levelline2{left:80vw;height:5px}
+  .plinth{left:0;width:76vw;height:12px}
+  .stem{left:22vw;width:34vw;top:calc(var(--base) + 12px)}
+  .deficit{border-left:2px solid var(--ink)}
+  .hd{left:3vw;top:auto;bottom:calc(2.3vh + 1.5em)}
+  .mv{left:3vw;top:auto;bottom:2.3vh}
+  .ft{left:auto;right:3vw;bottom:2.3vh;text-align:right}
+  .ft2{display:none}
+  .en{display:none}
+  .dl{left:auto;right:3vw;top:auto;bottom:calc(2.3vh + 1.5em);text-align:right;color:var(--ink)}
+  .dl2{display:none}
+}
+</style>
+</head>
+<body>
+<main class="sheet">
+  <section class="tube" id="tube">
+    <h1 class="type" id="type" aria-label="Droog"></h1>
+    <div class="water" id="water" aria-hidden="true"></div>
+    <div class="grad" id="grad" aria-hidden="true"></div>
+    <div class="surface" id="surface" aria-hidden="true"></div>
+  </section>
+
+  <div class="plinth" aria-hidden="true"></div>
+  <div class="stem" aria-hidden="true"></div>
+
+  <div class="gutter" id="gutter" aria-hidden="true"></div>
+  <div class="vdim" id="vdim" aria-hidden="true"></div>
+  <div class="vdimk" id="vdimk">12</div>
+
+  <div class="colmeasure" id="colmeasure" aria-hidden="true"></div>
+  <div class="colm2" id="colm2" aria-hidden="true"></div>
+  <div class="deficit" id="deficit" aria-hidden="true"></div>
+  <div class="levelline" id="levelline" aria-hidden="true"></div>
+  <div class="levelline2" id="levelline2" aria-hidden="true"></div>
+
+  <div class="lbl hd">Stand pipe</div>
+  <div class="lbl mv"><em>droogte<span class="en"> / drought</span></em></div>
+  <div class="lbl ft">015 / 100</div>
+  <div class="lbl ft2"><em>The Hundred</em></div>
+
+  <div class="lbl dl" id="dl1">Missing water</div>
+  <div class="lbl dl2" id="dl2"><em>De Stijl 1917</em></div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const tube = $('tube'), water = $('water'), grad = $('grad'), type = $('type'), surface = $('surface');
+  const gutter = $('gutter'), deficit = $('deficit'), levelline = $('levelline');
+  const dl1 = $('dl1'), dl2 = $('dl2'), vdim = $('vdim'), vdimk = $('vdimk'), colmeasure = $('colmeasure'), levelline2 = $('levelline2'), colm2 = $('colm2');
+  const ROWS = 12;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let H = 0;
+
+
+  function fitType() {
+    const cs = getComputedStyle(tube);
+    const inner = tube.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    const tubeH = H > 0 ? H : 1;
+    const cv = document.createElement('canvas').getContext('2d');
+    cv.font = '700 100px "Space Grotesk"';
+    cv.letterSpacing = '-6px';
+    const mm = cv.measureText('DROOG');
+    const inkW = mm.actualBoundingBoxRight + mm.actualBoundingBoxLeft;
+    const fs = 100 * inner / inkW;
+    const shift = mm.actualBoundingBoxLeft * fs / 100;
+
+    const lineH = Math.round(fs * 0.945);
+    const n = Math.ceil(tubeH / lineH) + 1;
+    type.innerHTML = Array.from({ length: n }, () => '<div>DROOG</div>').join('');
+    type.style.fontSize = fs + 'px';
+    type.style.letterSpacing = (-0.06 * fs) + 'px';
+    type.style.top = (-lineH * 0.45) + 'px';
+    [...type.children].forEach((d) => { d.style.marginLeft = shift + 'px'; });
+  }
+
+  function layout() {
+    H = tube.clientHeight;
+    fitType();
+    grad.innerHTML = Array.from({ length: ROWS - 1 }, (_, i) =>
+      `<i style="top:${(H * (i + 1) / ROWS).toFixed(1)}px"></i>`).join('');
+    gutter.innerHTML = Array.from({ length: ROWS * 2 + 1 }, (_, i) => {
+      const y = H * i / (ROWS * 2), maj = i % 2 === 0;
+      return `<b class="${maj ? '' : 'minor'}" style="top:${y.toFixed(1)}px"></b>` +
+        (i % 6 === 0 ? `<span style="top:${y.toFixed(1)}px">${i / 2}</span>` : '');
+    }).join('');
+    const rowsv = Array.from({ length: ROWS - 1 }, (_, i) =>
+      `<i style="top:${(H * (i + 1) / ROWS).toFixed(1)}px"></i>`).join('');
+    colmeasure.innerHTML = rowsv;
+    colm2.innerHTML = rowsv;
+    paint();
+  }
+
+  let target = 0, shown = 0, lastMove = -1e9;
+  const snap = (v) => Math.round(v * ROWS) / ROWS;
+
+  addEventListener('pointermove', (e) => {
+    target = Math.max(0, Math.min(1, 1 - e.clientY / innerHeight));
+    lastMove = performance.now();
+  }, { passive: true });
+
+  function paint() {
+    const q = Math.max(1 / ROWS, snap(shown));
+    const wh = q * H;
+    water.style.height = wh.toFixed(1) + 'px';
+    surface.style.top = (H - wh - 5).toFixed(1) + 'px';
+    const dh = H - wh;
+    deficit.style.height = dh.toFixed(1) + 'px';
+    levelline.style.top = (dh - 1).toFixed(1) + 'px';
+    levelline2.style.top = (dh - 1).toFixed(1) + 'px';
+    vdim.style.height = dh.toFixed(1) + 'px';
+    vdimk.style.top = (dh - 1) + 'px';
+    vdimk.textContent = (Math.round(dh / H * ROWS * 10) / 10).toString();
+    const cut = dh < dl2.getBoundingClientRect().bottom - tube.getBoundingClientRect().top;
+    dl1.classList.toggle('on', cut);
+    dl2.classList.toggle('on', cut);
+  }
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(64, now - prev); prev = now;
+    if (now - lastMove > 1700) target = Math.max(1 / ROWS, target - dt * 0.00024);
+    const k = reduce ? 1 : 1 - Math.pow(0.0015, dt / 1000);
+    shown += (target - shown) * k;
+    if (Math.abs(target - shown) < 0.0005) shown = target;
+    paint();
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
