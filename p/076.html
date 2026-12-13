@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>076 — A Prayer</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --bg:#272420;
+  --paper:#e3e1de;
+  --amber:#e5b06c;
+  --mint:#59cf9b;
+  --b1:8.5vh;
+  --b2:58vh;
+  --b3:16vh;
+  --b4:17.5vh;
+  --m:2.7vw;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{
+  font-family:"Instrument Sans",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.page{
+  display:grid;
+  grid-template-rows:var(--b1) var(--b2) var(--b3) var(--b4);
+  height:100vh;height:100dvh;
+  background:var(--bg);
+}
+.band{position:relative;overflow:hidden}
+.b1,.b4{background:var(--bg);color:var(--paper)}
+.b2{background:var(--paper);color:var(--bg)}
+.b3{background:var(--amber);color:var(--bg)}
+
+.t{
+  font-size:10px;font-weight:500;letter-spacing:.32em;text-transform:uppercase;
+  white-space:nowrap;
+}
+
+/* ---------- band 1 : masthead ---------- */
+.b1{display:flex;align-items:center;gap:0 2.2vw;padding:0 var(--m)}
+.b1 .ln{flex:1;height:1px;background:currentColor;opacity:.34}
+
+/* ---------- band 2 : the plate ---------- */
+#dia{position:absolute;inset:0;width:100%;height:100%;display:block}
+#dia text{font-family:"Instrument Sans",sans-serif}
+
+/* ---------- band 3 : the gauge ---------- */
+.b3{display:flex;align-items:flex-end;padding-right:var(--m)}
+.g{flex:none;height:100%;display:flex;align-items:flex-end;padding-left:var(--m)}
+.lab{font-size:10px;font-weight:500;letter-spacing:.32em;text-transform:uppercase;white-space:nowrap}
+.tw{
+  flex:1;height:100%;display:flex;flex-direction:column;justify-content:space-between;
+  border-left:1px solid rgba(39,36,32,.34);padding:calc(var(--b3)*.13) 0 0 calc(var(--m)*.55);
+}
+.fig{
+  display:block;
+  font-family:"Space Grotesk",sans-serif;font-weight:500;
+  font-size:calc(var(--b3)*1.3);
+  line-height:1;letter-spacing:-.035em;
+  transform:translateY(.135em);
+}
+.tally{height:56%;display:flex;gap:0 7px;align-items:flex-end}
+.tally .grp{flex:1;height:100%;display:grid;grid-template-columns:repeat(27,1fr);gap:0 3px;align-items:end}
+.tally i{display:block;height:100%;background:rgba(39,36,32,.22);transition:background .3s linear}
+.tally i.on{background:var(--bg)}
+.tally i.now{background:var(--bg)}
+
+/* ---------- band 4 : credits ---------- */
+.cred{
+  position:absolute;left:var(--m);right:var(--m);bottom:3.6vh;
+  display:grid;grid-template-columns:1.1fr .95fr .8fr .8fr;gap:0 3vw;
+}
+.c{border-top:1px solid rgba(227,225,222,.34);padding-top:13px;display:flex;flex-direction:column;gap:7px}
+.c em{font-style:normal;font-size:9.5px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;opacity:.68}
+.c b{font-weight:500;font-size:12px;letter-spacing:.22em;text-transform:uppercase;white-space:nowrap}
+.c b.live{color:var(--mint);letter-spacing:.16em}
+
+/* ---------- svg language ---------- */
+#dia .hair{stroke:var(--bg);fill:none;stroke-width:1;opacity:.5}
+#dia .dim{stroke:var(--bg);fill:none;stroke-width:1;opacity:.9}
+#dia .guide{stroke:var(--bg);stroke-width:1;opacity:.22}
+#dia .thread{stroke:var(--bg);fill:none;stroke-width:2.4;opacity:1}
+#dia .b{fill:var(--paper);stroke:var(--bg);stroke-width:1.4;transition:fill .34s ease}
+#dia .b.on{fill:var(--bg)}
+#dia .b.now{fill:var(--mint);stroke:var(--mint)}
+#dia .b.q{fill:var(--amber);stroke:var(--amber);stroke-width:1.7}
+#dia .b.q.now{fill:var(--mint);stroke:var(--mint)}
+#dia .ql{font-size:10px;font-weight:500;letter-spacing:.24em;fill:var(--bg)}
+#dia .dl{font-size:11px;font-weight:500;letter-spacing:.2em;fill:var(--bg)}
+#dia .big{font-family:"Space Grotesk",sans-serif;font-weight:500;letter-spacing:-.03em;fill:var(--bg)}
+#dia .mark{stroke:var(--bg);stroke-width:1;opacity:.7}
+#dia #needle{stroke:var(--mint);stroke-width:1;opacity:.55;stroke-dasharray:2 4}
+#dia #curHead{fill:var(--mint)}
+#dia #curRing{fill:none;stroke:var(--mint);stroke-width:1.6}
+#dia #curDot{fill:var(--mint)}
+
+@media (max-width:760px){
+  :root{--b1:7vh;--b2:50vh;--b3:18vh;--b4:25vh;--m:5vw}
+  .t{font-size:9px;letter-spacing:.22em}
+  .b1{gap:0 4vw}
+  .lab{font-size:9px;letter-spacing:.24em}
+  .b3{padding-right:var(--m)}
+  .g{height:100%}
+  .fig{font-size:calc(var(--b3)*.78);transform:translateY(.1em)}
+  .tw{flex:1;justify-content:flex-end;gap:9px;padding:calc(var(--b3)*.1) 0 0 4.5vw}
+  .lab{font-size:8.5px;letter-spacing:.22em}
+  .tally{height:64%;gap:0 5px}
+  .tally .grp{grid-template-columns:1fr;grid-template-rows:repeat(27,1fr);gap:1.5px 0}
+  .cred{grid-template-columns:1fr 1fr;gap:18px 8vw;bottom:4.4vh}
+  .c{padding-top:10px;gap:5px}
+  .c em{font-size:8.5px;letter-spacing:.24em}
+  .c b{font-size:10px;letter-spacing:.16em}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <h1 class="sr">A Prayer — one turn of a hundred and eight beads</h1>
+
+  <section class="band b1">
+    <span class="t">076</span>
+    <span class="ln"></span>
+    <span class="t">A Prayer</span>
+  </section>
+
+  <section class="band b2">
+    <svg id="dia" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+  </section>
+
+  <section class="band b3">
+    <div class="g">
+      <span class="fig" id="readout">001</span>
+    </div>
+    <div class="tw">
+      <span class="lab">Count</span>
+      <div class="tally" id="tally" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="band b4">
+    <div class="cred">
+      <div class="c"><em>The Hundred</em><b>One Turn</b></div>
+      <div class="c"><em>Movement</em><b>Film Poster</b></div>
+      <div class="c"><em>Ritual</em><b>Silent</b></div>
+      <div class="c"><em>Turn</em><b class="live" id="turn">01 / 04</b></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const plate = document.querySelector('.b2');
+  const dia = document.getElementById('dia');
+  const readout = document.getElementById('readout');
+  const turn = document.getElementById('turn');
+  const tally = document.getElementById('tally');
+
+  const BEADS = 108, QUARTER = 27, STEP = 1150;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let G = null, beads = [], segs = [], segLens = [], notch = [];
+  let pos = reduce ? 34 : 0, target = pos, lastPtr = -1e9, lastStep = 0, renew = 0, shown = -1;
+
+  /* ---------------- geometry ---------------- */
+  function layout() {
+    const W = plate.clientWidth, H = plate.clientHeight;
+    const M = W < 760;
+    const rows = M ? 6 : 4, per = BEADS / rows;
+    const x0 = W * (M ? 0.125 : 0.07);
+    const padTop = H * (M ? 0.2 : 0.255);
+    const padBot = H * (M ? 0.16 : 0.205);
+    const dy = (H - padTop - padBot) / (rows - 1);
+    const x1 = Math.min(W * (M ? 0.875 : 0.895), W - (M ? 12 : 46) - dy / 2 - 24);
+    const sx = (x1 - x0) / (per - 1);
+    const r = Math.max(3, Math.min(9.2, Math.min(sx * 0.28, dy * 0.17)));
+    const rp = dy / 2;
+
+    const pts = [];
+    for (let ri = 0; ri < rows; ri++) {
+      const y = padTop + ri * dy, dir = ri % 2 === 0 ? 1 : -1;
+      for (let c = 0; c < per; c++) {
+        pts.push({ x: dir > 0 ? x0 + c * sx : x1 - c * sx, y, ri, c });
+      }
+    }
+
+    // segments between beads, with the turn sampled
+    segs = [];
+    for (let i = 0; i < BEADS - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      if (a.ri === b.ri) { segs.push([a, b]); continue; }
+      const sweep = a.ri % 2 === 0 ? 1 : -1;
+      const cy = (a.y + b.y) / 2, out = [];
+      for (let s = 0; s <= 14; s++) {
+        const u = s / 14;
+        const ang = sweep > 0 ? -Math.PI / 2 + Math.PI * u : -Math.PI / 2 - Math.PI * u;
+        out.push({ x: a.x + Math.cos(ang) * rp, y: cy + Math.sin(ang) * rp });
+      }
+      segs.push(out);
+    }
+    segLens = segs.map((seg) => {
+      const L = [0];
+      for (let i = 1; i < seg.length; i++) {
+        L.push(L[i - 1] + Math.hypot(seg[i].x - seg[i - 1].x, seg[i].y - seg[i - 1].y));
+      }
+      return L;
+    });
+
+    G = { W, H, M, rows, per, x0, x1, padTop, padBot, dy, sx, r, rp, pts };
+    draw();
+    paint(Math.max(0, Math.floor(pos)));
+  }
+
+  function at(f) {
+    f = Math.max(0, Math.min(BEADS - 1.0001, f));
+    const i = Math.floor(f), t = f - i;
+    const seg = segs[i], L = segLens[i], total = L[L.length - 1];
+    const want = total * t;
+    let k = 1;
+    while (k < L.length - 1 && L[k] < want) k++;
+    const span = L[k] - L[k - 1] || 1;
+    const u = (want - L[k - 1]) / span;
+    return {
+      x: seg[k - 1].x + (seg[k].x - seg[k - 1].x) * u,
+      y: seg[k - 1].y + (seg[k].y - seg[k - 1].y) * u,
+    };
+  }
+
+  const n = (v) => v.toFixed(1);
+  const P = (p) => n(p.x) + ' ' + n(p.y);
+  const tri = (x, y, dir) =>
+    dir > 0
+      ? `<path d="M${n(x)} ${n(y)} l8 -3.4 l0 6.8 Z"/>`
+      : `<path d="M${n(x)} ${n(y)} l-8 -3.4 l0 6.8 Z"/>`;
+
+  /* ---------------- drawing ---------------- */
+  function draw() {
+    const { W, H, M, rows, per, x0, x1, padTop, dy, r, rp, pts } = G;
+    const q = (i) => i * QUARTER;
+    let s = '';
+
+    // full-bleed rules bracketing the plate
+    s += `<g class="guide">
+      <line x1="-20" y1="${n(H * 0.072)}" x2="${W + 20}" y2="${n(H * 0.072)}"/>
+      <line x1="-20" y1="${n(H * 0.958)}" x2="${W + 20}" y2="${n(H * 0.958)}"/>
+    </g>`;
+
+    // the cord
+    let d = 'M' + P(pts[0]);
+    for (let i = 0; i < BEADS - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      d += a.ri === b.ri ? 'L' + P(b) : `A${n(rp)} ${n(rp)} 0 0 ${a.ri % 2 === 0 ? 1 : 0} ${P(b)}`;
+    }
+    s += `<path class="thread" d="${d}"/>`;
+
+    // the needle sits behind the beads
+    s += `<line id="needle" x1="0" y1="${n(H * 0.072)}" x2="0" y2="${n(H * 0.958)}" vector-effect="non-scaling-stroke"/>`;
+
+    // dimension chain over the first row
+    const dimY = padTop - (M ? 30 : 40);
+    const ax = pts[0].x, bx = pts[per - 1].x;
+    s += `<g class="dim">
+      <line x1="${n(ax)}" y1="${n(dimY)}" x2="${n(bx)}" y2="${n(dimY)}"/>
+      <line x1="${n(ax)}" y1="${n(dimY - 6)}" x2="${n(ax)}" y2="${n(dimY + 6)}"/>
+      <line x1="${n(bx)}" y1="${n(dimY - 6)}" x2="${n(bx)}" y2="${n(dimY + 6)}"/>
+    </g>`;
+    s += `<g fill="var(--bg)">${tri(ax, dimY, -1)}${tri(bx, dimY, 1)}</g>`;
+    s += `<text class="dl" x="${n((ax + bx) / 2)}" y="${n(dimY - 9)}" text-anchor="middle">27</text>`;
+
+    // vertical bracket down the right edge
+    const vx = W - (M ? 11 : 32);
+    const y0 = pts[0].y, y1 = pts[(rows - 1) * per].y;
+    s += `<g class="dim">
+      <line x1="${n(vx)}" y1="${n(y0)}" x2="${n(vx)}" y2="${n(y1)}"/>
+      ${Array.from({ length: rows }, (_, i) => `<line x1="${n(vx - 5)}" y1="${n(y0 + i * dy)}" x2="${n(vx + 5)}" y2="${n(y0 + i * dy)}"/>`).join('')}
+    </g>`;
+    if (!M) s += `<text class="dl" x="${n(vx)}" y="${n(y0 - 10)}" text-anchor="end">&#215;4</text>`;
+
+    // quarter ticks and index numerals, each pinned to its bead
+    for (let k = 0; k < 4; k++) {
+      const p = pts[q(k)];
+      const up = p.ri < rows - 1 || rows < 4;
+      const ty = up ? p.y - r - 15 : p.y + r + 18;
+      const ax2 = p.x > W * 0.72 ? p.x + r : p.x < W * 0.28 ? p.x - r : p.x;
+      s += `<line class="hair" x1="${n(ax2)}" y1="${n(up ? p.y - r - 3 : p.y + r + 3)}" x2="${n(ax2)}" y2="${n(up ? ty + 4 : ty - 9)}"/>`;
+      const anch = p.x > W * 0.72 ? 'end' : p.x < W * 0.28 ? 'start' : 'middle';
+      const lx = anch === 'end' ? p.x + r : anch === 'start' ? p.x - r : p.x;
+      s += `<text class="ql" x="${n(lx)}" y="${n(ty)}" text-anchor="${anch}">${String(k + 1).padStart(2, '0')}</text>`;
+    }
+
+    // the total, set against the amber count below
+    const fs = M ? 17 : Math.max(18, W * 0.0175);
+    s += `<line class="hair" x1="${n(x0)}" y1="${n(H * 0.878)}" x2="${n(x0 + fs * 2.4)}" y2="${n(H * 0.878)}"/>`;
+    s += `<text class="big" x="${n(x0)}" y="${n(H * 0.972)}" font-size="${n(fs)}">108</text>`;
+
+    // corner register marks
+    const cm = M ? 9 : 13, cp = M ? 10 : 16;
+    s += `<g class="mark">
+      <path d="M${cp} ${cp + cm}V${cp}H${cp + cm}"/>
+      <path d="M${W - cp} ${cp + cm}V${cp}H${W - cp - cm}"/>
+      <path d="M${cp} ${H - cp - cm}V${H - cp}H${cp + cm}"/>
+      <path d="M${W - cp} ${H - cp - cm}V${H - cp}H${W - cp - cm}"/>
+    </g>`;
+
+    // beads
+    s += '<g id="bs"></g>';
+
+    // cursor
+    s += `<g id="cur">
+      <circle id="curRing" r="${n(r + 6)}"/>
+      <circle id="curDot" r="${n(Math.max(1.6, r * 0.34))}"/>
+    </g>`;
+    s += `<path id="curHead" d="M0 ${n(H * 0.072)} l-4.5 -8 h9 Z"/>`;
+
+    dia.innerHTML = s;
+
+    const bs = dia.querySelector('#bs');
+    beads = pts.map((p, i) => {
+      const c = document.createElementNS(NS, 'circle');
+      const isQ = i % QUARTER === 0;
+      c.setAttribute('cx', n(p.x));
+      c.setAttribute('cy', n(p.y));
+      c.setAttribute('r', n(isQ ? r * 1.5 : r));
+      c.setAttribute('class', 'b' + (isQ ? ' q' : ''));
+      bs.appendChild(c);
+      return c;
+    });
+    shown = -1;
+  }
+
+  /* ---------------- state ---------------- */
+  function paint(i) {
+    if (i === shown) return;
+    shown = i;
+    for (let k = 0; k < beads.length; k++) {
+      const el = beads[k];
+      el.classList.toggle('on', k < i);
+      el.classList.toggle('now', k === i);
+    }
+    for (let k = 0; k < notch.length; k++) {
+      notch[k].classList.toggle('on', k < i);
+      notch[k].classList.toggle('now', k === i);
+    }
+    readout.textContent = String(Math.min(BEADS, i + 1)).padStart(3, '0');
+    turn.textContent = String(Math.floor(Math.min(i, BEADS - 1) / QUARTER) + 1).padStart(2, '0') + ' / 04';
+  }
+
+  function buildTally() {
+    tally.innerHTML = '';
+    notch = [];
+    for (let g = 0; g < 4; g++) {
+      const grp = document.createElement('div');
+      grp.className = 'grp';
+      for (let k = 0; k < QUARTER; k++) {
+        const i = document.createElement('i');
+        grp.appendChild(i);
+        notch.push(i);
+      }
+      tally.appendChild(grp);
+    }
+  }
+
+  /* ---------------- pointer ---------------- */
+  function onPoint(e) {
+    const b = plate.getBoundingClientRect();
+    const x = e.clientX - b.left, y = e.clientY - b.top;
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < G.pts.length; i++) {
+      const p = G.pts[i];
+      const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) * 1.6;
+      if (d < bd) { bd = d; best = i; }
+    }
+    target = best;
+    lastPtr = performance.now();
+  }
+  plate.addEventListener('pointermove', onPoint, { passive: true });
+  plate.addEventListener('pointerdown', onPoint, { passive: true });
+
+  /* ---------------- loop ---------------- */
+  let prev = 0;
+  function frame(now) {
+    if (!prev) prev = now;
+    prev = now;
+    const idle = now - lastPtr > 2300;
+
+    if (!reduce && idle && target < BEADS - 1 && now - lastStep > STEP) {
+      lastStep = now;
+      target += 1;
+    }
+    if (reduce) target = Math.min(BEADS - 1, Math.max(0, Math.round(pos)));
+
+    pos += (target - pos) * 0.16;
+
+    if (pos > BEADS - 1.02) {
+      if (!renew) { renew = now + 1500; }
+      else if (now > renew && idle) {
+        dia.style.transition = 'none';
+        dia.style.opacity = '0.25';
+        setTimeout(() => { pos = target = 0; paint(0); dia.style.transition = 'opacity .6s ease'; dia.style.opacity = '1'; }, 260);
+        renew = 0;
+        lastStep = now;
+      }
+    } else if (pos < BEADS - 2) renew = 0;
+
+    paint(Math.max(0, Math.min(BEADS - 1, Math.floor(pos + 0.0001))));
+
+    const c = at(pos);
+    const cur = document.getElementById('cur');
+    if (cur) {
+      cur.setAttribute('transform', `translate(${n(c.x)} ${n(c.y)})`);
+      const ring = document.getElementById('curRing');
+      ring.setAttribute('cy', '0');
+      const hd = document.getElementById('curHead');
+      hd.setAttribute('transform', `translate(${n(c.x)} 0)`);
+      const nd = document.getElementById('needle');
+      nd.setAttribute('x1', n(c.x));
+      nd.setAttribute('x2', n(c.x));
+    }
+    requestAnimationFrame(frame);
+  }
+
+  buildTally();
+  layout();
+  paint(Math.floor(pos));
+  addEventListener('resize', () => { layout(); paint(shown); });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
