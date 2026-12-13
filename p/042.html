@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>042 — Weft</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#3c362a;
+    --paper:#efece7;
+    --green:#49f361;
+    --rose:#da6c94;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--paper)}
+  body{font-family:"Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+  #bolt{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .lab{position:absolute;left:50%;z-index:3;white-space:nowrap;text-align:center;
+    transform:translate(-50%,-50%);pointer-events:none}
+  .eyebrow{font-size:9.5px;font-weight:500;letter-spacing:.46em;text-transform:uppercase;
+    color:rgba(239,236,231,.74)}
+  .folio{display:flex;align-items:center;gap:13px;font-size:11px;font-weight:500;
+    letter-spacing:.26em;color:var(--paper)}
+  .folio i{display:block;width:38px;height:1px;background:rgba(239,236,231,.55);position:relative}
+  .folio i::after{content:"";position:absolute;top:-2px;width:5px;height:5px;background:var(--rose)}
+  .folio i:first-child::after{right:0}
+  .folio i:last-child::after{left:0}
+  .sub{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:17px;
+    letter-spacing:.015em;color:var(--paper)}
+  .foot{font-size:9px;font-weight:500;letter-spacing:.34em;text-transform:uppercase;
+    color:rgba(239,236,231,.82)}
+  .rule{position:absolute;left:50%;transform:translateX(-50%);z-index:3;height:1px;
+    background:rgba(239,236,231,.28)}
+
+  @media (max-width:719px){
+    .eyebrow{font-size:8.5px;letter-spacing:.36em}
+    .folio{font-size:10px;gap:11px}
+    .folio i{width:26px}
+    .sub{font-size:14px}
+    .foot{font-size:8px;letter-spacing:.26em}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page" aria-label="Weft — a jacquard loom">
+  <canvas id="bolt" aria-hidden="true"></canvas>
+
+  <h1 class="sr">Weft: a bolt of cloth hung from a rod on one vertical axis, its warp combed above and fringed below, the word WEFT cut across both selvedges with its punched-card draft beneath.</h1>
+
+  <p class="lab eyebrow" id="eyebrow">The Hundred</p>
+  <p class="lab folio" id="folio"><i></i>042 / 100<i></i></p>
+  <div class="rule" id="r1"></div>
+  <p class="lab sub" id="sub">a jacquard loom</p>
+  <p class="lab foot" id="foot">Warp &middot; Shed &middot; Pick</p>
+</main>
+
+<script>
+(() => {
+  const BG = '#3c362a', PAPER = '#efece7', GREEN = '#49f361', ROSE = '#da6c94';
+  const cv = document.getElementById('bolt');
+  const ctx = cv.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const PITCH = 9;
+  const S = {};
+  let W = 0, H = 0, DPR = 1, mob = false, cx = 0;
+  let px = -9e4, py = -9e4, mx = -9e4, my = -9e4;
+  let glyphs = [], holes = null, t0 = performance.now();
+
+  /* ---------- geometry ---------- */
+  const halfAt = (y) => {
+    const t = Math.max(0, Math.min(1, (y - S.pTop) / (S.pHem - S.pTop)));
+    return Math.max(PITCH, Math.round(S.half * (1 - 0.03 * t) / PITCH) * PITCH);
+  };
+  const hemAt = (x) => {
+    const t = Math.min(1, Math.abs(x - cx) / S.half);
+    return Math.round((S.pHem + S.hemDrop * (1 - t)) / 3) * 3;
+  };
+  function boltPath() {
+    const p = new Path2D();
+    const hw = halfAt(S.pTop);
+    p.moveTo(cx - hw, S.pTop);
+    for (let y = S.pTop; y < S.pHem; y += PITCH) p.lineTo(cx - halfAt(y), y);
+    p.lineTo(cx - halfAt(S.pHem), S.pHem);
+    for (let x = cx - hw; x <= cx + hw; x += PITCH) p.lineTo(x, hemAt(x));
+    for (let y = S.pHem; y > S.pTop; y -= PITCH) p.lineTo(cx + halfAt(y), y);
+    p.lineTo(cx + hw, S.pTop);
+    p.closePath();
+    return p;
+  }
+  const liftX = (x) => Math.exp(-Math.pow((x - mx) / S.shedR, 2));
+  const liftY = (y) => Math.exp(-Math.pow((y - my) / (S.shedR * 0.62), 2));
+
+  /* ---------- the word, set and measured ---------- */
+  function setHero() {
+    const fam = '"Instrument Serif",Georgia,serif';
+    ctx.font = '100px ' + fam;
+    const capRatio = ctx.measureText('W').actualBoundingBoxAscent / 100;
+    S.heroSize = S.heroCap / capRatio;
+    ctx.font = S.heroSize.toFixed(2) + 'px ' + fam;
+    const adv = 'WEFT'.split('').map((c) => ctx.measureText(c).width);
+    const natural = adv.reduce((a, b) => a + b, 0);
+    S.track = Math.max(0, (S.heroW - natural) / 3);
+    glyphs = [];
+    let pen = cx - (natural + S.track * 3) / 2;
+    'WEFT'.split('').forEach((c, i) => {
+      glyphs.push({ c, x: pen });
+      pen += adv[i] + S.track;
+    });
+  }
+  function paintHero(color, clip) {
+    ctx.save();
+    if (clip) ctx.clip(clip);
+    ctx.font = S.heroSize.toFixed(2) + 'px "Instrument Serif",Georgia,serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = color;
+    for (const g of glyphs) ctx.fillText(g.c, g.x, S.heroBase);
+    ctx.restore();
+  }
+
+  /* ---------- the loom's draft of the word ---------- */
+  function buildDraft() {
+    const w = 480, h = 150, c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const p = c.getContext('2d');
+    p.fillStyle = '#000';
+    p.font = '100px "Instrument Serif",Georgia,serif';
+    p.font = (100 * 448 / p.measureText('WEFT').width).toFixed(1) + 'px "Instrument Serif",Georgia,serif';
+    const tw = p.measureText('WEFT').width;
+    p.fillText('WEFT', (w - tw) / 2, h * 0.76);
+    const d = p.getImageData(0, 0, w, h).data;
+    const cell = 9, out = [];
+    for (let y = 0; y + cell <= h; y += cell) {
+      for (let x = 0; x + cell <= w; x += cell) {
+        let s = 0, n = 0;
+        for (let j = 1; j < cell; j += 2) for (let i = 1; i < cell; i += 2) {
+          s += d[((y + j) * w + (x + i)) * 4 + 3]; n++;
+        }
+        if (s / n > 90) out.push({ x: (x + cell / 2) / w, y: (y + cell / 2) / h });
+      }
+    }
+    holes = out;
+    S.draftH = S.draftW * (h / w);
+    S.cellPx = S.draftW * (cell / w);
+    S.rows = Math.floor(h / cell);
+  }
+
+  /* ---------- the hang: the cloth turns away from the light ---------- */
+  function sheen(hw) {
+    const g = ctx.createLinearGradient(cx - hw, 0, cx + hw, 0);
+    g.addColorStop(0, 'rgba(60,54,42,.085)');
+    g.addColorStop(.16, 'rgba(60,54,42,.015)');
+    g.addColorStop(.46, 'rgba(60,54,42,0)');
+    g.addColorStop(.74, 'rgba(60,54,42,.03)');
+    g.addColorStop(1, 'rgba(60,54,42,.075)');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - hw, S.pTop, hw * 2, S.pHem + S.hemDrop - S.pTop);
+    const v = ctx.createLinearGradient(0, S.pTop, 0, S.pHem + S.hemDrop);
+    v.addColorStop(0, 'rgba(60,54,42,.05)');
+    v.addColorStop(.12, 'rgba(60,54,42,0)');
+    v.addColorStop(.86, 'rgba(60,54,42,0)');
+    v.addColorStop(1, 'rgba(60,54,42,.06)');
+    ctx.fillStyle = v;
+    ctx.fillRect(cx - hw, S.pTop, hw * 2, S.pHem + S.hemDrop - S.pTop);
+  }
+
+  /* ---------- paint ---------- */
+  function draw(now) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, W, H);
+
+    const path = boltPath();
+    const outside = new Path2D();
+    outside.rect(0, 0, W, H);
+    outside.addPath(path);
+    const hw = halfAt(S.pTop);
+
+    /* point paper */
+    ctx.strokeStyle = 'rgba(239,236,231,.04)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = (cx % PITCH) + .5; x < W; x += PITCH) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = .5; y < H; y += PITCH) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+
+    /* the cloth */
+    ctx.fillStyle = PAPER;
+    ctx.fill(path);
+
+    ctx.save();
+    ctx.clip(path);
+    ctx.beginPath();
+    for (let y = S.pTop; y < S.pHem + S.hemDrop; y += 3) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+    ctx.strokeStyle = 'rgba(60,54,42,.055)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.beginPath();
+    for (let x = cx - hw - PITCH * 6; x < cx + hw + PITCH * 6; x += PITCH) {
+      ctx.moveTo(x + .5, S.pTop); ctx.lineTo(x + .5, S.pHem + S.hemDrop);
+    }
+    ctx.strokeStyle = 'rgba(60,54,42,.062)';
+    ctx.stroke();
+    ctx.beginPath();
+    for (let y = S.pTop; y < S.pHem + S.hemDrop; y += 27) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+    ctx.strokeStyle = 'rgba(60,54,42,.085)';
+    ctx.stroke();
+    sheen(hw);
+
+    /* the shed: light through the lifted warp */
+    const glow = ctx.createRadialGradient(mx, my, 0, mx, my, S.shedR * 1.5);
+    glow.addColorStop(0, 'rgba(73,243,97,.09)');
+    glow.addColorStop(1, 'rgba(73,243,97,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    for (let k = -Math.ceil(hw / PITCH); k <= Math.ceil(hw / PITCH); k++) {
+      const x0 = cx + k * PITCH;
+      const gx = liftX(x0);
+      if (gx < 0.03) continue;
+      for (let i = 0; i < 14; i++) {
+        const ya = S.pTop + (S.pHem - S.pTop) * (i / 14);
+        const yb = S.pTop + (S.pHem - S.pTop) * ((i + 1) / 14);
+        const a = gx * liftY((ya + yb) / 2);
+        if (a < 0.02) continue;
+        const bow = Math.sign(k) * 20 * a;
+        ctx.beginPath();
+        ctx.moveTo(x0 + bow * Math.sin(Math.PI * (i / 14)), ya);
+        ctx.lineTo(x0 + bow * Math.sin(Math.PI * ((i + 1) / 14)), yb);
+        ctx.strokeStyle = 'rgba(73,243,97,' + (0.5 * a).toFixed(3) + ')';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    /* the locked selvedge */
+    ctx.strokeStyle = 'rgba(60,54,42,.22)';
+    ctx.beginPath();
+    for (let y = S.pTop + 6, i = 0; y < S.pHem; y += 18, i++) {
+      const o = i % 2 ? 1 : 0;
+      ctx.moveTo(cx - hw + 1.5, y); ctx.lineTo(cx - hw + 1.5 + 3.5, y + o);
+      ctx.moveTo(cx + hw - 1.5, y); ctx.lineTo(cx + hw - 1.5 - 3.5, y + o);
+    }
+    ctx.stroke();
+
+    /* selvedge strips */
+    ctx.fillStyle = 'rgba(60,54,42,.07)';
+    ctx.fillRect(cx - hw, S.pTop, PITCH, S.pHem - S.pTop);
+    ctx.fillRect(cx + hw - PITCH, S.pTop, PITCH, S.pHem - S.pTop);
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(60,54,42,.34)';
+    ctx.lineWidth = 1;
+    ctx.stroke(path);
+
+    /* fringe: the cut warp, its ends beaded */
+    for (let x = cx - hw + PITCH / 2, i = 0; x <= cx + hw; x += PITCH * 2, i++) {
+      const y0 = hemAt(x);
+      const len = 14 + 14 * Math.abs(Math.sin(i * 1.9 + 0.4));
+      ctx.beginPath();
+      ctx.moveTo(x + .5, y0 - 8);
+      ctx.quadraticCurveTo(x + 4, y0 + len * 0.4, x + 1.5, y0 + len);
+      ctx.strokeStyle = 'rgba(73,243,97,.34)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + 1.5, y0 + len + 1.5, 1.3, 0, 6.2832);
+      ctx.fillStyle = 'rgba(73,243,97,.5)';
+      ctx.fill();
+    }
+
+    /* the rod, its finials and the heddle comb */
+    const rodW = hw + (mob ? 14 : 26);
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(cx - rodW, S.rodY - 2, rodW * 2, 4);
+    ctx.fillRect(cx - rodW - 5, S.rodY - 6, 5, 12);
+    ctx.fillRect(cx + rodW, S.rodY - 6, 5, 12);
+    ctx.fillRect(cx - 3, S.rodY - 8, 6, 16);
+    ctx.strokeStyle = 'rgba(73,243,97,.6)';
+    ctx.beginPath();
+    for (let x = cx - hw + 6; x < cx + hw - 3; x += 24) {
+      ctx.moveTo(x + .5, S.rodY + 3);
+      ctx.lineTo(x + .5, S.pTop);
+    }
+    ctx.stroke();
+
+    /* the axis, above and below the cloth */
+    ctx.strokeStyle = 'rgba(73,243,97,.4)';
+    ctx.beginPath();
+    ctx.moveTo(cx + .5, S.pHem + (mob ? 44 : 74)); ctx.lineTo(cx + .5, S.axisBot);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(73,243,97,.55)';
+    ctx.beginPath();
+    ctx.moveTo(cx, S.axisBot + 2); ctx.lineTo(cx + 3.5, S.axisBot + 6.5);
+    ctx.lineTo(cx, S.axisBot + 11); ctx.lineTo(cx - 3.5, S.axisBot + 6.5);
+    ctx.closePath(); ctx.fill();
+
+    /* the word: cream in the field, ink on the cloth */
+    paintHero(PAPER, outside);
+    paintHero('#3c362a', path);
+
+    /* the pick: one weft laid across the cloth, the shuttle riding it */
+    const span = S.half + (mob ? 2 : 34);
+    const u = (((now - t0) / 1000) / 7) % 1;
+    const tri = reduce.matches ? 0.5 : (u < 0.5 ? u * 2 : 2 - u * 2);
+    const sx = cx - span + 2 * span * tri;
+    ctx.strokeStyle = 'rgba(218,108,148,.62)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - span, S.weftY);
+    ctx.lineTo(cx + span, S.weftY);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(sx, S.weftY);
+    if (mob) ctx.scale(0.8, 0.8);
+    ctx.beginPath();
+    ctx.moveTo(-23, 0);
+    ctx.quadraticCurveTo(-6, -9, 14, -4);
+    ctx.lineTo(23, 0);
+    ctx.lineTo(14, 4);
+    ctx.quadraticCurveTo(-6, 9, -23, 0);
+    ctx.fillStyle = ROSE;
+    ctx.fill();
+    ctx.restore();
+
+    /* the draft: punched holes, read one pick at a time */
+    const dw = S.draftW, dh = S.draftH, dx0 = cx - dw / 2, dy0 = S.draftTop;
+    const rowH = dh / S.rows;
+    let readRow = -1;
+    if (my > dy0 - rowH && my < dy0 + dh && Math.abs(mx - cx) < dw / 2 + 140) {
+      readRow = Math.max(0, Math.min(S.rows - 1, Math.floor((my - dy0) / rowH)));
+    }
+    if (readRow >= 0) {
+      ctx.strokeStyle = 'rgba(73,243,97,.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(dx0 - 14, dy0 + (readRow + .5) * rowH + .5);
+      ctx.lineTo(dx0 + dw + 14, dy0 + (readRow + .5) * rowH + .5);
+      ctx.stroke();
+    }
+    const r = S.cellPx * 0.31;
+    for (const h of holes) {
+      const x = dx0 + h.x * dw, y = dy0 + h.y * dh;
+      const row = Math.min(S.rows - 1, Math.floor(h.y * S.rows));
+      const lit = row === readRow;
+      ctx.beginPath();
+      ctx.arc(x, y, r + (lit ? 1.1 : 0), 0, 6.2832);
+      ctx.fillStyle = lit ? GREEN : 'rgba(60,54,42,.9)';
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(60,54,42,.32)';
+    ctx.beginPath();
+    for (const s of [-1, 1]) {
+      const x = cx + s * (dw / 2 + 9);
+      ctx.moveTo(x, dy0 - 3); ctx.lineTo(x, dy0 + dh + 3);
+      ctx.moveTo(x - s * 5, dy0 - 3); ctx.lineTo(x, dy0 - 3);
+      ctx.moveTo(x - s * 5, dy0 + dh + 3); ctx.lineTo(x, dy0 + dh + 3);
+    }
+    ctx.stroke();
+
+    /* selvedge gauges */
+    ctx.strokeStyle = 'rgba(239,236,231,.2)';
+    ctx.beginPath();
+    for (const s of (mob ? [] : [-1, 1])) {
+      const x = cx + s * (hw + 34) + .5;
+      ctx.moveTo(x, S.pTop); ctx.lineTo(x, S.pHem);
+      ctx.moveTo(x - 4, S.pTop); ctx.lineTo(x + 4, S.pTop);
+      ctx.moveTo(x - 4, S.pHem); ctx.lineTo(x + 4, S.pHem);
+    }
+    ctx.stroke();
+
+    /* punch marks at the page corners */
+    ctx.fillStyle = 'rgba(239,236,231,.4)';
+    for (const c of [[16, 16], [W - 16, 16], [16, H - 16], [W - 16, H - 16]]) {
+      ctx.beginPath(); ctx.arc(c[0], c[1], 2.2, 0, 6.2832); ctx.fill();
+    }
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    W = innerWidth; H = innerHeight; mob = W < 720;
+    DPR = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    cx = Math.round(W / 2);
+
+    S.rodY = Math.round(H * (mob ? 0.138 : 0.136));
+    S.pTop = Math.round(H * (mob ? 0.158 : 0.165));
+    S.pHem = Math.round(H * (mob ? 0.742 : 0.815));
+    S.hemDrop = mob ? 14 : 20;
+    S.half = Math.round(Math.min(W * (mob ? 0.335 : 0.196), mob ? 145 : 288) / PITCH) * PITCH;
+    S.heroCap = Math.round(H * (mob ? 0.122 : 0.224));
+    S.heroW = W * (mob ? 0.845 : 0.487);
+    S.heroBase = Math.round(H * (mob ? 0.428 : 0.497));
+    S.weftY = Math.round(H * (mob ? 0.492 : 0.552));
+    S.draftTop = Math.round(H * (mob ? 0.545 : 0.590));
+    S.draftW = Math.min(S.half * 1.55, W * (mob ? 0.70 : 0.30));
+    S.shedR = mob ? 110 : 168;
+    S.axisBot = Math.round(H * (mob ? 0.930 : 0.935));
+
+    setHero();
+    buildDraft();
+
+    const put = (id, y) => { $(id).style.top = y + 'px'; };
+    S.subY = Math.round(H * (mob ? 0.118 : 0.118));
+    put('eyebrow', Math.round(H * (mob ? 0.032 : 0.036)));
+    put('folio', Math.round(H * (mob ? 0.068 : 0.070)));
+    put('r1', Math.round(H * (mob ? 0.090 : 0.092)));
+    put('sub', S.subY);
+    put('foot', Math.round(H * (mob ? 0.958 : 0.955)));
+    $('r1').style.width = Math.round(W * (mob ? 0.26 : 0.13)) + 'px';
+
+    draw(performance.now());
+  }
+
+  /* ---------- pointer ---------- */
+  const page = $('page');
+  page.addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; });
+  page.addEventListener('pointerleave', () => { px = py = -9e4; });
+
+  function tick(now) {
+    const still = reduce.matches;
+    const near = Math.abs(px - mx) > 0.4 || Math.abs(py - my) > 0.4;
+    mx += (px - mx) * 0.12;
+    my += (py - my) * 0.12;
+    if (!still || near) draw(now);
+    requestAnimationFrame(tick);
+  }
+
+  addEventListener('resize', layout);
+  document.fonts.ready.then(() => { layout(); requestAnimationFrame(tick); });
+  layout();
+})();
+</script>
+</body>
+</html>
