@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>026 — Tenet</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --ink:#1a0f0f;
+    --paper:#f2eeee;
+    --red:#ef393e;
+    --teal:#33ccc7;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:var(--ink);overflow:hidden}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--ink)}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .grain{
+    position:absolute;inset:0;z-index:9;pointer-events:none;opacity:.24;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='170' height='170' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1 class="sr">Tenet: a manifesto in seven strata, cut and measured</h1>
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+  <div class="grain" aria-hidden="true"></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const INK = '#1a0f0f', PAPER = '#f2eeee', RED = '#ef393e', TEAL = '#33ccc7';
+  const TONE = { k: INK, c: PAPER, r: RED };
+  const CONTRA = (t) => (t === 'c' ? INK : PAPER);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* h: band height · tone · f: width of the cut · mat: ink it is printed in */
+  const BANDS = [
+    { h: 0.055, tone: 'k', role: 'reg' },
+    { h: 0.200, tone: 'c', role: 'title', f: 0.400, fm: 0.470, mat: 'red',   ang: 42 },
+    { h: 0.030, tone: 'r', role: 'rail',  f: 0.220, mat: 'cream', ang: -24 },
+    { h: 0.070, tone: 'k', role: 'cl', n: 1, w: 'GRAIN', mat: 'cream', f: 0.260, ang: 42 },
+    { h: 0.080, tone: 'c', role: 'cl', n: 2, w: 'CUT',   mat: 'ink',   f: 0.300, ang: 30 },
+    { h: 0.045, tone: 'k', role: 'cl', n: 3, w: 'INK',   mat: 'cream', f: 0.340, ang: 46 },
+    { h: 0.255, tone: 'c', role: 'cl', n: 4, w: 'PRESS', mat: 'ink',   f: 0.460, ang: 38 },
+    { h: 0.030, tone: 'k', role: 'cl', n: 5, w: 'HOLD',  mat: 'cream', f: 0.380, ang: 46 },
+    { h: 0.115, tone: 'c', role: 'cl', n: 6, w: 'PASS',  mat: 'ink',   f: 0.480, ang: 50, bleed: true },
+    { h: 0.080, tone: 'r', role: 'cl', n: 7, w: 'GIVE',  mat: 'cream', f: 0.540, ang: -40 },
+    { h: 0.040, tone: 'c', role: 'col', f: 0.300, mat: 'ink', ang: 42, bleed: true }
+  ];
+
+  const stage = document.getElementById('stage');
+  const el = (t, a, p) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    if (p) p.appendChild(e);
+    return e;
+  };
+  const tx = (s, a, p) => { const t = el('text', a, p); t.textContent = s; return t; };
+
+  let W = 0, H = 0, mob = false, m = 0;
+  let AR = [], coreR = 0, headY = 0, headT = 0;
+  let headG = null, headKey = -1, prev = 0, lastMove = -1e9, clA = null, clB = null;
+  let readG = null, readKey = -1, gaugeG = null;
+
+  const rnd = (s) => {
+    let a = s >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  /* a carved field: gouge strokes at an angle, uneven pitch, broken edges */
+  function carve(host, x, y, w, h, colour, ang, pitch, seed) {
+    const cx = x + w / 2, cy = y + h / 2;
+    const R = Math.hypot(w, h) / 2 + 10;
+    const g = el('g', { transform: `rotate(${ang} ${cx} ${cy})` }, host);
+    const r = rnd(seed);
+    const buckets = [
+      { d: '', w: 2.2, dash: '58 6 96 8' },
+      { d: '', w: 3.6, dash: '84 7 52 6 104 9' },
+      { d: '', w: 5.2, dash: '120 8 66 7' },
+      { d: '', w: 1.5, dash: '26 30 9 44' }
+    ];
+    for (let t = -R; t <= R; t += pitch) {
+      const yy = cy + t + (r() - 0.5) * pitch * 0.42;
+      const k = r();
+      const b = k < 0.18 ? buckets[3] : k < 0.46 ? buckets[0] : k < 0.82 ? buckets[1] : buckets[2];
+      const x0 = cx - R + r() * R * 0.62;
+      const x1 = cx + R - r() * R * 0.28;
+      b.d += `M${x0.toFixed(1)} ${yy.toFixed(1)} H${x1.toFixed(1)} `;
+    }
+    buckets.forEach((b) => {
+      if (!b.d) return;
+      el('path', {
+        d: b.d, stroke: colour, 'stroke-width': b.w, fill: 'none',
+        'stroke-dasharray': b.dash, 'stroke-dashoffset': (r() * 60).toFixed(0)
+      }, g);
+    });
+  }
+
+  function build() {
+    W = innerWidth; H = innerHeight;
+    mob = W < 700;
+    m = mob ? 13 : Math.round(W * 0.0405);
+    stage.innerHTML = '';
+    stage.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    let y = 0;
+    AR = BANDS.map((b) => {
+      const o = Object.assign({}, b);
+      o.y = y; o.h = b.h * H; y += b.h * H;
+      return o;
+    });
+    AR[AR.length - 1].h += H - y;
+
+    coreR = Math.round(W * (mob ? 0.790 : 0.808));
+    const defs = el('defs', {}, stage);
+
+    const massBands = AR.filter((b) => b.f);
+    massBands.forEach((b) => {
+      b.cw = Math.max(mob ? 34 : 96, b.f * W * (mob ? 0.88 : 1));
+      if (mob && b.fm) b.cw = Math.max(b.cw, b.fm * W);
+      b.solid = b.role === 'title';
+      b.cx = coreR - b.cw;
+      b.drawW = b.bleed ? W - b.cx : b.cw;
+    });
+
+    const cMass = el('clipPath', { id: 'cMass' }, defs);
+    massBands.forEach((b, i) => {
+      el('rect', { x: b.cx, y: b.y, width: b.drawW, height: b.h }, cMass);
+      const cp = el('clipPath', { id: `cb${i}` }, defs);
+      el('rect', { x: b.cx, y: b.y, width: b.drawW, height: b.h }, cp);
+      b.clip = `cb${i}`;
+    });
+
+    const cA = el('clipPath', { id: 'cA' }, defs);
+    clA = el('rect', { x: 0, y: 0, width: W, height: headY }, cA);
+    const cB = el('clipPath', { id: 'cB' }, defs);
+    clB = el('rect', { x: 0, y: headY, width: W, height: H }, cB);
+
+    /* 1 — the strata */
+    const gB = el('g', {}, stage);
+    el('rect', { x: 0, y: 0, width: W, height: H, fill: INK }, gB);
+    AR.forEach((b, i) => {
+      el('rect', { x: 0, y: b.y, width: W, height: b.h, fill: TONE[b.tone] }, gB);
+      if (i > 0) el('rect', {
+        x: 0, y: b.y, width: W, height: 1,
+        fill: b.tone === 'c' ? INK : PAPER, opacity: b.tone === 'c' ? 0.18 : 0.13
+      }, gB);
+    });
+
+    /* 2 — the cut: material printed in two inks */
+    const solid = el('g', { id: 'solidArt' }, defs);
+    const fixed = el('g', { id: 'fixedArt' }, defs);
+    const INKS = { red: RED, teal: TEAL, cream: PAPER, ink: INK };
+    massBands.forEach((b, i) => {
+      const g = el('g', { 'clip-path': `url(#${b.clip})` }, (b.role === 'cl' ? solid : fixed));
+      if (b.solid) {
+        el('rect', { x: b.cx, y: b.y, width: b.cw, height: b.h, fill: RED }, g);
+        carve(g, b.cx, b.y, b.cw, b.h, INK, 42, mob ? 13 : 17, 41 + i * 23);
+      } else {
+        carve(g, b.cx, b.y, b.drawW, b.h, INKS[b.mat], b.ang || 42, mob ? 9 : 12.5, 97 + i * 131);
+      }
+      /* a second, crossed pass on two beds so the material is not one weave */
+    });
+
+    const ghost = el('g', { 'clip-path': 'url(#cA)' }, stage);
+    el('use', { href: '#solidArt', 'clip-path': 'url(#cMass)', opacity: 0.34 }, ghost);
+    const printed = el('g', { 'clip-path': 'url(#cB)' }, stage);
+    el('use', { href: '#solidArt', 'clip-path': 'url(#cMass)' }, printed);
+    el('use', { href: '#fixedArt' }, stage);
+
+    /* 3 — one continuous section contour, stepped with the beds */
+    const line = el('g', { id: 'lineArt' }, stage);
+    const mb = massBands;
+    const runs = [];
+    let run = [];
+    mb.forEach((b) => {
+      if (b.bleed) { if (run.length) runs.push(run); run = []; }
+      else run.push(b);
+    });
+    if (run.length) runs.push(run);
+    let prof = '';
+    runs.forEach((r) => {
+      prof += `M${r[0].cx} ${r[0].y} H${coreR}`;
+      prof += ` V${r[r.length - 1].y + r[r.length - 1].h} H${r[r.length - 1].cx}`;
+      for (let i = r.length - 1; i > 0; i--) prof += ` V${r[i].y} H${r[i - 1].cx}`;
+      prof += ' Z';
+    });
+
+    mb.forEach((b) => {
+      const c = CONTRA(b.tone);
+      /* the cut edge, heaviest at the left profile */
+      el('path', {
+        d: `M${b.cx + 1.2} ${b.y} V${b.y + b.h}`,
+        stroke: c, 'stroke-width': mob ? 2.2 : 3.2, fill: 'none'
+      }, line);
+      if (b.bleed) {
+        el('path', {
+          d: `M${b.cx} ${b.y + 0.7} H${W} M${b.cx} ${b.y + b.h - 0.7} H${W}`,
+          stroke: c, 'stroke-width': 1.6, opacity: 0.85
+        }, line);
+      }
+      /* the seam between beds, light */
+      el('path', {
+        d: `M${b.cx} ${b.y + 0.7} H${coreR}`,
+        stroke: c, 'stroke-width': 1, opacity: 0.32
+      }, line);
+    });
+    el('path', { d: prof, stroke: PAPER, 'stroke-width': mob ? 1.6 : 2.2, fill: 'none' }, line);
+    el('path', { d: prof, stroke: TEAL, 'stroke-width': mob ? 1 : 1.3, fill: 'none', opacity: 0.95,
+      transform: 'translate(1.6 1.6)' }, line);
+
+    /* 4 — register band */
+    {
+      const b = AR[0], cy = b.y + b.h / 2;
+      const fs = mob ? 12.5 : 17;
+      tx('026 / 100', {
+        x: m, y: cy + fs * 0.35, fill: PAPER,
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 700, 'font-size': fs,
+        'letter-spacing': fs * 0.02
+      }, stage);
+
+      const rs = mob ? 6.8 : 8.4;
+      if (!mob) tx('THE HUNDRED', {
+        x: m + 122, y: cy + rs * 0.3, fill: PAPER, opacity: 0.7,
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 500, 'font-size': rs,
+        'letter-spacing': rs * 0.32
+      }, stage);
+      tx('WOODCUT', {
+        x: W - m, y: cy + rs * 0.3, 'text-anchor': 'end', fill: TEAL,
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 500, 'font-size': rs,
+        'letter-spacing': rs * 0.32
+      }, stage);
+
+      const x0 = m + (mob ? W * 0.44 : W * 0.44), x1 = coreR - 16;
+      const n = mob ? 10 : 34;
+      let d = '', dg = '';
+      for (let i = 0; i < n; i++) {
+        const x = x0 + ((x1 - x0) * i) / (n - 1);
+        const t = 0.26 + 0.74 * Math.abs(Math.sin(i * 1.71) * Math.cos(i * 0.43));
+        const hh = b.h * 0.30 * t;
+        d += `M${x.toFixed(1)} ${(cy - hh).toFixed(1)} V${(cy + hh).toFixed(1)} `;
+        if (i % 4 === 0) dg += `M${(x + 3).toFixed(1)} ${(cy - hh).toFixed(1)} V${(cy + hh).toFixed(1)} `;
+      }
+      el('path', { d: dg, stroke: TEAL, 'stroke-width': 1.2, opacity: 0.8 }, stage);
+      el('path', { d, stroke: PAPER, 'stroke-width': 1.3 }, stage);
+    }
+
+    /* 5 — red rail */
+    {
+      const b = AR[2], cy = b.y + b.h / 2;
+      const fs = mob ? 8.6 : 11;
+      tx('MANIFESTO', {
+        x: m, y: cy + fs * 0.35, fill: PAPER,
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 700, 'font-size': fs,
+        'letter-spacing': fs * 0.48
+      }, stage);
+      tx('MANIFESTO', {
+        x: m + 2.5, y: cy + fs * 0.35 + 2.5, fill: INK, opacity: 0.5,
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 700, 'font-size': fs,
+        'letter-spacing': fs * 0.48
+      }, stage);
+
+      const sx = m + (mob ? 98 : 188);
+      let d = '', dg = '';
+      for (let x = sx; x < coreR - 14; x += mob ? 9 : 12) {
+        const hh = b.h * (0.26 + 0.24 * Math.abs(Math.sin(x * 0.07) + Math.sin(x * 0.031) * 0.7));
+        d += `M${x.toFixed(1)} ${(cy - hh).toFixed(1)} V${(cy + hh).toFixed(1)} `;
+        dg += `M${(x + 3).toFixed(1)} ${(cy - hh).toFixed(1)} V${(cy + hh).toFixed(1)} `;
+      }
+      el('path', { d: dg, stroke: TEAL, 'stroke-width': 1.3, opacity: 0.95 }, stage);
+      el('path', { d, stroke: PAPER, 'stroke-width': 1.7 }, stage);
+    }
+
+    /* 6 — the title, knocked out of the material */
+    {
+      const b = AR[1];
+      const fs = Math.min(b.cw * (mob ? 0.25 : 0.30), mob ? 50 : b.h * 0.72);
+      const cxm = b.cx + b.cw / 2;
+      tx('TENET', {
+        x: cxm, y: b.y + b.h * 0.5 + fs * 0.355, 'text-anchor': 'middle', fill: PAPER,
+        'font-family': '"Instrument Serif",Georgia,serif', 'font-size': fs,
+        'letter-spacing': fs * 0.03
+      }, stage);
+
+      const kick = mob ? 7 : 8.6;
+      const base = b.y + b.h * 0.5 + fs * 0.355;
+      el('path', { d: `M${m} ${base - kick * 3.2} h${mob ? 46 : 96}`, stroke: INK, 'stroke-width': 1.2 }, stage);
+      tx('SEVEN RULES', {
+        x: m, y: base - kick * 1.7, fill: INK,
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 500, 'font-size': kick,
+        'letter-spacing': kick * 0.34
+      }, stage);
+      tx('SECTION A—A', {
+        x: m, y: base + kick * 0.4, fill: INK, opacity: 0.6,
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 400, 'font-size': kick * 0.9,
+        'letter-spacing': kick * 0.3
+      }, stage);
+    }
+
+    /* 7 — the seven clauses: index at the spine, term hung off the cut */
+    AR.filter((b) => b.role === 'cl').forEach((b) => {
+      const right = b.cx - (mob ? 10 : 26);
+      const big = b.h > H * 0.044;
+      if (big) {
+        const fs = Math.min(b.h * 0.46, mob ? 44 : H * 0.118);
+        tx(b.w, {
+          x: right, y: b.y + b.h * 0.5 + fs * 0.255, 'text-anchor': 'end', fill: CONTRA(b.tone),
+          'font-family': '"Instrument Serif",Georgia,serif', 'font-size': fs,
+          'letter-spacing': fs * 0.012
+        }, stage);
+      } else {
+        const fs = mob ? 7.4 : 9.6;
+        tx(b.w, {
+          x: right, y: b.y + b.h * 0.5 + fs * 0.36, 'text-anchor': 'end', fill: CONTRA(b.tone),
+          'font-family': '"Space Grotesk",sans-serif', 'font-weight': 500, 'font-size': fs,
+          'letter-spacing': fs * 0.36
+        }, stage);
+      }
+      const idx = mob ? 7.4 : 9.2;
+      tx(String(b.n).padStart(2, '0'), {
+        x: m + (mob ? 5 : 18), y: b.y + b.h * 0.5 + idx * 0.35, fill: CONTRA(b.tone),
+        opacity: 0.72,
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 500, 'font-size': idx,
+        'letter-spacing': idx * 0.14
+      }, stage);
+    });
+
+    /* 8 — colophon strip */
+    {
+      const b = AR[AR.length - 1], cy = b.y + b.h / 2;
+      const fs = mob ? 6.2 : 7.4;
+      el('path', { d: `M${m} ${b.y + 1} H${W - m}`, stroke: INK, 'stroke-width': 1.3 }, stage);
+      tx('CUT IN SEVEN STRATA', {
+        x: m, y: cy + fs * 0.36, fill: INK,
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 500, 'font-size': fs,
+        'letter-spacing': fs * 0.26
+      }, stage);
+    }
+
+    /* the gauge: a measured column at the right, ticks at every bed */
+    {
+      const xT = Math.round(coreR + (W - coreR) * (mob ? 0.26 : 0.38));
+      el('path', { d: `M${xT + 0.5} 0 V${H}`, stroke: TEAL, 'stroke-width': 1, opacity: 0.45 }, stage);
+      massBands.forEach((b) => {
+        el('path', {
+          d: `M${xT} ${b.y + 0.5} h${mob ? 5 : 7}`,
+          stroke: TEAL, 'stroke-width': 1, opacity: 0.55
+        }, stage);
+      });
+      build.gaugeX = xT;
+    }
+
+    /* depth ticks hung off the cut edge */
+    massBands.forEach((b) => {
+      const c = CONTRA(b.tone);
+      el('path', {
+        d: `M${coreR + 2} ${b.y + 0.5} h${mob ? 5 : 8}`,
+        stroke: c, 'stroke-width': 1.2, opacity: 0.55
+      }, stage);
+    });
+
+    /* 9 — the spine */
+    {
+      const sx = mob ? 5 : Math.round(m * 0.42);
+      el('path', { d: `M${sx + 0.5} 0 V${H}`, stroke: PAPER, 'stroke-width': 1, opacity: 0.85 }, stage);
+      el('path', { d: `M${sx - 3} 0 L${sx + 4} 0 L${sx + 0.5} 9 Z`, fill: PAPER }, stage);
+      el('path', { d: `M${sx - 3} ${H} L${sx + 4} ${H} L${sx + 0.5} ${H - 9} Z`, fill: PAPER }, stage);
+      AR.forEach((b) => {
+        if (b.y > 0) el('path', { d: `M${sx} ${b.y + 0.5} h5`, stroke: PAPER, 'stroke-width': 1, opacity: 0.5 }, stage);
+      });
+    }
+
+    /* 10 — registration crosses */
+    {
+      const s = mob ? 6 : 9;
+      const mk = (x, yy, col) => {
+        el('path', {
+          d: `M${x - s} ${yy} h${s * 2} M${x} ${yy - s} v${s * 2}`,
+          stroke: col, 'stroke-width': 1, opacity: 0.9
+        }, stage);
+        el('circle', { cx: x, cy: yy, r: s * 0.38, fill: 'none', stroke: col, 'stroke-width': 0.8, opacity: 0.8 }, stage);
+      };
+      if (!mob) {
+        mk(coreR + 16, AR[0].h * 0.5, PAPER);
+        mk(coreR + 19, AR[0].h * 0.5 + 2, TEAL);
+      }
+      mk(W - m - 10, H - AR[AR.length - 1].h * 0.5, INK);
+      mk(W - m - 7.5, H - AR[AR.length - 1].h * 0.5 + 2, RED);
+    }
+
+    /* 11 — the live measure */
+    headG = el('g', { id: 'head' }, stage);
+    readG = el('g', { id: 'read' }, stage);
+    gaugeG = el('g', { id: 'gauge' }, stage);
+    headKey = -1; readKey = -1;
+    requestAnimationFrame(tickHead);
+  }
+
+  function paintHead(force) {
+    if (!headG) return;
+    let cur = null;
+    for (const b of AR) if (b.f && headY >= b.y) cur = b;
+    if (!cur) cur = AR.find((b) => b.f);
+    const key = cur.n || cur.role;
+
+    if (force || key !== headKey) {
+      headKey = key;
+      headG.textContent = '';
+      const fg = CONTRA(cur.tone);
+      const x = cur.cx, w = cur.cw;
+      const hh = mob ? 5 : 7;
+      const chisel = (dx, dy, col, op) => {
+        const g = el('g', { transform: `translate(${dx} ${dy})` }, headG);
+        el('path', {
+          d: `M${x - 10} ${hh * 0.5} H${x + w + 10}`, stroke: col, 'stroke-width': 1.2, opacity: op * 0.8
+        }, g);
+        el('path', { d: `M${x} 0 h${w} v${hh} h-${w} Z`, fill: col, opacity: op }, g);
+        let teeth = '';
+        const n = Math.max(5, Math.round(w / 36));
+        for (let i = 0; i < n; i++) {
+          const cx0 = x + (w / n) * (i + 0.5);
+          const tw = Math.min(mob ? 6 : 9, (w / n) * 0.30);
+          teeth += `M${cx0 - tw} ${hh} L${cx0} ${hh + (mob ? 6 : 9)} L${cx0 + tw} ${hh} Z`;
+        }
+        el('path', { d: teeth, fill: col, opacity: op }, g);
+      };
+      chisel(6, 4, TEAL, 0.95);
+      chisel(0, 0, fg, 1);
+    }
+    headG.setAttribute('transform', `translate(0 ${headY.toFixed(1)})`);
+
+    const xT = build.gaugeX || 0;
+    const yRead = Math.max(mob ? 40 : 62, Math.min(H - 30, headY));
+    if (gaugeG) {
+      gaugeG.textContent = '';
+      el('rect', { x: xT - (mob ? 2.5 : 3.5), y: yRead - (mob ? 2.5 : 3.5), width: mob ? 5 : 7, height: mob ? 5 : 7, fill: TEAL }, gaugeG);
+    }
+
+    const rk = cur.n || 0;
+    if (force || rk !== readKey) {
+      readKey = rk;
+      readG.textContent = '';
+      const fs = mob ? 27 : Math.min(H * 0.075, 70);
+      const wTag = fs * 0.92 + (mob ? 14 : 20);
+      const hTag = fs * 1.06;
+      el('rect', {
+        x: W - m - wTag, y: -hTag * 0.5, width: wTag, height: hTag,
+        fill: TONE[cur.tone]
+      }, readG);
+      const ck = mob ? 5 : 7;
+      const x0 = W - m - wTag, x1 = W - m, y0 = -hTag * 0.5, y1 = hTag * 0.5;
+      el('path', {
+        d: `M${x0} ${y0 + ck} V${y0} H${x0 + ck} M${x1 - ck} ${y0} H${x1} V${y0 + ck}` +
+           ` M${x1} ${y1 - ck} V${y1} H${x1 - ck} M${x0 + ck} ${y1} H${x0} V${y1 - ck}`,
+        fill: 'none', stroke: TEAL, 'stroke-width': mob ? 1.2 : 1.6, opacity: 0.9
+      }, readG);
+      tx(rk ? String(rk).padStart(2, '0') : '—', {
+        x: W - m - (mob ? 6 : 8), y: fs * 0.34, 'text-anchor': 'end', fill: CONTRA(cur.tone),
+        'font-family': '"Space Grotesk",sans-serif', 'font-weight': 700, 'font-size': fs,
+        'letter-spacing': -fs * 0.035
+      }, readG);
+    }
+    readG.setAttribute('transform', `translate(0 ${yRead.toFixed(1)})`);
+
+    if (clA) clA.setAttribute('height', Math.max(0, headY));
+    if (clB) { clB.setAttribute('y', Math.max(0, headY)); clB.setAttribute('height', Math.max(0, H - headY)); }
+  }
+
+  function tickHead(now) {
+    const dt = Math.min(48, now - prev || 16); prev = now;
+    const idle = now - lastMove > 1100;
+    if (idle && !reduce.matches && headT > 0) {
+      headT -= (dt / 1000) * (H * 0.42);
+    }
+    headT = Math.max(-4, Math.min(H, headT));
+    headY += (headT - headY) * 0.16;
+    paintHead(false);
+    requestAnimationFrame(tickHead);
+  }
+
+  addEventListener('pointermove', (e) => { headT = e.clientY; lastMove = performance.now(); }, { passive: true });
+  addEventListener('pointerdown', (e) => { headT = e.clientY; lastMove = performance.now(); }, { passive: true });
+  addEventListener('touchmove', (e) => { if (e.touches[0]) { headT = e.touches[0].clientY; lastMove = performance.now(); } }, { passive: true });
+  addEventListener('resize', build);
+  document.fonts.ready.then(build);
+  build();
+  requestAnimationFrame((t) => { prev = t; tickHead(t); });
+})();
+</script>
+</body>
+</html>
