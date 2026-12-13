@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>019 — Isotherm</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --pale:#f4f6f4;
+    --ink:#172815;
+    --a1:#29b81e;
+    --a2:#238b61;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--pale);color:var(--ink)}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums}
+  #plate{position:fixed;inset:0;display:block;width:100%;height:100%}
+
+  .lbl{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;
+    font-size:10px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;line-height:1}
+  .on-ink{color:var(--pale)}
+
+  #head{left:32px;top:30px}
+  #head .tick{display:block;width:80px;height:1px;background:var(--a2);margin-bottom:13px}
+  #head .num{display:block;font-size:11px;font-weight:700;letter-spacing:.14em}
+  #head .num i{font-style:normal;color:var(--a2);padding:0 .22em}
+  #head h1{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    text-transform:none;letter-spacing:-.012em;font-size:clamp(40px,5.4vw,84px);
+    line-height:.9;margin:15px 0 14px}
+  #head .row{display:flex;gap:18px;color:var(--a2)}
+  #head .row span{letter-spacing:.26em}
+
+
+  #leg{right:32px;top:30px;left:auto;text-align:right}
+  #leg .sw{display:flex;justify-content:flex-end;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+  #leg .sw i{display:block;width:28px;height:22px}
+  #leg .sw i.a{background:var(--a1)}
+  #leg .sw i.b{background:var(--a2)}
+  #leg .sw i.c{background:var(--ink)}
+  #leg .sw i.d{background:var(--pale)}
+  #leg .sc{display:flex;justify-content:flex-end;margin-top:6px;color:var(--ink)}
+  #leg .sc span{display:block;width:28px;text-align:center;font-size:8.5px;letter-spacing:.04em}
+  #leg .cap{margin-top:12px;color:var(--a2)}
+
+  #sub{right:32px;bottom:34px;left:auto;top:auto;text-align:right;font-size:11.5px;letter-spacing:.36em}
+  #sub .r{display:block;width:56px;height:1px;background:var(--a1);margin:0 0 10px auto}
+
+  @media (max-width:720px){
+    .lbl{font-size:8.4px;letter-spacing:.2em}
+    #head{left:16px;top:16px}
+    #head h1{font-size:13vw;margin:10px 0 11px}
+    #head .num{font-size:9px}
+    #head .row{gap:11px}
+    #head .tick{width:46px;margin-bottom:8px}
+    #leg{right:16px;top:16px}
+    #leg .sw i{width:20px;height:17px}
+    #leg .sc span{width:20px;font-size:6.4px}
+    #sub{right:16px;bottom:18px;font-size:9px}
+    #sub .r{width:38px;margin-bottom:7px}
+  }
+</style>
+</head>
+<body>
+<canvas id="plate" role="img" aria-label="Isotherm: contours compressed against a hard diagonal, dark on pale above and pale on dark below, a live temperature stepped by the seam"></canvas>
+
+<div class="lbl" id="head">
+  <span class="tick"></span>
+  <span class="num">019<i>/</i>100</span>
+  <h1>Isotherm</h1>
+  <div class="row"><span>The Hundred</span><span>Op&nbsp;Art</span></div>
+</div>
+
+<div class="lbl" id="leg">
+  <div class="sw"><i class="d"></i><i class="a"></i><i class="b"></i><i class="c"></i></div>
+  <div class="sc"><span>20</span><span>32</span><span>40</span><span>48</span></div>
+  <div class="cap">&deg;C</div>
+</div>
+
+<div class="lbl on-ink" id="sub"><span class="r"></span>Heatwave</div>
+
+<script>
+(() => {
+  const PALE = '#f4f6f4', INK = '#172815', A1 = '#29b81e', A2 = '#238b61';
+  const cvs = document.getElementById('plate');
+  const ctx = cvs.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = (id) => document.getElementById(id);
+
+  let W = 1, H = 1, DPR = 1, MOB = false;
+  let y0 = 0, m = 0, th = 0, cosT = 1, sinT = 0;
+  let p0 = 34, fs = 190, band = 6, lane = 20, Lx = 2000, Ly = 1000;
+  let span = 620, pMin = 5.4, sigX = 250, sigY = 320, lwT = 1.3, lwH = 2.9;
+
+  const seam = (x) => y0 + m * x;
+  const EDGE = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  let front = 0.6, frontT = 0.6, temp = 40;
+  let px = 0.6, armed = false, lastMove = -1e9, clock = 0;
+
+  const hot = (x, y, hx) => {
+    const a = (x - hx) * (x - hx) / (2 * sigX * sigX);
+    const b = y * y / (2 * sigY * sigY);
+    return a + b > 8 ? 0 : Math.exp(-(a + b));
+  };
+
+  const yAt = (x, ly0, d, fLx, t) => {
+    const near = Math.exp(-(d * d) / (2 * 300 * 300));
+    const amp = 1.7 + 4.8 * near + 13 * hot(x, ly0, fLx);
+    const ph = ly0 * 0.011;
+    return ly0 + amp * (Math.sin(x * 0.0102 + t * 1.0 + ph)
+                      + 0.44 * Math.sin(x * 0.0265 + 1.7 * ph - t * 0.8));
+  };
+
+  /* ---------- the field ---------- */
+  const marks = [];
+
+  function comb(t, fLx) {
+    const pPale = new Path2D(), pInk = new Path2D();
+    const hPale = new Path2D(), hInk = new Path2D();
+    const step = MOB ? 12 : 14;
+    marks.length = 0;
+
+    for (const s of [-1, 1]) {
+      let i = 0, d = 0;
+      for (;;) {
+        const ly0 = s * (lane + d);
+        if (Math.abs(ly0) > Ly) break;
+        const heavy = i % 3 === 0;
+        const path = s < 0 ? (heavy ? hPale : pPale) : (heavy ? hInk : pInk);
+        for (let x = -Lx; x <= Lx; x += step) {
+          const yy = yAt(x, ly0, d, fLx, t);
+          if (x === -Lx) path.moveTo(x, yy); else path.lineTo(x, yy);
+        }
+        if (i % (MOB ? 4 : 3) === 1 && d > (MOB ? 40 : 70)) {
+          marks.push({ ly0, d, s, k: i, v: Math.round(41 - d / 24) });
+        }
+        i++;
+        d += Math.max(pMin, p0 * (0.16 + 0.84 * Math.min(1, d / span)));
+      }
+    }
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lwT; ctx.stroke(pPale);
+    ctx.lineWidth = lwH; ctx.stroke(hPale);
+    ctx.strokeStyle = PALE;
+    ctx.lineWidth = lwT * 0.88; ctx.stroke(pInk);
+    ctx.lineWidth = lwH * 0.9; ctx.stroke(hInk);
+  }
+
+  function contourMarks(t, fLx) {
+    const msz = MOB ? 8 : 10;
+    ctx.font = `500 ${msz}px "Space Grotesk",sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const mk of marks) {
+      const base = y0 + mk.ly0 * cosT;
+      let xa = (110 - base) / sinT, xb = (H - 110 - base) / sinT;
+      if (xa > xb) { const q = xa; xa = xb; xb = q; }
+      const wa = (70 + mk.ly0 * sinT) / cosT, wb = (W - 70 + mk.ly0 * sinT) / cosT;
+      xa = Math.max(xa, Math.min(wa, wb)); xb = Math.min(xb, Math.max(wa, wb));
+      if (xb - xa < 140) continue;
+      const x = xa + (xb - xa) * (0.16 + 0.68 * ((mk.k * 0.618) % 1));
+      const yy = yAt(x, mk.ly0, mk.d, fLx, t);
+      const wx = x * cosT - yy * sinT;
+      const wy = y0 + x * sinT + yy * cosT;
+      if (wx < 70 || wx > W - 70 || wy < 70 || wy > H - 70) continue;
+      const label = String(mk.v);
+      const w = ctx.measureText(label).width;
+      ctx.save();
+      ctx.translate(x, yy);
+      ctx.rotate(th);
+      ctx.fillStyle = mk.s < 0 ? PALE : INK;
+      ctx.fillRect(-w / 2 - 4, -msz * 0.56, w + 8, msz * 1.12);
+      ctx.fillStyle = mk.s < 0 ? INK : PALE;
+      ctx.fillText(label, 0, 0.5);
+      ctx.restore();
+    }
+  }
+
+  /* ---------- the front ---------- */
+  function frontRule(fLx) {
+    ctx.fillStyle = A1;
+    ctx.fillRect(-Lx, -band / 2, 2 * Lx, band);
+
+    ctx.strokeStyle = A2;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = -Lx, n = 0; x < Lx; x += 11, n++) {
+      const L = n % 5 === 0 ? 14 : 7;
+      ctx.moveTo(x, -band / 2 - 1);
+      ctx.lineTo(x, -band / 2 - 1 - L);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = A1;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(fLx, band / 2 + 1); ctx.lineTo(fLx, band / 2 + 32);
+    ctx.stroke();
+    ctx.fillStyle = A1;
+    ctx.fillRect(fLx - 5, band / 2 + 32, 10, 10);
+  }
+
+  /* ---------- the reading, cut by the seam ---------- */
+  function halfPlane(side) {
+    const p = new Path2D();
+    const x0 = -W * 3, x1 = W * 4;
+    p.moveTo(x0, seam(x0)); p.lineTo(x1, seam(x1));
+    if (side < 0) { p.lineTo(x1, -H * 3); p.lineTo(x0, -H * 3); }
+    else { p.lineTo(x1, H * 4); p.lineTo(x0, H * 4); }
+    p.closePath();
+    return p;
+  }
+
+  function readout() {
+    const cxp = (MOB ? 0.50 : 0.470) * W;
+    const cyp = seam(cxp);
+    const txt = temp.toFixed(1);
+    ctx.save();
+    ctx.font = `700 ${fs}px "Space Grotesk",sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const baseY = cyp + fs * (MOB ? 0.345 : 0.335);
+    const w = ctx.measureText(txt).width;
+
+    const paleHalf = halfPlane(-1), inkHalf = halfPlane(1);
+    ctx.save(); ctx.clip(paleHalf); ctx.fillStyle = INK; ctx.fillText(txt, cxp, baseY); ctx.restore();
+    ctx.save(); ctx.clip(inkHalf); ctx.fillStyle = PALE; ctx.fillText(txt, cxp, baseY); ctx.restore();
+
+    ctx.font = `500 ${Math.round(fs * 0.19)}px "Space Grotesk",sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    const dx = cxp + w / 2 + fs * 0.04, dy = baseY - fs * 0.02;
+    ctx.save(); ctx.clip(paleHalf); ctx.fillStyle = INK; ctx.fillText('\u00B0C', dx, dy); ctx.restore();
+    ctx.save(); ctx.clip(inkHalf); ctx.fillStyle = A1; ctx.fillText('\u00B0C', dx, dy); ctx.restore();
+
+    ctx.restore();
+  }
+
+  /* ---------- instrument ---------- */
+  function crops() {
+    const s = 18, a = 24;
+    const corners = [[s, s, 1, 1], [W - s, s, -1, 1], [s, H - s, 1, -1], [W - s, H - s, -1, -1]];
+    for (const [x, y, dx, dy] of corners) {
+      ctx.strokeStyle = y > seam(x) ? PALE : A2;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y + dy * a); ctx.lineTo(x, y); ctx.lineTo(x + dx * a, y);
+      ctx.stroke();
+    }
+  }
+
+  function draw(t) {
+    const fLx = (front * W) / cosT;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = PALE;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(0, y0);
+    ctx.rotate(th);
+    ctx.fillStyle = INK;
+    ctx.fillRect(-3 * Lx, 0, 6 * Lx, 3 * Ly);
+    comb(t, fLx);
+    contourMarks(t, fLx);
+    frontRule(fLx);
+    ctx.restore();
+
+    readout();
+    crops();
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    MOB = W < 720;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(W * DPR);
+    cvs.height = Math.round(H * DPR);
+
+    y0 = MOB ? H * 0.660 : H * 0.940;
+    const yb = MOB ? H * 0.345 : H * 0.055;
+    m = (yb - y0) / W; th = Math.atan(m);
+    cosT = Math.cos(th); sinT = Math.sin(th);
+
+    p0 = MOB ? 15 : Math.max(22, W / 42);
+    pMin = MOB ? 5.6 : 5.4;
+    span = MOB ? 240 : 620;
+    sigX = MOB ? 150 : 250;
+    sigY = MOB ? 200 : 320;
+    lwT = MOB ? 1.0 : 1.3;
+    lwH = MOB ? 2.2 : 2.9;
+    fs = MOB ? Math.min(W * 0.265, H * 0.112) : Math.min(W * 0.135, H * 0.26);
+    band = MOB ? 5 : 6;
+    lane = MOB ? 15 : 20;
+    Lx = Math.ceil(Math.abs(W * cosT) + Math.abs(H * sinT)) + 140;
+    Ly = Math.ceil(Math.abs(W * sinT) + Math.abs(H * cosT)) + 140;
+
+    draw(0);
+  }
+
+  /* ---------- loop ---------- */
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(60, now - prev); prev = now;
+    clock += dt / 1000;
+    const t = reduce.matches ? 0 : clock;
+
+    const held = armed && now - lastMove < 2000;
+    frontT = held ? px : (reduce.matches ? 0.6 : 0.57 + 0.25 * Math.sin(t * 0.31));
+    front += (frontT - front) * (reduce.matches ? 1 : 0.045);
+
+    const want = 38.6 + 8.2 * EDGE(front, 0, 1) + (reduce.matches ? 0 : 0.35 * Math.sin(t * 0.87));
+    temp += (want - temp) * (reduce.matches ? 1 : 0.08);
+
+    draw(t);
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', (e) => {
+    px = EDGE(e.clientX / W, 0, 1);
+    armed = true;
+    lastMove = performance.now();
+  }, { passive: true });
+
+  addEventListener('resize', layout);
+
+  layout();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.load('700 100px "Space Grotesk"').then(() => draw(0));
+    document.fonts.ready.then(() => draw(0));
+  }
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
