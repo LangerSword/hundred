@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>027 — Register</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e2e9e4;
+    --ink:#213125;
+    --mag:#d317a2;
+    --grn:#227738;
+    --micro:9.6px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;isolation:isolate;background:var(--paper)}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .plate{mix-blend-mode:multiply}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .micro{position:absolute;z-index:6;white-space:nowrap;line-height:1.5;
+    font-size:var(--micro);letter-spacing:.26em;text-transform:uppercase;font-weight:500}
+  .folio{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:24px;letter-spacing:-.045em;line-height:.9;display:block}
+  .folio small{font-weight:500;font-size:9.6px;letter-spacing:.16em;margin-left:6px;vertical-align:2px}
+  .sub{margin-top:6px;color:rgba(33,49,37,.72)}
+  .keylab{letter-spacing:.3em;color:rgba(33,49,37,.72)}
+  .keylab::before{content:"";display:inline-block;width:14px;height:1px;background:currentColor;
+    vertical-align:4px;margin-right:8px}
+  .cap{position:absolute;z-index:6;font-family:"Instrument Serif",serif;font-style:italic;
+    font-size:19px;letter-spacing:.01em;line-height:1.2;white-space:nowrap}
+  .cap::before{content:"";display:block;width:30px;height:3px;background:var(--mag);margin-bottom:8px}
+  .coloph{text-align:right}
+  .coloph .ttl{display:block;font-family:"Instrument Serif",serif;font-style:italic;
+    font-size:21px;letter-spacing:0;line-height:1.1;margin-top:6px}
+  .reg{position:absolute;z-index:6;font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+    color:rgba(33,49,37,.7);white-space:nowrap}
+  .reg b{display:block;margin-top:3px;font-family:"Space Grotesk",sans-serif;font-weight:500;
+    font-size:13px;letter-spacing:.04em;color:var(--mag)}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Register</h1>
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect id="paper" width="100%" height="100%" fill="var(--paper)"/>
+    <defs id="defs"></defs>
+    <g id="pg" class="plate"></g>
+    <g id="pm" class="plate"></g>
+    <g id="key"></g>
+  </svg>
+
+  <div class="micro" id="folio"><span class="folio">027<small>/ 100</small></span>
+    <div class="sub">Woodcut print</div>
+  </div>
+  <div class="micro keylab" id="keylab">Key</div>
+  <div class="cap" id="cap">Two inks, one key</div>
+  <div class="micro coloph" id="coloph">The Hundred<span class="ttl">Register</span></div>
+  <div class="reg" id="reg">Offset<b>+0&#183;0</b></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const C = { ink: '#213125', mag: '#d317a2', grn: '#227738' };
+  const $ = (id) => document.getElementById(id);
+  const W = () => innerWidth, H = () => innerHeight;
+
+  const el = (t, a) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    return e;
+  };
+
+  /* name · size · swatch share of the key column · gap after · leader weight */
+  const ROWS = [
+    { w: 'RIDGE', k: 0.212, km: 0.31, sw: 0.98, n: '01', pat: 'ridge', g: 0.058, lead: 4.5, shift: -0.022 },
+    { w: 'MARSH', k: 0.071, km: 0.126, sw: 0.62, n: '02', pat: 'marsh', g: 0.030, lead: 1.8, shift: 0.040 },
+    { w: 'FORD',  k: 0.043, km: 0.083, sw: 0.94, n: '03', pat: 'ford',  g: 0.020, lead: 1.4, shift: 0.098 },
+    { w: 'BOUND', k: 0.027, km: 0.059, sw: 0.48, n: '04', pat: 'bound', g: 0.012, lead: 1.1, shift: 0.170 },
+    { w: 'TRACK', k: 0.017, km: 0.044, sw: 0.86, n: '05', pat: 'track', g: 0,     lead: 0.9, shift: 0.244 }
+  ];
+
+  /* ---------- carved symbols ---------- */
+  const hatch = {
+    marsh(x, y, w, h, p) {
+      let d = '';
+      for (let Y = y + p * 0.78, r = 0; Y < y + h + p * 0.25; Y += p * 0.7, r++) {
+        const off = (r % 2) * p * 0.9;
+        for (let X = x - off; X < x + w; X += p * 1.9)
+          d += `M${X.toFixed(1)} ${Y.toFixed(1)}h${(p * 1.1).toFixed(1)}`;
+      }
+      return `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/>`;
+    },
+    ford(x, y, w, h, p) {
+      let d = '';
+      for (let X = x - h; X < x + w + h; X += p * 1.6) {
+        d += `M${X.toFixed(1)} ${(y + h).toFixed(1)}L${(X + h).toFixed(1)} ${y.toFixed(1)}`;
+        d += `M${X.toFixed(1)} ${y.toFixed(1)}L${(X + h).toFixed(1)} ${(y + h).toFixed(1)}`;
+      }
+      return `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+    },
+    bound(x, y, w, h, p) {
+      let d = '';
+      for (let Y = y + p * 0.78, r = 0; Y < y + h; Y += p * 0.7, r++) {
+        const off = (r % 2) * p * 0.7;
+        for (let X = x - off + p * 0.35; X < x + w; X += p * 1.4)
+          d += `M${(X + 2).toFixed(1)} ${Y.toFixed(1)}a2 2 0 1 1-4 0a2 2 0 1 1 4 0`;
+      }
+      return `<path d="${d}" fill="currentColor"/>`;
+    },
+    track(x, y, w, h, p) {
+      let d = '';
+      for (let Y = y; Y < y + h; Y += p * 1.25) {
+        d += `M${x.toFixed(1)} ${Y.toFixed(1)}H${(x + w).toFixed(1)}`;
+        d += `M${x.toFixed(1)} ${(Y + p * 0.48).toFixed(1)}H${(x + w).toFixed(1)}`;
+      }
+      for (let X = x + p * 0.3; X < x + w; X += p * 1.05)
+        d += `M${X.toFixed(1)} ${y.toFixed(1)}V${(y + h).toFixed(1)}`;
+      return `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+    }
+  };
+
+  /* the ridge is a carved mass: a range of unequal peaks on one baseline */
+  function ridgeMass(x, y, w, h) {
+    const apex = [0.62, 1.00, 0.78, 0.50, 0.92, 0.68];
+    const step = w / apex.length;
+    let d = `M${x.toFixed(1)} ${(y + h).toFixed(1)}`;
+    apex.forEach((a, i) => {
+      const x0 = x + i * step;
+      const top = y + h * (1 - a) * 0.90 + h * 0.05;
+      const valley = y + h * 0.66;
+      d += `L${(x0 + step * 0.06).toFixed(1)} ${valley.toFixed(1)}`;
+      d += `L${(x0 + step * 0.52).toFixed(1)} ${top.toFixed(1)}`;
+      d += `L${(x0 + step * 0.97).toFixed(1)} ${(valley + h * 0.04).toFixed(1)}`;
+    });
+    return d + `L${(x + w).toFixed(1)} ${(y + h).toFixed(1)}Z`;
+  }
+
+  function hachure(x, y, w, h, p) {
+    let d = '';
+    for (let X = x - h; X < x + w + h; X += p) {
+      d += `M${X.toFixed(1)} ${(y + h).toFixed(1)}L${(X + h * 0.72).toFixed(1)} ${y.toFixed(1)}`;
+    }
+    return `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+  }
+
+  let L = {}, rows = [], onceFont = false;
+
+  /* ---------- colour plates ---------- */
+  function emitPlate(host, color, geo) {
+    const { h, rows } = geo;
+    host.setAttribute('color', color);
+    host.appendChild(el('rect', { x: geo.ruleX - 1.2, y: 0, width: 2.4, height: h, fill: color }));
+
+    rows.forEach((r) => {
+      if (r.pat === 'ridge') {
+        if (color === C.grn) {
+          host.appendChild(el('path', { d: ridgeMass(r.sw.x, r.sw.y, r.sw.w, r.sw.h), fill: color }));
+        } else {
+          const g = el('g', { 'clip-path': `url(#rc${r.i})` });
+          g.innerHTML = hachure(r.sw.x, r.sw.y, r.sw.w, r.sw.h, 13);
+          host.appendChild(g);
+          r.plates.push(g);
+        }
+      } else {
+        const g = el('g', { 'clip-path': `url(#sc${r.i})` });
+        g.innerHTML = hatch[r.pat](r.sw.x, r.sw.y, r.sw.w, r.sw.h, geo.pitch);
+        host.appendChild(g);
+        r.plates.push(g);
+      }
+    });
+  }
+
+  /* ---------- key block ---------- */
+  function emitKey(host, color, geo) {
+    const { w, h, m, rows } = geo;
+    host.setAttribute('color', color);
+
+    host.appendChild(el('rect', { x: geo.ruleX - 1.3, y: 0, width: 2.6, height: h, fill: color }));
+
+    /* header and foot rules */
+    host.appendChild(el('path', {
+      d: `M${m} ${geo.head.toFixed(1)}H${w - m}M${m} ${geo.foot.toFixed(1)}H${w - m}`,
+      stroke: color, 'stroke-width': 1.5
+    }));
+
+    /* trim ticks on the right edge */
+    let tk = '';
+    rows.forEach((r) => { tk += `M${w - 12} ${r.y.toFixed(1)}h12M${w - 12} ${(r.y + r.h).toFixed(1)}h12`; });
+    host.appendChild(el('path', { d: tk, stroke: color, 'stroke-width': 2 }));
+
+    /* numeral ladder */
+    host.appendChild(el('rect', { x: m + (geo.mob ? 19 : 26), y: geo.head, width: 1, height: geo.foot - geo.head, fill: color, opacity: .26 }));
+
+    /* the type, each word on its own leader */
+    rows.forEach((r) => {
+      const t = el('text', {
+        x: r.x.toFixed(1), y: r.base.toFixed(1),
+        'font-family': '"Instrument Serif"', 'font-size': r.fs,
+        'letter-spacing': (r.fs * 0.004).toFixed(2), fill: color
+      });
+      t.textContent = r.w;
+      host.appendChild(t);
+
+      host.appendChild(el('rect', {
+        x: r.sw.x, y: (r.base - r.lead / 2).toFixed(1),
+        width: (w - r.sw.x).toFixed(1), height: r.lead,
+        fill: r.i === 0 ? C.mag : color
+      }));
+    });
+
+    /* numerals and swatch baselines */
+    rows.forEach((r) => {
+      const n = el('text', {
+        x: (m + (geo.mob ? 13 : 19)).toFixed(1), y: (r.sw.y + r.sw.h - 9).toFixed(1),
+        'font-family': '"Space Grotesk"', 'font-weight': 700, 'font-size': geo.numFs,
+        'letter-spacing': '-0.02em', 'text-anchor': 'end', fill: color
+      });
+      n.textContent = r.n;
+      host.appendChild(n);
+
+
+    });
+
+    /* register targets where the seam crosses the header and foot rules */
+    geo.targets.forEach((t) => {
+      host.appendChild(el('circle', { cx: t.x, cy: t.y, r: 8.5, fill: 'var(--paper)', stroke: color, 'stroke-width': 1.1 }));
+      host.appendChild(el('path', {
+        d: `M${t.x - 18} ${t.y}H${t.x - 11}M${t.x + 11} ${t.y}H${t.x + 18}M${t.x} ${t.y - 18}V${t.y - 11}M${t.x} ${t.y + 11}V${t.y + 18}`,
+        stroke: color, 'stroke-width': 1.1
+      }));
+      host.appendChild(el('circle', { cx: t.x, cy: t.y, r: 1.9, fill: color }));
+    });
+
+    /* wood grain at the foot */
+    let gr = '';
+    for (let X = 0; X < w; X += 4.4) {
+      const v = 4 + Math.abs(Math.sin(X * 0.09) * 13) + Math.abs(Math.sin(X * 0.023) * 10);
+      gr += `M${X.toFixed(1)} ${(h - 1).toFixed(1)}v${(-v).toFixed(1)}`;
+    }
+    host.appendChild(el('path', { d: gr, stroke: color, 'stroke-width': 1.4, opacity: .34 }));
+  }
+
+  /* ---------- layout ---------- */
+  function build() {
+    const w = W(), h = H(), mob = w < 720;
+    document.documentElement.style.setProperty('--micro', mob ? '8.2px' : '9.6px');
+
+    const m = Math.round(w * (mob ? 0.032 : 0.030));
+    const ruleX = Math.round(w * (mob ? 0.360 : 0.337));
+    const head = Math.round(h * (mob ? 0.104 : 0.142));
+    const foot = Math.round(h * (mob ? 0.800 : 0.872));
+    const left = m + (mob ? 18 : 36);
+    const swEnd = ruleX - (mob ? 9 : 24);
+    const x0 = ruleX - w * (mob ? 0.022 : 0.026);
+
+    /* measure the type once, then size the rows to it */
+    const probe = el('text', { x: 0, y: 0, 'font-family': '"Instrument Serif"', 'font-size': 100 });
+    $('stage').appendChild(probe);
+    const widthAt = (txt, size) => {
+      probe.setAttribute('font-size', size);
+      probe.setAttribute('letter-spacing', (size * 0.004).toFixed(2));
+      probe.textContent = txt;
+      const b = probe.getBBox();
+      return { w: b.width, h: b.height };
+    };
+
+    const base = ROWS.map((r) => w * (mob ? r.km : r.k));
+    const fitHero = (w - x0 + (mob ? 10 : 46)) / widthAt(ROWS[0].w, 100).w * 100;
+    base[0] = fitHero;
+
+    const nominal = ROWS.map((r) => (mob ? 0.66 : 1) * h * r.g);
+    const band = foot - head;
+    const fs = base.slice();
+    const heights = () => fs.map((f, i) => f * 0.715 + (i === 0 ? mob ? 10 : 18 : mob ? 6 : 13));
+    const sum = (a) => a.reduce((x, y) => x + y, 0);
+
+    let gapList = nominal.slice();
+    let hs = heights();
+    const room = band - sum(hs);
+    if (room < sum(gapList)) {
+      const f = Math.max(0, room) / sum(gapList);
+      gapList = gapList.map((g) => g * f);
+      if (f < 0.34) {
+        const s2 = (band - sum(nominal) * 0.34) / (sum(hs) - 0);
+        if (s2 > 0 && s2 < 1) { for (let i = 0; i < fs.length; i++) fs[i] *= s2; hs = heights(); }
+      }
+    }
+    const gapSum = sum(gapList);
+    const spare = Math.max(0, band - sum(hs) - gapSum);
+    const gw = gapList.map((g) => g + 1);
+
+    rows = [];
+    let y = head;
+    ROWS.forEach((spec, i) => {
+      const rh = hs[i];
+      const b = y + rh - (i === 0 ? 4 : i === ROWS.length - 1 ? 16 : 8);
+      const swh = mob
+        ? Math.max(26, rh * (i === 0 ? 0.52 : 0.66))
+        : Math.max(26, Math.min(rh - 12, fs[i] * (i === 0 ? 0.86 : 1.12)));
+      const sw = {
+        x: left + (swEnd - left) * (1 - spec.sw),
+        w: Math.round((swEnd - left) * spec.sw),
+        y: b - swh, h: swh
+      };
+      rows.push({
+        i, w: spec.w, n: spec.n, fs: Math.round(fs[i]), pat: spec.pat, lead: spec.lead,
+        y, h: rh, base: b, sw, x: i === 0 ? x0 : ruleX + w * spec.shift,
+        wd: widthAt(spec.w, Math.round(fs[i])).w, plates: []
+      });
+      y += rh + gapList[i] + (i < ROWS.length - 1 ? spare * gw[i] / (gw.reduce((a, b) => a + b, 0) - gw[gw.length - 1]) : 0);
+    });
+    probe.remove();
+
+    const geo = {
+      w, h, m, ruleX, head, foot, rows, mob,
+      pitch: mob ? 12 : 19,
+      numFs: mob ? 12 : 15,
+      targets: [{ x: ruleX, y: head }, { x: ruleX, y: foot }]
+    };
+
+    const defs = $('defs');
+    defs.textContent = '';
+    rows.forEach((r) => {
+      const cp = el('clipPath', { id: `sc${r.i}` });
+      cp.appendChild(el('rect', { x: r.sw.x - 2, y: r.sw.y - 26, width: r.sw.w + 4, height: r.sw.h + 52 }));
+      defs.appendChild(cp);
+      if (r.pat === 'ridge') {
+        const rc = el('clipPath', { id: `rc${r.i}` });
+        rc.appendChild(el('path', { d: ridgeMass(r.sw.x, r.sw.y, r.sw.w, r.sw.h) }));
+        defs.appendChild(rc);
+      }
+      r.plates = [];
+    });
+
+    for (const id of ['pg', 'pm', 'key']) $(id).textContent = '';
+    emitPlate($('pg'), C.grn, geo);
+    emitPlate($('pm'), C.mag, geo);
+    emitKey($('key'), C.ink, geo);
+
+    /* furniture */
+    $('folio').style.left = m + 'px';
+    $('folio').style.top = Math.round(h * (mob ? 0.032 : 0.040)) + 'px';
+    $('keylab').style.left = m + 'px';
+    $('keylab').style.top = (head - (mob ? 16 : 19)) + 'px';
+    $('cap').style.left = (ruleX + (mob ? 14 : 26)) + 'px';
+    $('cap').style.top = (foot + (mob ? 30 : 34)) + 'px';
+    $('cap').style.fontSize = mob ? '15px' : '19px';
+    $('coloph').style.right = m + 'px';
+    $('coloph').style.top = Math.round(h * (mob ? 0.030 : 0.040)) + 'px';
+    $('reg').style.left = m + 'px';
+    $('reg').style.top = (foot + (mob ? 30 : 34)) + 'px';
+
+    L = geo;
+    if (!onceFont) { onceFont = true; document.fonts.ready.then(() => { remeasure(); }); }
+  }
+
+  function remeasure() { if (L.rows) build(); }
+
+  /* ---------- the press: registration drifts, snaps onto a row ---------- */
+  let tx = 0, ty = 0, ox = 0, oy = 0, hot = -1, hotAmt = 0;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  addEventListener('pointermove', (e) => {
+    const { w, h } = L;
+    tx = (e.clientX / w - 0.5) * 2 * 5.6;
+    ty = (e.clientY / h - 0.5) * 2 * 5.6;
+    hot = -1;
+    (L.rows || []).forEach((r, i) => {
+      if (e.clientY >= r.y - 4 && e.clientY < r.y + r.h + 4 && e.clientX < L.ruleX) hot = i;
+    });
+  }, { passive: true });
+
+  addEventListener('pointerleave', () => { hot = -1; });
+
+  let t0 = performance.now();
+  function frame(now) {
+    const live = reduce ? 0 : 1;
+    const driftX = reduce ? 0 : Math.sin((now - t0) / 5200) * 1.4;
+    const driftY = reduce ? 0 : Math.cos((now - t0) / 6100) * 1.1;
+
+    ox += (tx - ox) * 0.06;
+    oy += (ty - oy) * 0.06;
+    hotAmt += ((hot >= 0 ? 1 : 0) - hotAmt) * 0.11;
+
+    const dx = (4.0 + ox + driftX) * live;
+    const dy = (3.4 + oy + driftY) * live;
+
+    $('pg').setAttribute('transform', `translate(${(dx + 0.8).toFixed(2)} ${(dy + 0.7).toFixed(2)})`);
+    $('pm').setAttribute('transform', `translate(${(-dx - 0.8).toFixed(2)} ${(-dy - 0.7).toFixed(2)})`);
+
+    (L.rows || []).forEach((r, i) => {
+      const snap = (hot === i) ? hotAmt : 0;
+      const s = 0.46 * (1 - snap);
+      r.plates.forEach((g, j) => {
+        const sg = j === 0 ? 1 : -1;
+        g.setAttribute('transform', `translate(${(sg * (dx + 0.8) * s).toFixed(2)} ${(sg * (dy + 0.7) * s).toFixed(2)})`);
+      });
+    });
+
+    const off = Math.hypot(dx, dy);
+    $('reg').querySelector('b').textContent = hot >= 0 ? '0\u00b70' : '+' + off.toFixed(1).replace('.', '\u00b7');
+
+    requestAnimationFrame(frame);
+  }
+
+  build();
+  addEventListener('resize', build);
+  requestAnimationFrame((t) => { t0 = t; frame(t); });
+})();
+</script>
+</body>
+</html>
