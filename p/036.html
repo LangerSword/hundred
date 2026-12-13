@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>036 — Rise and Fall</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --ground:#3a2a3c;
+    --ink:#eee7ef;
+    --a1:#f38b49;
+    --a2:#6c78da;
+    --micro:10px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink)}
+  body{
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;
+    font-weight:500;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+    cursor:crosshair;
+  }
+  .sheet{position:fixed;inset:0;overflow:hidden}
+
+  /* ---------- bands ---------- */
+  .band{position:absolute;left:0;right:0;overflow:hidden}
+  .band>*{z-index:4}
+  .b0{top:0;height:7%;background:var(--ink);color:var(--ground)}
+  .b1{top:7%;height:31%;background:var(--a2);color:var(--ink);--lv:.58}
+  .b2{top:38%;height:13.5%;background:var(--ground);color:var(--ink);--lv:.52}
+  .b3{top:51.5%;height:10%;background:var(--ink);color:var(--ground);--lv:.78}
+  .b4{top:61.5%;height:38.5%;background:var(--a1);color:var(--ground);--lv:.58}
+
+  /* ---------- micro type ---------- */
+  .micro{
+    font-size:var(--micro);line-height:1;letter-spacing:.2em;
+    text-transform:uppercase;font-weight:500;
+  }
+  .b0 .micro{position:absolute;top:50%;transform:translateY(-50%)}
+  .b0 .l{left:2.2%}
+  .b0 .c{left:50%;transform:translate(-50%,-50%)}
+  .b0 .r{right:2.2%}
+  .b0 .micro b{font-weight:700}
+
+  /* ---------- station labels ---------- */
+  .lab{
+    position:absolute;left:0;top:0;
+    transform:translateY(calc(-100% - 12px));
+    display:flex;align-items:baseline;gap:.7em;
+    text-transform:uppercase;letter-spacing:.16em;
+    font-size:13px;font-weight:500;
+    opacity:.66;transition:opacity .5s ease;
+    white-space:nowrap;pointer-events:none;
+  }
+  .lab .ix{font-size:10px;letter-spacing:.12em;opacity:.85}
+  .lab::after{content:"";position:absolute;left:0;top:100%;width:1px;height:12px;
+    background:currentColor;opacity:.55}
+  .lab.on{opacity:1}
+  .ledger{position:absolute;left:2%;bottom:78px;
+    display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,1fr);
+    gap:6px 7px;pointer-events:none}
+  .ledger b{display:block;width:2.6px;height:15px;background:var(--ground);opacity:.34;
+    transition:opacity .3s linear}
+  .ledger b.on{opacity:1}
+  .ledger-cap{position:absolute;left:2%;bottom:52px;opacity:.8;letter-spacing:.24em}
+  .b2 .lab{color:var(--ink)}
+  .b3 .lab{color:var(--ground)}
+  .b4 .lab{color:var(--ground)}
+  .b1 .lab{color:var(--ink);font-size:3.6vw;letter-spacing:.02em;font-weight:500;opacity:.92}
+  .b1 .lab .ix{font-size:24px;letter-spacing:.16em;transform:translateY(-.9em)}
+
+  /* ---------- the counted quantity ---------- */
+  .fig{
+    position:absolute;right:3.1%;bottom:calc((1 - var(--lv)) * 100% - .035em);
+    font-size:min(16.5vw,24vh);line-height:.8;letter-spacing:-.05em;
+    font-weight:700;color:transparent;
+    -webkit-text-stroke:2.2px var(--ink);
+    pointer-events:none;user-select:none;
+  }
+
+  /* ---------- colonnade frieze ---------- */
+  .frieze{position:absolute;left:0;right:0;top:0;height:100%;pointer-events:none}
+  .frieze i{position:absolute;top:0;width:1px;height:22px;background:rgba(238,231,239,.34)}
+  .frieze i.q{height:40px;background:rgba(238,231,239,.62)}
+
+  /* ---------- tally ---------- */
+
+
+  /* ---------- ruler ---------- */
+  .ruler{position:absolute;left:0;right:0;top:93%;height:2px;background:var(--ground)}
+  .ruler i{position:absolute;top:2px;width:1px;height:7px;background:var(--ground);opacity:.55}
+  .ruler i.t{height:17px;opacity:1}
+  .ruler span{position:absolute;top:23px;font-size:11px;letter-spacing:.1em;
+    transform:translateX(5px)}
+
+  /* ---------- diagram ---------- */
+  .diagram{position:absolute;inset:0;width:100%;height:100%;z-index:2;
+    pointer-events:none;overflow:visible}
+  .beam{position:absolute;top:7%;height:83%;width:1px;z-index:3;pointer-events:none;
+    background:linear-gradient(to bottom,
+      var(--ink) 0 64.1%, var(--ground) 64.1% 100%);
+    opacity:.85}
+
+  /* ---------- crop marks ---------- */
+  .cm{position:absolute;width:13px;height:13px;z-index:9;pointer-events:none;color:var(--ground)}
+  .cm::before,.cm::after{content:"";position:absolute;background:currentColor}
+  .cm::before{width:13px;height:1px}
+  .cm::after{width:1px;height:13px}
+  .cm.tl{left:10px;top:10px}.cm.tr{right:10px;top:10px}
+  .cm.bl{left:10px;bottom:10px;color:var(--ground)}.cm.br{right:10px;bottom:10px;color:var(--ground)}
+  .cm.tl::before,.cm.tl::after{left:0;top:0}
+  .cm.tr::before,.cm.tr::after{right:0;top:0}
+  .cm.bl::before,.cm.bl::after{left:0;bottom:0}
+  .cm.br::before,.cm.br::after{right:0;bottom:0}
+
+  @media (max-width:760px){
+    :root{--micro:8.5px}
+    .b0{height:7%}
+    .b1{top:7%;height:26%}
+    .b2{top:33%;height:15%}
+    .b3{top:48%;height:11%}
+    .b4{top:59%;height:41%}
+    .b1 .lab{font-size:8.4vw}
+    .b1 .lab .ix{font-size:15px}
+    .fig{font-size:26vw;right:2%}
+    .ledger{left:4%;bottom:78px;gap:5px 5px}
+    .ledger b{width:2.4px;height:12px}
+    .ledger-cap{left:4%;bottom:58px;font-size:7px;letter-spacing:.16em}
+    .lab{font-size:10px;letter-spacing:.12em;gap:.5em}
+    .b2 .lab,.b3 .lab,.b4 .lab{display:none}
+    .lab .ix{font-size:8px}
+    .lab::after{height:9px}
+    .frieze i{height:16px}.frieze i.q{height:28px}
+    .tally{top:18%;gap:5px 6px}
+    .tally b{height:12px}
+    .tally-cap{top:calc(18% + 36px);font-size:8px}
+    .beam{height:76%}
+    .ruler{top:82%}
+    .cm{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+
+  <section class="band b0" data-k="top">
+    <div class="micro l"><b>036</b> / 100</div>
+    <div class="micro c">Art Deco</div>
+    <div class="micro r">The Hundred</div>
+  </section>
+
+  <section class="band b1" data-k="stand">
+    <div class="frieze" id="frieze" aria-hidden="true"></div>
+    <div class="fig" aria-hidden="true">34</div>
+    <div class="lab" data-i="0"><span class="ix">01</span><span>Stand</span></div>
+  </section>
+
+  <section class="band b2" data-k="bow">
+    <div class="lab" data-i="1"><span class="ix">02</span><span>Bow</span></div>
+  </section>
+
+  <section class="band b3" data-k="sit">
+    <div class="lab" data-i="2"><span class="ix">03</span><span>Sit</span></div>
+  </section>
+
+  <section class="band b4" data-k="prostrate">
+    <div class="lab" data-i="3"><span class="ix">04</span><span>Prostrate</span></div>
+    <div class="ledger" id="ledger" aria-hidden="true"></div>
+    <div class="micro ledger-cap">Prostrations</div>
+    <div class="ruler" id="ruler" aria-hidden="true"></div>
+  </section>
+
+  <svg class="diagram" id="diagram" aria-hidden="true"></svg>
+
+  <div class="cm tl"></div><div class="cm tr"></div>
+  <div class="cm bl"></div><div class="cm br"></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const sheet = document.getElementById('sheet');
+  const bands = [...sheet.querySelectorAll('.band')];
+  const svg = document.getElementById('diagram');
+  const ruler = document.getElementById('ruler');
+  const ledger = document.getElementById('ledger');
+  const frieze = document.getElementById('frieze');
+  const labels = [...sheet.querySelectorAll('.lab')];
+
+  /* the unit, left to right: stand · bow · stand · prostrate · sit · stand */
+  const X = [-0.03, 0.135, 0.135, 0.215, 0.215, 0.315, 0.315, 0.415, 0.415, 0.465, 0.465,
+             0.635, 0.635, 0.715, 0.715, 0.815, 0.815, 0.915, 0.915, 0.965, 0.965, 1.03];
+  const LV = [1, 1, 2, 2, 1, 1, 4, 4, 3, 3, 1, 1, 2, 2, 1, 1, 4, 4, 3, 3, 1, 1];
+  const STATION = [0, 1, 3, 2];
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, rulerY = 0;
+  let pts = [], levels = [], pathLen = 0, samples = [];
+  let phase = 0.14, bead = null, drop = null, ticksTop = null;
+  let colTop = 0, colGap = 12, tallyMarks = [];
+  let lastPointer = -1e9;
+
+  const mk = (t, a) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in a) e.setAttribute(k, a[k]);
+    return e;
+  };
+
+  frieze.innerHTML = Array.from({ length: 17 }, (_, i) =>
+    `<i class="${i % 5 === 2 ? 'q' : ''}" style="left:${((i + 0.5) / 17 * 100).toFixed(3)}%"></i>`).join('');
+
+  ledger.innerHTML = Array.from({ length: 34 }, () => '<b></b>').join('');
+  const marks = [...ledger.children];
+
+  ruler.innerHTML = Array.from({ length: 101 }, (_, i) =>
+    `<i class="${i % 20 === 0 ? 't' : ''}" style="left:${(i / 100 * 100).toFixed(2)}%"></i>`).join('')
+    + `<span style="left:0">0</span><span style="left:40%">20</span><span style="left:80%">40</span>`;
+
+  function build() {
+    W = innerWidth; H = innerHeight;
+    const rect = bands.map((b) => b.getBoundingClientRect());
+    levels = [0, ...rect.slice(1).map((r, i) =>
+      r.top + r.height * parseFloat(getComputedStyle(bands[i + 1]).getPropertyValue('--lv')))];
+    rulerY = document.getElementById('ruler').getBoundingClientRect().top;
+    pts = X.map((fx, i) => [fx * W, levels[LV[i]]]);
+
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const defs = mk('defs', {});
+    svg.appendChild(defs);
+
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+    const risers = [0.135, 0.215, 0.315, 0.415, 0.465, 0.635, 0.715, 0.815, 0.915, 0.965];
+    const inkOf = ['var(--ground)', 'var(--ink)', 'var(--ink)', 'var(--ground)', 'var(--ground)'];
+    const mob = W < 760;
+
+    rect.forEach((r, i) => {
+      if (i === 0) return;
+      const id = `cp${i}`;
+      const cp = mk('clipPath', { id });
+      cp.appendChild(mk('rect', { x: 0, y: r.top.toFixed(1), width: W, height: (r.height + 0.5).toFixed(1) }));
+      defs.appendChild(cp);
+
+      const g = mk('g', { 'clip-path': `url(#${id})`, style: `color:${inkOf[i]}` });
+
+      risers.forEach((fx) => {
+        g.appendChild(mk('line', {
+          x1: (fx * W).toFixed(1), y1: r.top.toFixed(1),
+          x2: (fx * W).toFixed(1), y2: Math.min(r.bottom, rulerY).toFixed(1),
+          stroke: 'currentColor', 'stroke-width': 1,
+          'stroke-dasharray': '1 4', opacity: .5
+        }));
+      });
+
+      /* direction of travel at every fall and rise */
+      for (let k = 0; k < pts.length - 1; k++) {
+        const a = pts[k], b = pts[k + 1];
+        if (LV[k] === LV[k + 1]) continue;
+        const mid = (a[1] + b[1]) / 2, dir = Math.sign(b[1] - a[1]);
+        const sz = mob ? 7 : 9;
+        g.appendChild(mk('path', {
+          d: `M${(a[0] - sz).toFixed(1)} ${(mid - dir * sz).toFixed(1)} L${(a[0] + sz).toFixed(1)} ${(mid - dir * sz).toFixed(1)} L${a[0].toFixed(1)} ${(mid + dir * sz).toFixed(1)} Z`,
+          fill: 'currentColor'
+        }));
+      }
+
+      /* the plinth: the one posture that has depth, dropped to the measure line */
+      g.appendChild(mk('rect', {
+        x: (0.315 * W).toFixed(1), y: levels[4].toFixed(1),
+        width: (0.10 * W).toFixed(1), height: Math.max(0, rulerY - levels[4]).toFixed(1),
+        fill: 'currentColor'
+      }));
+      g.appendChild(mk('rect', {
+        x: (0.815 * W).toFixed(1), y: levels[4].toFixed(1),
+        width: (0.10 * W).toFixed(1), height: Math.max(0, rulerY - levels[4]).toFixed(1),
+        fill: 'currentColor'
+      }));
+      /* the axis inverts where it crosses the masses */
+      [[0.315, 0.10], [0.815, 0.10]].forEach(([x0, wd]) => {
+        g.appendChild(mk('rect', {
+          x: (x0 * W).toFixed(1), y: (rulerY - 1).toFixed(1),
+          width: (wd * W).toFixed(1), height: 3,
+          fill: inkOf[i] === 'var(--ink)' ? 'var(--ground)' : 'var(--ink)'
+        }));
+      });
+
+      g.appendChild(mk('path', {
+        d, fill: 'none', stroke: 'currentColor',
+        'stroke-width': mob ? 4.4 : 6, 'stroke-linejoin': 'miter'
+      }));
+
+      svg.appendChild(g);
+    });
+
+    /* the live callout: bead on the profile, thread down to the axis */
+    drop = mk('line', {
+      stroke: 'var(--a1)', 'stroke-width': 1, 'stroke-dasharray': '2 4',
+      opacity: .85, 'shape-rendering': 'crispEdges'
+    });
+    svg.appendChild(drop);
+    ticksTop = mk('rect', { width: 5, height: 5, fill: 'var(--a1)' });
+    svg.appendChild(ticksTop);
+    bead = mk('rect', {
+      width: 15, height: 15, fill: 'var(--a1)', stroke: 'var(--ink)', 'stroke-width': 1.5
+    });
+    svg.appendChild(bead);
+
+    [0, 2, 8, 6].forEach((k, i) => {
+      const p = pts[k];
+      labels[i].style.left = Math.max(6, p[0] + (W < 760 ? 8 : 14)) + 'px';
+      labels[i].style.top = (p[1] - rect[i + 1].top) + 'px';
+    });
+
+    measure();
+    place();
+  }
+
+  function measure() {
+    let d = '';
+    pts.forEach((q, i) => { d += `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)} `; });
+    const probe = mk('path', { d });
+    svg.appendChild(probe);
+    pathLen = probe.getTotalLength();
+    samples = [];
+    for (let i = 0; i <= 300; i++) {
+      const q = probe.getPointAtLength((i / 300) * pathLen);
+      samples.push([q.x, q.y, (i / 300) * pathLen]);
+    }
+    probe.remove();
+  }
+
+  function at(t) {
+    const L = Math.max(0, Math.min(1, t)) * pathLen;
+    let best = samples[0];
+    for (const s of samples) if (Math.abs(s[2] - L) < Math.abs(best[2] - L)) best = s;
+    return best;
+  }
+
+  function nearestT(px) {
+    let best = samples[0];
+    for (const s of samples) if (Math.abs(s[0] - px) < Math.abs(best[0] - px)) best = s;
+    return best[2] / pathLen;
+  }
+
+  function place() {
+    if (!pathLen) return;
+    const s = at(phase);
+    const x = s[0], y = s[1];
+    bead.setAttribute('transform', `rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})`);
+    bead.setAttribute('x', (x - 7.5).toFixed(1));
+    bead.setAttribute('y', (y - 7.5).toFixed(1));
+    drop.setAttribute('x1', x.toFixed(1)); drop.setAttribute('y1', (y + 8).toFixed(1));
+    drop.setAttribute('x2', x.toFixed(1)); drop.setAttribute('y2', (rulerY - 2).toFixed(1));
+    ticksTop.setAttribute('x', (x - 2.5).toFixed(1));
+    ticksTop.setAttribute('y', (rulerY - 5).toFixed(1));
+
+    const n = Math.round(phase * 34);
+    for (let i = 0; i < marks.length; i++) marks[i].classList.toggle('on', i < n);
+
+    let near = 0, dist = 1e9;
+    for (let i = 1; i <= 4; i++) {
+      const dd = Math.abs(y - levels[i]);
+      if (dd < dist) { dist = dd; near = i; }
+    }
+    const active = STATION[near - 1];
+    labels.forEach((l, i) => l.classList.toggle('on', i === active));
+  }
+
+  sheet.addEventListener('pointermove', (e) => {
+    if (reduce) return;
+    lastPointer = performance.now();
+    phase = nearestT(e.clientX);
+  }, { passive: true });
+
+  addEventListener('resize', build);
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(50, now - prev); prev = now;
+    if (now - lastPointer > 2200) {
+      phase += dt / 52000;
+      if (phase > 1) phase -= 1;
+    }
+    place();
+    requestAnimationFrame(frame);
+  }
+
+  build();
+  if (reduce) { phase = 0.46; place(); }
+  else requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
