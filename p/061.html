@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>061 — Contact</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#f4f6f4;
+    --ink:#152819;
+    --green:#1eb83a;
+    --teal:#238b7b;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Instrument Sans",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .sheet{position:fixed;inset:0;overflow:hidden}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .furn{position:absolute;white-space:nowrap;transform-origin:0 0;z-index:4;pointer-events:none}
+  .micro{font-size:9.5px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;line-height:1.6}
+  .on-ink{color:var(--paper)}
+  .on-pale{color:var(--ink)}
+  .title{display:block;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:5.05vw;letter-spacing:.015em;text-transform:uppercase;line-height:.86}
+  .rule{display:block;height:1px;background:currentColor;opacity:.5;margin:13px 0 10px;width:min(33vw,330px)}
+  .folio b{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:21px;letter-spacing:-.03em;margin-right:8px}
+  .folio span{opacity:.7}
+
+  #stage text.cur{fill:var(--green)}
+
+  .grain{
+    position:absolute;inset:0;z-index:9;pointer-events:none;
+    opacity:.5;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.4'/%3E%3C/svg%3E");
+    background-size:220px 220px;
+  }
+  @media (max-width:720px){
+    .micro{font-size:8px;letter-spacing:.2em}
+    .title{font-size:13.2vw;letter-spacing:0}
+    .rule{width:54vw;margin:9px 0 7px}
+    .folio b{font-size:15px}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs id="defs"></defs>
+    <rect id="field" width="100%" height="100%" fill="#f4f6f4"/>
+    <g id="ground" style="color:#152819"></g>
+    <g id="planes"></g>
+    <g id="scale"></g>
+    <g id="strip"></g>
+    <g id="marks"></g>
+    <g id="scan" style="color:#1eb83a"></g>
+  </svg>
+
+  <div class="furn on-ink" id="ttl"><span class="title">Contact</span><span class="rule"></span><span class="micro">26 sorts</span></div>
+  <div class="furn micro on-ink" id="folio"><b>061</b><span>/ 100</span></div>
+
+  <div class="grain"></div>
+  <h1 class="sr">Contact — a specimen alphabet printed through cut paper and measured</h1>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = () => innerWidth, H = () => innerHeight;
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const INK = '#152819', PAPER = '#f4f6f4', GREEN = '#1eb83a', TEAL = '#238b7b';
+  const SERIF = '"Instrument Serif"';
+
+  /* planes, back to front — box:[x0,y0,x1,y1] as fractions of the sheet */
+  const PLD = [
+    { k: 'ink',   fill: INK,   fg: PAPER, rot: -3.2, box: [-0.090, -0.090, 0.530, 1.060], sh: 'rgba(8,20,10,.30)', ed: 'rgba(244,246,244,.20)' },
+    { k: 'pale',  fill: PAPER, fg: INK,   rot: 12.6, rgx: 7, rgy: -6, box: [ 0.455, -0.130, 1.120, 1.060], sh: 'rgba(8,20,10,.22)', ed: 'rgba(21,40,25,.42)', shx: -12, shy: 16 },
+    { k: 'teal',  fill: TEAL,  fg: PAPER, rot:  4.5, rgx: -6, rgy: 5, shx: 6, shy: 7, box: [ 0.575, 0.545, 1.060, 0.700], sh: 'rgba(8,20,10,.20)', ed: 'rgba(244,246,244,.24)' }
+  ];
+  const PLM = [
+    { k: 'ink',   fill: INK,   fg: PAPER, rot: -2.0, box: [-0.060, -0.060, 1.060, 0.315], sh: 'rgba(8,20,10,.28)', ed: 'rgba(244,246,244,.20)' },
+    { k: 'pale',  fill: PAPER, fg: INK,   rot:  1.6, box: [-0.060,  0.295, 1.060, 0.640], sh: 'rgba(8,20,10,.18)', ed: 'rgba(21,40,25,.42)', shx: 6, shy: 9 },
+    { k: 'teal',  fill: TEAL,  fg: PAPER, rot: -3.0, rgx: -4, rgy: 4, box: [ 0.050,  0.552, 1.080, 0.655], sh: 'rgba(8,20,10,.24)', ed: 'rgba(244,246,244,.24)' }
+  ];
+
+  const el = (t, a, txt) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    if (txt != null) e.textContent = txt;
+    return e;
+  };
+
+  let m = false, L = {}, tabA = null, scanG = null, ticks = [], PL = PLD;
+  let scanX = 0, scanTarget = 0, cur = -1, lastMove = -1e9;
+
+  function poly(box, rot, dx, dy) {
+    const w = W(), h = H();
+    const x0 = box[0] * w, y0 = box[1] * h, x1 = box[2] * w, y1 = box[3] * h;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const a = rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const pts = [[x0 - cx, y0 - cy], [x1 - cx, y0 - cy], [x1 - cx, y1 - cy], [x0 - cx, y1 - cy]];
+    return pts.map(([px, py]) => `${(cx + px * c - py * s + dx).toFixed(1)},${(cy + px * s + py * c + dy).toFixed(1)}`).join(' ');
+  }
+
+  const th = () => L.drot * Math.PI / 180;
+  function toPage(x, y) {
+    const cx = W() / 2, cy = L.cy;
+    const a = th(), c = Math.cos(a), s = Math.sin(a);
+    const dx = x - cx, dy = y - cy;
+    return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+  }
+  function ruleAt(pageY, pageX) {
+    const cx = W() / 2, cy = L.cy, a = th();
+    return cy + (pageY - cy) * Math.cos(a) + (pageX - cx) * Math.tan(a);
+  }
+
+  /* ---------- the specimen ---------- */
+  function specimen() {
+    const w = W(), h = H();
+    const c2 = document.createElement('canvas').getContext('2d');
+    const setFont = (s) => { c2.font = `400 ${s}px ${SERIF}`; };
+
+    const chars = m ? ['H', 'a', 'g', 'Q'] : ['H', 'a', 'g', 'Q', 'x'];
+    const startX = m ? w * 0.075 : w * 0.042;
+    const avail = m ? w * 0.900 : w * 0.912;
+    let S = m ? w * 0.480 : h * 0.430;
+
+    const widths = (s) => { setFont(s); return chars.map((ch) => c2.measureText(ch).width); };
+    let ws = widths(S);
+    const sum = ws.reduce((a, b) => a + b, 0);
+    if (sum > avail) { S *= avail / sum; ws = widths(S); }
+    setFont(S);
+
+    const capH = c2.measureText('H').actualBoundingBoxAscent;
+    const xH = c2.measureText('x').actualBoundingBoxAscent;
+    const descH = Math.max(c2.measureText('g').actualBoundingBoxDescent, c2.measureText('Q').actualBoundingBoxDescent);
+    const gap = (avail - ws.reduce((a, b) => a + b, 0)) / (chars.length - 1);
+
+    const bases = m ? [h * 0.312, h * 0.462, h * 0.617, h * 0.820] : chars.map(() => h * 0.675);
+    const xo = [0, 10, 4, 14];
+    let pen = startX;
+    const glyphs = chars.map((ch, i) => {
+      if (m) pen = startX + xo[i];
+      const g = { ch, i, x: pen, w: ws[i], size: S, by: bases[i] };
+      g.cx = pen + ws[i] / 2;
+      const hh = (ch === 'H' || ch === 'Q') ? capH : xH;
+      g.top = g.by - hh; g.hh = hh;
+      g.rig = (ch === 'H' || ch === 'x') ? 's' : 'c';
+      g.rigY = g.by - hh / 2; g.rigR = hh / 2;
+      g.rigX = pen - S * 0.03; g.rigW = ws[i] + S * 0.06;
+      pen += ws[i] + (m ? 0 : gap);
+      return g;
+    });
+
+    L = {
+      S, capH, xH, descH, glyphs, startX, endX: pen - gap,
+      B: h * 0.675, drot: m ? -2.4 : -4.2
+    };
+    L.cy = m ? h * 0.52 : L.B;
+    L.transform = `rotate(${L.drot} ${w * 0.5} ${L.cy})`;
+  }
+
+  /* ---------- the diagram, drawn once and re-inked per plane ---------- */
+  function content() {
+    const w = W(), h = H();
+    const { capH, xH, descH, glyphs } = L;
+    const B = L.B;
+    const ln = (x1, y1, x2, y2, op, sw, dash) =>
+      `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="currentColor" stroke-width="${sw}" opacity="${op}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+    const num = (v) => String(Math.round(v / L.S * 100));
+    let s = '';
+
+    if (m) {
+      for (const g of glyphs) {
+        s += ln(0, g.by, w, g.by, .42, 1.2);
+        const bx = w * 0.805;
+        const mid = (g.top + g.by) / 2;
+        s += ln(g.x + g.w + 6, mid, bx - 6, mid, .26, 1, '2 3');
+        s += ln(bx, g.top, bx, g.by, .55, 1);
+        s += ln(bx - 5, g.top, bx + 5, g.top, .55, 1);
+        s += ln(bx - 5, g.by, bx + 5, g.by, .55, 1);
+        s += `<text x="${(bx + 8).toFixed(1)}" y="${(mid + 3).toFixed(1)}" font-family="Space Grotesk,sans-serif" font-weight="500" font-size="8.5" letter-spacing=".8" fill="currentColor" opacity=".85">${num(g.hh)}</text>`;
+      }
+    } else {
+      s += ln(0, B - capH, w, B - capH, .34, 1);
+      s += ln(0, B - xH, w, B - xH, .34, 1);
+      s += ln(0, B + descH, w, B + descH, .3, 1, '7 8');
+      s += ln(0, B, w, B, .82, 1.6);
+    }
+
+    for (const g of glyphs) {
+      if (g.rig !== 'c' || m) continue;
+      s += `<circle cx="${g.cx.toFixed(1)}" cy="${g.rigY.toFixed(1)}" r="${g.rigR.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="1" opacity=".45" stroke-dasharray="3 5"/>`;
+    }
+
+    const stripY = B + descH + 30;
+    if (!m) s += ln(0, stripY, w, stripY, .42, 1);
+
+    for (const g of glyphs) {
+      s += `<text x="${g.x.toFixed(1)}" y="${g.by.toFixed(1)}" font-family=${SERIF} font-size="${g.size.toFixed(1)}" fill="currentColor">${g.ch}</text>`;
+      if (!m) s += ln(g.cx, g.by + 14, g.cx, stripY, .4, 1);
+    }
+
+    for (const g of glyphs) {
+      if (m) break;
+      const y = stripY + 18;
+      const fx = g.cx;
+      s += `<text x="${fx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="500" font-size="${m ? 8 : 9.5}" letter-spacing="${m ? 1.4 : 2}" fill="currentColor" opacity=".9" data-fr="${g.i}">${String(g.i + 1).padStart(2, '0')}</text>`;
+    }
+
+    if (!m) {
+      const g0 = glyphs[0], g1 = glyphs[1];
+      const bx = g0.x + g0.w + (g1.x - (g0.x + g0.w)) * 0.34;
+      s += ln(bx, B - capH, bx, B + descH, .75, 1);
+      for (const [y, t] of [[B - capH, num(capH)], [B - xH, num(xH)], [B + descH, '-' + num(descH)]]) {
+        s += ln(bx - 7, y, bx + 7, y, .75, 1);
+        s += `<text x="${(bx + 12).toFixed(1)}" y="${(y + 3).toFixed(1)}" font-family="Space Grotesk,sans-serif" font-weight="500" font-size="9" letter-spacing="1.2" fill="currentColor" opacity=".85">${t}</text>`;
+      }
+      s += `<rect x="${(bx - 2.6).toFixed(1)}" y="${(B - 2.6).toFixed(1)}" width="5.2" height="5.2" fill="currentColor"/>`;
+    }
+    return s;
+  }
+
+  /* scale ticks riding a plane's edge — the sheet is also a ruler */
+  function edgeScale(p, side) {
+    const w = W(), h = H();
+    const x0 = p.box[0] * w, y0 = p.box[1] * h, x1 = p.box[2] * w, y1 = p.box[3] * h;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const a = p.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const P = (px, py) => ({ x: cx + (px - cx) * c - (py - cy) * s, y: cy + (px - cx) * s + (py - cy) * c });
+    const vert = side === 'l' || side === 'r';
+    const A = vert ? P(side === 'l' ? x0 : x1, y0) : P(x0, y0);
+    const Bp = vert ? P(side === 'l' ? x0 : x1, y1) : P(x1, y0);
+    const len = Math.hypot(Bp.x - A.x, Bp.y - A.y);
+    const dir = { x: (Bp.x - A.x) / len, y: (Bp.y - A.y) / len };
+    const nx = side === 'l' ? 1 : -1;
+    const nt = side === 't' ? -1 : 1;
+    let d = '', i = 0;
+    for (let t = 18; t < len - 6; t += 22, i++) {
+      const big = i % 5 === 0;
+      const px = A.x + dir.x * t, py = A.y + dir.y * t;
+      const l = big ? 11 : 5;
+      d += `M${px.toFixed(1)} ${py.toFixed(1)} l${(dir.y * l * nx * -nt).toFixed(2)} ${(dir.x * l * nx * nt).toFixed(2)} `;
+    }
+    return d;
+  }
+
+  function layout() {
+    m = W() <= 720;
+    PL = m ? PLM : PLD;
+    const w = W(), h = H();
+    $('stage').setAttribute('viewBox', `0 0 ${w} ${h}`);
+    specimen();
+    const body = `<g transform="${L.transform}">${content()}</g>`;
+    $('ground').innerHTML = body;
+
+    const defs = $('defs'), host = $('planes');
+    defs.textContent = ''; host.textContent = '';
+    const ox = m ? 6 : 10, oy = m ? 8 : 13;
+
+    for (const p of PL) {
+      const pts = poly(p.box, p.rot, 0, 0);
+      const cp = el('clipPath', { id: 'cp-' + p.k });
+      cp.appendChild(el('polygon', { points: pts }));
+      defs.appendChild(cp);
+      host.appendChild(el('polygon', { points: poly(p.box, p.rot, p.shx != null ? p.shx : ox, p.shy != null ? p.shy : oy), fill: p.sh }));
+      host.appendChild(el('polygon', { points: pts, fill: p.fill }));
+      const c = el('g', { 'clip-path': `url(#cp-${p.k})`, style: `color:${p.fg}` });
+      c.innerHTML = `<g transform="translate(${p.rgx || 0} ${p.rgy || 0})">${body}</g>`;
+      host.appendChild(c);
+      host.appendChild(el('polygon', { points: pts, fill: 'none', stroke: p.ed, 'stroke-width': 1 }));
+      if (!m && p.k === 'pale') host.appendChild(el('path', { d: edgeScale(p, 'l'), stroke: p.fg, 'stroke-width': 1, opacity: .38, fill: 'none' }));
+      if (!m && p.k === 'ink') host.appendChild(el('path', { d: edgeScale(p, 't'), stroke: p.fg, 'stroke-width': 1, opacity: .38, fill: 'none' }));
+    }
+
+    buildScan();
+    buildScale();
+    buildStrip();
+    buildMarks();
+    positionFurniture();
+    draw(performance.now());
+  }
+
+  /* ---------- the live gauge ---------- */
+  function buildScan() {
+    const w = W(), h = H();
+    const g = $('scan');
+    g.textContent = '';
+    const top = h * (m ? 0.155 : 0.040), bot = h * (m ? 0.876 : 0.955);
+    const tw = m ? 54 : 68, thh = m ? 24 : 28;
+    const ty = top - (m ? 26 : 31);
+
+    g.appendChild(el('rect', { x: -tw / 2 + 5, y: ty + 5, width: tw, height: thh, fill: 'rgba(8,20,10,.20)' }));
+    g.appendChild(el('rect', { x: -tw / 2, y: ty, width: tw, height: thh, fill: PAPER, stroke: INK, 'stroke-width': 1 }));
+    tabA = el('text', { x: -tw / 2 + 6, y: ty + (m ? 17 : 21), 'font-family': 'Space Grotesk,sans-serif', 'font-weight': '700', 'font-size': m ? 8 : 9.5, 'letter-spacing': '.4', fill: INK });
+    g.appendChild(tabA);
+
+    g.appendChild(el('line', { x1: 0, y1: top, x2: 0, y2: bot, stroke: 'currentColor', 'stroke-width': 1.6 }));
+    g.appendChild(el('line', { x1: 7, y1: top, x2: 7, y2: bot, stroke: INK, 'stroke-width': .8, opacity: .38 }));
+
+    ticks = [];
+    for (const [name, ly] of [['cap', L.B - L.capH], ['x', L.B - L.xH], ['base', L.B], ['desc', L.B + L.descH]]) {
+      const t = el('line', { x1: -15, y1: 0, x2: 15, y2: 0, stroke: name === 'base' ? 'currentColor' : INK, 'stroke-width': name === 'base' ? 2 : 1.2, opacity: name === 'base' ? 1 : .55 });
+      g.appendChild(t);
+      ticks.push({ el: t, ly });
+    }
+    g.appendChild(el('path', { d: 'M-4.5 2 L0 -5 L4.5 2 Z', fill: 'currentColor', transform: `translate(0 ${bot})` }));
+
+    scanG = g;
+    cur = -1;
+    scanX = scanTarget = w * (m ? 0.50 : 0.36);
+  }
+
+  function buildScale() {
+    const g = $('scale');
+    g.textContent = '';
+    if (m) return;
+    const w = W(), h = H();
+    const x0 = w * 0.600, x1 = w * 0.950, y = h * 0.905;
+    const n = 28, step = (x1 - x0) / n;
+    let d = `M${x0} ${y} H${x1} `;
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + i * step, big = i % 7 === 0;
+      d += `M${x.toFixed(1)} ${y} v${big ? 9 : 4.5} `;
+    }
+    g.appendChild(el('path', { d, stroke: INK, 'stroke-width': 1, fill: 'none', opacity: .85 }));
+  }
+
+  /* a pasted contact slip: green leader + five small proofs of the same sorts */
+  function buildStrip() {
+    const g = $('strip');
+    g.textContent = '';
+    const w = W(), h = H();
+
+    if (m) {
+      const x0 = -w * 0.05, sw = w * 1.10, y0 = h * 0.895, shh = h * 0.062;
+      const grp = el('g', { transform: `rotate(-1.2 ${w / 2} ${y0})` });
+      grp.appendChild(el('rect', { x: x0, y: y0, width: sw, height: shh, fill: GREEN }));
+      grp.appendChild(el('line', { x1: x0, y1: y0, x2: x0 + sw, y2: y0, stroke: INK, 'stroke-width': 1, opacity: .55 }));
+      grp.appendChild(el('text', { x: w * 0.075, y: y0 + shh * 0.62, 'font-family': 'Instrument Sans,sans-serif', 'font-weight': '500', 'font-size': '8', 'letter-spacing': '2', fill: INK }, 'THE HUNDRED'));
+      grp.appendChild(el('text', { x: w * 0.925, y: y0 + shh * 0.62, 'text-anchor': 'end', 'font-family': 'Instrument Sans,sans-serif', 'font-weight': '500', 'font-size': '8', 'letter-spacing': '2', fill: INK }, 'DARKROOM'));
+      g.appendChild(grp);
+      L.cells = [];
+      return;
+    }
+
+    const sw = w * 0.352, shh = h * 0.124;
+    const cx = w * 0.628, cy = h * 0.172, rot = -3.0;
+    const x0 = -sw / 2, y0 = -shh / 2;
+
+    const grp = el('g', { transform: `translate(${cx} ${cy}) rotate(${rot})` });
+    grp.appendChild(el('rect', { x: x0 + 9, y: y0 + 11, width: sw, height: shh, fill: 'rgba(8,20,10,.24)' }));
+    grp.appendChild(el('rect', { x: x0, y: y0, width: sw, height: shh, fill: PAPER, stroke: INK, 'stroke-width': 1 }));
+    const head = 19;
+    grp.appendChild(el('rect', { x: x0, y: y0, width: sw, height: head, fill: GREEN }));
+    grp.appendChild(el('line', { x1: x0, y1: y0 + head + .5, x2: x0 + sw, y2: y0 + head + .5, stroke: INK, 'stroke-width': 1, opacity: .5 }));
+    grp.appendChild(el('text', { x: x0 + 9, y: y0 + 13, 'font-family': 'Instrument Sans,sans-serif', 'font-weight': '500', 'font-size': '8', 'letter-spacing': '2.2', fill: INK }, 'THE HUNDRED'));
+    grp.appendChild(el('text', { x: x0 + sw - 9, y: y0 + 13, 'text-anchor': 'end', 'font-family': 'Instrument Sans,sans-serif', 'font-weight': '500', 'font-size': '8', 'letter-spacing': '2.2', fill: INK }, 'DARKROOM'));
+
+    const pad = 9, gap = 5;
+    const top = y0 + head + pad;
+    const cw = (sw - pad * 2 - gap * 4) / 5;
+    const ch = shh - head - pad * 2;
+    L.cells = [];
+    L.glyphs.forEach((gl, i) => {
+      const x = x0 + pad + i * (cw + gap);
+      grp.appendChild(el('rect', { x: x, y: top, width: cw, height: ch, fill: 'none', stroke: INK, 'stroke-width': .7, opacity: .38 }));
+      grp.appendChild(el('text', { x: x + cw / 2, y: top + ch * 0.74, 'text-anchor': 'middle', 'font-family': SERIF, 'font-size': (ch * 0.78).toFixed(1), fill: INK }, gl.ch));
+      const inv = el('rect', { x: x, y: top, width: cw, height: ch, fill: INK, opacity: 0 });
+      const invT = el('text', { x: x + cw / 2, y: top + ch * 0.74, 'text-anchor': 'middle', 'font-family': SERIF, 'font-size': (ch * 0.78).toFixed(1), fill: PAPER, opacity: 0 }, gl.ch);
+      grp.appendChild(inv); grp.appendChild(invT);
+      L.cells.push({ inv, invT });
+    });
+    g.appendChild(grp);
+  }
+
+  function buildMarks() {
+    const g = $('marks');
+    g.textContent = '';
+    const w = W(), h = H();
+    const spots = m ? [] : [[0.028, 0.965, PAPER], [0.972, 0.028, INK], [0.028, 0.028, PAPER]];
+    if (!m) {
+      const ty = h * 0.952;
+      g.appendChild(el('line', { x1: 0, y1: ty, x2: w, y2: ty, stroke: INK, 'stroke-width': 1, opacity: .45 }));
+      let d = '';
+      for (let x = 24; x < w; x += 36) d += `M${x} ${ty} v${(x - 24) % 180 < 1 ? 7 : 3.5} `;
+      g.appendChild(el('path', { d, stroke: INK, 'stroke-width': 1, opacity: .32, fill: 'none' }));
+    }
+    for (const [fx, fy, col] of spots) {
+      const x = fx * w, y = fy * h;
+      g.appendChild(el('circle', { cx: x, cy: y, r: 6.5, fill: 'none', stroke: col, 'stroke-width': 1, opacity: .8 }));
+      g.appendChild(el('path', { d: `M${x - 11} ${y} H${x + 11} M${x} ${y - 11} V${y + 11}`, stroke: col, 'stroke-width': 1, opacity: .8 }));
+    }
+  }
+
+  function positionFurniture() {
+    const w = W(), h = H();
+    const tt = $('ttl');
+    tt.style.left = (w * (m ? 0.075 : 0.058)) + 'px';
+    tt.style.top = (h * (m ? 0.048 : 0.075)) + 'px';
+    tt.style.transform = `rotate(${PL[0].rot}deg)`;
+
+    const f = $('folio');
+    f.style.left = (w * (m ? 0.542 : 0.058)) + 'px';
+    f.style.top = (h * (m ? 0.912 : 0.868)) + 'px';
+    f.style.transform = m ? 'rotate(-1.2deg)' : `rotate(${PL[0].rot}deg)`;
+    f.classList.toggle('on-ink', !m);
+    f.classList.toggle('on-pale', m);
+  }
+
+  function draw(now) {
+    const w = W();
+    const idle = now - lastMove > 2600;
+    if (!idle) scanTarget = scanX;
+    const tgt = idle ? (w * (0.5 + 0.42 * Math.sin(now * 0.00040))) : scanTarget;
+    scanX += (tgt - scanX) * 0.11;
+    scanG.setAttribute('transform', `translate(${scanX.toFixed(1)} 0)`);
+
+    for (const t of ticks) {
+      const y = ruleAt(t.ly, scanX).toFixed(1);
+      t.el.setAttribute('y1', y); t.el.setAttribute('y2', y);
+    }
+
+    let best = 0, bd = 1e9;
+    L.glyphs.forEach((g, i) => {
+      const p = toPage(g.cx, g.by);
+      const d = Math.abs(p.x - scanX);
+      if (d < bd) { bd = d; best = i; }
+    });
+    if (best !== cur) {
+      cur = best;
+      const g = L.glyphs[cur];
+      tabA.textContent = `${String(cur + 1).padStart(2, '0')}  ${g.ch}`;
+      document.querySelectorAll('#stage [data-fr]').forEach((n) => n.classList.toggle('cur', n.dataset.fr === String(cur)));
+      if (L.cells) L.cells.forEach((c, i) => {
+        c.inv.setAttribute('opacity', i === cur ? 1 : 0);
+        c.invT.setAttribute('opacity', i === cur ? 1 : 0);
+      });
+    }
+  }
+
+  addEventListener('pointermove', (e) => {
+    lastMove = performance.now();
+    const w = W();
+    scanTarget = Math.max(w * 0.05, Math.min(w * 0.95, e.clientX));
+  }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    lastMove = performance.now();
+    const w = W();
+    scanTarget = Math.max(w * 0.05, Math.min(w * 0.95, e.touches[0].clientX));
+  }, { passive: true });
+
+  const frame = (now) => {
+    draw(reduce ? 8000 : now);
+    requestAnimationFrame(frame);
+  };
+
+  layout();
+  addEventListener('resize', layout);
+  document.fonts.ready.then(layout);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
