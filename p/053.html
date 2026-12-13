@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>053 — Anvil</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#d7eae7;
+    --ink:#1f4319;
+    --green:#2db814;
+    --mag:#a02274;
+    --micro:9.5px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--paper)}
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+
+  .micro{
+    position:absolute;z-index:6;white-space:nowrap;
+    font-size:var(--micro);font-weight:500;line-height:1;
+    letter-spacing:.24em;text-transform:uppercase;
+  }
+  #folio{font-size:calc(var(--micro) * 1.5);font-weight:700;letter-spacing:.06em}
+  .mag{color:var(--mag)}
+
+  .rule{position:absolute;left:0;right:0;height:1px;background:var(--ink);z-index:5}
+  .rule.top{top:58px;height:1.5px}
+  .rule.bot{bottom:40px;height:1.5px}
+
+  .ttl{
+    position:absolute;z-index:7;white-space:nowrap;
+    font-weight:500;text-transform:uppercase;line-height:1;
+    letter-spacing:.24em;transform-origin:0 0;transform:rotate(-90deg);
+  }
+
+  .reg{position:absolute;z-index:6;height:1px;background:rgba(31,67,25,.55)}
+  .reg i{position:absolute;top:-4px;width:1px;height:9px;background:rgba(31,67,25,.55)}
+  .reg .fill{position:absolute;top:-4px;left:0;height:9px;background:var(--ink)}
+  .reg b{
+    position:absolute;top:-16px;left:calc(100% + 9px);white-space:nowrap;
+    font-size:9px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;
+  }
+
+  .dim{position:absolute;z-index:6;height:1px;background:rgba(160,34,148,.42)}
+  .dim::before,.dim::after{content:"";position:absolute;top:-4px;width:1px;height:9px;background:var(--mag)}
+  .dim::before{left:0}.dim::after{right:0}
+  .dim .head{
+    position:absolute;right:-1px;top:-4.5px;width:0;height:0;
+    border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;
+    border-left:10px solid var(--mag);
+  }
+  .dim .ride{position:absolute;top:-5.5px;left:0;width:2px;height:12px;background:var(--mag)}
+  .dim span{
+    position:absolute;left:0;top:-15px;white-space:nowrap;
+    font-size:9px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--mag);
+  }
+
+  .cm{position:absolute;z-index:8;width:13px;height:13px;pointer-events:none}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--ink);opacity:.5}
+  .cm::before{width:13px;height:1px}
+  .cm::after{width:1px;height:13px}
+  .cm.tl{left:14px;top:14px}
+  .cm.tr{right:14px;top:14px}
+  .cm.bl{left:14px;bottom:14px}
+  .cm.br{right:14px;bottom:14px}
+  .cm.tr::before,.cm.tr::after,.cm.br::before,.cm.br::after{right:0}
+  .cm.bl::before,.cm.bl::after,.cm.br::before,.cm.br::after{bottom:0}
+
+  .rd{
+    position:absolute;z-index:7;white-space:nowrap;
+    letter-spacing:.13em;line-height:1;display:flex;align-items:baseline;gap:5px;
+  }
+  .rd b{font-weight:700;letter-spacing:.04em}
+  .rd em{font-style:normal;font-size:.78em;letter-spacing:.2em;opacity:.7}
+  .rd i{width:5px;height:5px;background:var(--mag);display:block;align-self:center;margin-right:2px}
+
+  @media (max-width:720px){
+    :root{--micro:8.5px}
+    .rule.top{top:44px}
+    .rule.bot{bottom:32px}
+    .cm{width:10px;height:10px}
+    .cm::before{width:10px}.cm::after{height:10px}
+    .cm.tl,.cm.bl{left:11px}.cm.tr,.cm.br{right:11px}
+    .cm.tl,.cm.tr{top:11px}.cm.bl,.cm.br{bottom:11px}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <canvas id="plate" aria-hidden="true"></canvas>
+
+  <h1 class="ttl" id="ttl">Anvil</h1>
+
+  <div class="rule top"></div>
+  <div class="rule bot"></div>
+
+  <div class="micro" id="folio">053&thinsp;/&thinsp;100</div>
+  <div class="micro" id="org">The Hundred</div>
+  <div class="micro mag" id="mov">Cold front</div>
+  <div class="rd micro" id="read"><i></i><b>996</b><em>mb</em></div>
+
+  <div class="reg" id="scale"></div>
+  <div class="dim" id="dim"><span>Shear</span><div class="head"></div><div class="ride" id="ride"></div></div>
+
+  <div class="cm tl"></div><div class="cm tr"></div><div class="cm bl"></div><div class="cm br"></div>
+</main>
+
+<script>
+(() => {
+  const INK = '#1f4319', GREEN = '#2db814', MAG = '#a02274';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const cvs = document.getElementById('plate');
+  const ctx = cvs.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+
+  const SLOPE = 0.16;
+  const MAXS = 4;
+
+  let W = 0, H = 0, DPR = 1, M = false;
+  let cols = 16, rows = 11, px = 0, py = 0;
+  let cells = [];
+  let F = 0, Ftar = 0;
+  let low = { x: 0, y: 0 };
+  let sweep0 = 0, sweep1 = 0;
+  let topY = 58, botY = 0;
+
+  const axisAt = (y) => F + SLOPE * (y - topY);
+
+  /* the mass's profile in cells past the surface line: anvil, waist, base */
+  const PROF = [2.5, 1.9, 1.5, 1.05, 0.75, 0.5, 0.75, 1.15, 1.7, 2.2, 2.9];
+  const profAt = (ny) => {
+    const t = Math.max(0, Math.min(1, ny)) * (PROF.length - 1);
+    const i = Math.min(PROF.length - 2, Math.floor(t));
+    return (PROF[i] + (PROF[i + 1] - PROF[i]) * (t - i)) * (M ? 0.52 : 1);
+  };
+
+  const hash = (i, j) => {
+    const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+    return Math.abs(v - Math.floor(v));
+  };
+
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W <= 720;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+    document.documentElement.style.setProperty('--micro', M ? '8.5px' : '9.5px');
+
+    topY = M ? 44 : 58;
+    botY = H - (M ? 32 : 40);
+    cols = M ? 8 : 16;
+    rows = M ? 13 : 11;
+    px = W / cols;
+    py = (botY - topY) / rows;
+
+    cells = [];
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        cells.push({
+          x: (i + 0.5) * px, y: topY + (j + 0.5) * py, i, j,
+          n: 0, tn: 0, ln: 0, tl: 0, g: 0, tg: 0, set: false
+        });
+      }
+    }
+
+    sweep0 = W * (M ? 0.17 : 0.26);
+    sweep1 = W * (M ? 0.40 : 0.62);
+    low = { x: W * (M ? 0.86 : 0.93), y: H * 0.115 };
+
+    const folio = $('folio'), org = $('org'), mov = $('mov');
+    folio.style.left = (M ? 11 : 40) + 'px';
+    folio.style.top = (M ? 19 : 22) + 'px';
+    org.style.left = (M ? 11 : 40) + 'px';
+    org.style.top = (M ? 34 : 43) + 'px';
+    mov.style.left = 'auto';
+    mov.style.right = (M ? 11 : 40) + 'px';
+    mov.style.top = (M ? 19 : 30) + 'px';
+
+    const ttl = $('ttl');
+    const size = M ? W * 0.108 : W * 0.046;
+    const edgeMid = axisAt(H * 0.55) + profAt(0.55) * px;
+    const tx = M ? W * 0.885 : (edgeMid + W) * 0.5 + size * 0.4;
+    ttl.style.fontSize = size + 'px';
+    ttl.style.left = tx + 'px';
+    ttl.style.top = (M ? H * 0.78 : H * 0.735) + 'px';
+    ttl.style.letterSpacing = M ? '.1em' : '.19em';
+    ttl.style.fontWeight = '700';
+
+    const sc = $('scale');
+    const sw = M ? 92 : 168;
+    sc.style.left = 'auto';
+    sc.style.right = (M ? 66 : 52) + 'px';
+    sc.style.top = (botY - (M ? 34 : 34)) + 'px';
+    sc.style.width = sw + 'px';
+    sc.style.transform = 'none';
+    sc.innerHTML = '<div class="fill" style="width:' + (sw / 5) + 'px"></div>' +
+      [0, 1, 2, 3, 4, 5].map((k) => '<i style="left:' + (k * sw / 5) + 'px"></i>').join('') +
+      '<b>50 km</b>';
+
+    const dim = $('dim');
+    dim.style.left = (M ? 12 : 40) + 'px';
+    dim.style.width = (W - (M ? 24 : 80)) + 'px';
+    dim.style.top = (H - (M ? 14 : 19)) + 'px';
+
+    const rd = $('read');
+    rd.style.fontSize = M ? '9px' : '10px';
+    rd.style.right = 'auto';
+    rd.style.left = (low.x - (M ? 26 : 30)) + 'px';
+    rd.style.top = (low.y + (M ? 20 : 24)) + 'px';
+  }
+
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const rowEdgeJ = [];
+    for (let j = 0; j < rows; j++) {
+      const ym = topY + (j + 0.5) * py;
+      const ex = axisAt(ym) + profAt((ym - topY) / (botY - topY)) * px;
+      rowEdgeJ[j] = Math.round(ex / (px * 0.5)) * px * 0.5;
+    }
+
+    const pitch = Math.max(9, px * (M ? 0.2 : 0.185));
+    const wS = M ? 1.7 : 2.6;
+
+    /* a tint block under the rain, bounded by the same profile */
+    ctx.beginPath();
+    ctx.moveTo(0, topY);
+    for (let j = 0; j < rows; j++) {
+      const yT = topY + j * py, yB = yT + py;
+      ctx.lineTo(rowEdgeJ[j], yT);
+      ctx.lineTo(rowEdgeJ[j], yB);
+    }
+    ctx.lineTo(0, botY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(31,67,25,.085)';
+    ctx.fill();
+
+    /* the cells: a tone built from rain slats */
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, topY + 1, W, botY - topY - 2);
+    ctx.clip();
+    for (const c of cells) {
+      if (c.ln < 0.30) {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, M ? 1.1 : 1.45, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(31,67,25,.34)';
+        ctx.fill();
+        continue;
+      }
+      const cx = c.x - pitch * (MAXS - 1) / 2;
+      const Lmax = py * (M ? 0.74 : 0.90);
+      ctx.save();
+      ctx.translate(cx, c.y);
+      ctx.rotate((M ? 12 : 15) * Math.PI / 180);
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = c.g > 0.5 ? GREEN : INK;
+      ctx.lineWidth = c.g > 0.5 ? wS * 0.62 : wS;
+      const kmax = c.g > 0.5 ? 2 : MAXS;
+      for (let k = 0; k < kmax; k++) {
+        const f = Math.min(1, Math.max(0, c.ln - k));
+        if (f < 0.04) continue;
+        const hh = hash(c.i * 4 + k, c.j);
+        const L = Lmax * (0.55 + 0.45 * hh) * c.tl * f;
+        const dy = (hh - 0.5) * Lmax * 0.16;
+        const x = k * pitch + (hash(c.i + k, c.j * 3) - 0.5) * pitch * 0.22;
+        ctx.beginPath();
+        ctx.moveTo(x, -L / 2 + dy);
+        ctx.lineTo(x, L / 2 + dy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    /* the calm air is surveyed: a hairline grid that stops at the contour */
+    ctx.strokeStyle = 'rgba(31,67,25,.13)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let j = 0; j < rows; j++) {
+      const yT = Math.round(topY + j * py) + 0.5, yB = Math.round(topY + (j + 1) * py) + 0.5;
+      const q = rowEdgeJ[j];
+      ctx.moveTo(Math.round(q) + 0.5, yT);
+      ctx.lineTo(W, yT);
+      for (let x = Math.ceil(q / px) * px; x < W; x += px) {
+        ctx.moveTo(Math.round(x) + 0.5, yT);
+        ctx.lineTo(Math.round(x) + 0.5, yB);
+      }
+    }
+    ctx.stroke();
+
+    /* the mass's profile, plotted as a stepped contour */
+    ctx.beginPath();
+    let prevX = null;
+    for (let j = 0; j < rows; j++) {
+      const yTop = topY + j * py, yBot = yTop + py;
+      const q = rowEdgeJ[j];
+      if (prevX === null) { ctx.moveTo(q, topY); }
+      else { ctx.lineTo(prevX, yTop); ctx.lineTo(q, yTop); }
+      ctx.lineTo(q, yBot);
+      prevX = q;
+    }
+    ctx.strokeStyle = 'rgba(31,67,25,.72)';
+    ctx.lineWidth = M ? 1 : 1.4;
+    ctx.lineJoin = 'miter';
+    ctx.stroke();
+
+    /* the station: solid marker at the low */
+    ctx.strokeStyle = MAG;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(low.x - 20, Math.round(low.y) + 0.5);
+    ctx.lineTo(low.x + 20, Math.round(low.y) + 0.5);
+    ctx.moveTo(Math.round(low.x) + 0.5, low.y - 20);
+    ctx.lineTo(Math.round(low.x) + 0.5, low.y + 20);
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.fillRect(Math.round(low.x) - 4.5, Math.round(low.y) - 4.5, 9, 9);
+
+    /* the front */
+    const ax0 = axisAt(topY), ax1 = axisAt(botY);
+    ctx.strokeStyle = MAG;
+    ctx.lineWidth = M ? 2.4 : 3;
+    ctx.beginPath();
+    ctx.moveTo(ax0, topY);
+    ctx.lineTo(ax1, botY);
+    ctx.stroke();
+
+    const nPip = M ? 10 : 12;
+    const dyv = botY - topY, dxv = ax1 - ax0;
+    const ll = Math.hypot(dxv, dyv);
+    const ux = dxv / ll, uy = dyv / ll;
+    const nx = uy, ny = -ux;
+    const ph = reduce.matches ? 0.34 : (performance.now() / 12000) % 1;
+    for (let k = 0; k < nPip; k++) {
+      const t = (((k + 0.45) / nPip) + ph) % 1;
+      const qx = ax0 + ux * t * ll, qy = topY + uy * t * ll;
+      const h = M ? 4.4 : 6;
+      ctx.beginPath();
+      ctx.moveTo(qx - ux * h * 0.6, qy - uy * h * 0.6);
+      ctx.lineTo(qx + ux * h * 0.6, qy + uy * h * 0.6);
+      ctx.lineTo(qx + nx * h * 1.9, qy + ny * h * 1.9);
+      ctx.closePath();
+      ctx.fillStyle = MAG;
+      ctx.fill();
+    }
+
+    /* left register: a tick at every row */
+    ctx.strokeStyle = 'rgba(31,67,25,.4)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let j = 0; j <= rows; j++) {
+      const y = Math.round(topY + j * py) + 0.5;
+      const x = W - (M ? 6 : 20);
+      ctx.moveTo(x, y); ctx.lineTo(x - (j % 2 ? 5 : 10), y);
+    }
+    ctx.stroke();
+  }
+
+  let pT = null, pTX = null;
+  addEventListener('pointermove', (e) => { pTX = e.clientX; pT = performance.now(); }, { passive: true });
+
+  let last = performance.now(), clock = 0;
+  function frame(now) {
+    const dt = Math.min(64, now - last); last = now;
+    clock += reduce.matches ? 0 : dt;
+
+    const holding = pTX !== null && now - pT < 2600;
+    if (holding) Ftar = Math.max(sweep0, Math.min(sweep1, pTX));
+    else if (reduce.matches) Ftar = sweep0 + (sweep1 - sweep0) * 0.5;
+    else {
+      const ph = (clock / 18000) % 1;
+      const e = ph < 0.5 ? 2 * ph * ph : 1 - Math.pow(-2 * ph + 2, 2) / 2;
+      Ftar = sweep0 + (sweep1 - sweep0) * e;
+    }
+    F += (Ftar - F) * (holding ? 0.13 : 0.045);
+
+    const k = reduce.matches ? 1 : 0.085;
+    const rowBest = {}, rowEdge = [];
+    for (let j = 0; j < rows; j++) {
+      const ym = topY + (j + 0.5) * py;
+      const ex = axisAt(ym) + profAt((ym - topY) / (botY - topY)) * px;
+      rowEdge[j] = Math.round(ex / (px * 0.5)) * px * 0.5;
+    }
+    for (const c of cells) {
+      c.s = rowEdge[c.j] - c.x;
+      if (c.s > 0 && (rowBest[c.j] === undefined || c.s < rowBest[c.j])) rowBest[c.j] = c.s;
+    }
+    for (const c of cells) {
+      const s = c.s;
+      const jitter = (hash(c.i, c.j) - 0.35) * 0.16;
+      const block = (hash(Math.floor(c.i / 2) + 3, Math.floor(c.j / 2) + 11) - 0.5) * 0.18;
+      const t = Math.max(0, Math.min(1, 0.5 + s / (px * 0.58) + jitter + block));
+      c.tn = MAXS * t;
+      c.tl = 0.62 + 0.7 * Math.min(1, t * 1.25) + (hash(c.i + 7, c.j) - 0.5) * 0.22;
+      c.tg = (s === rowBest[c.j] && t > 0.2) ? 1 : 0;
+      if (!c.set) { c.n = c.tn; c.ln = c.tn; c.g = c.tg; c.set = true; }
+      c.ln += (c.tn - c.ln) * k;
+      c.g += (c.tg - c.g) * k;
+    }
+
+    const dd = $('dim');
+    const wid = parseFloat(dd.style.width);
+    const f = (F - sweep0) / (sweep1 - sweep0);
+    $('ride').style.transform = 'translateX(' + (Math.max(0, Math.min(1, f)) * wid).toFixed(1) + 'px)';
+
+    const rd = $('read');
+    const passed = axisAt(low.y) > low.x - 4;
+    if (rd.dataset.v !== String(passed)) {
+      rd.dataset.v = String(passed);
+      rd.innerHTML = '<i></i><b>' + (passed ? '988' : '996') + '</b><em>mb</em>';
+    }
+
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', () => { layout(); cells.forEach((c) => (c.set = false)); });
+  layout();
+  F = sweep0 + (sweep1 - sweep0) * 0.5;
+  requestAnimationFrame((t) => { last = t; frame(t); });
+})();
+</script>
+</body>
+</html>
