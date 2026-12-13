@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Forty-One Ways to Measure Silence — The Hundred</title>
-<meta name="description" content="Silence is not the absence of signal. It is a signal so quiet that the room has to be measured before you can hear it.">
+<meta name="description" content="the quietest thing here is you, moving">
 <link rel="stylesheet" href="../assets/fonts.css">
 <style>:root{
   --bg:#EDE7DA;--ink:#17181A;--mid:#5E5C55;--rule:rgba(23,24,26,.16);--acc:#2F4B5E;--acc2:#A8543C;--stage:#E3DCCB;
@@ -163,34 +163,88 @@ h2.d{font-size:var(--t2,clamp(26px,3.4vw,44px))}
   .l-quad .figure:first-of-type{grid-row:auto}
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* ============================================================
+   DESIGN-DENSE ARCHETYPES — the page is the composition.
+   The figure is a layer; the type is architecture.
+   ============================================================ */
+
+/* A — poster: full-bleed figure, oversized cropped type over it */
+.l-poster main{position:relative;min-height:calc(100dvh - 64px);overflow:hidden}
+.l-poster .figure{position:absolute;inset:0}
+.l-poster .figure canvas{width:100%;height:100%}
+.l-poster .type{position:absolute;left:clamp(-10px,-1vw,0px);bottom:clamp(44px,7vh,86px);z-index:3;pointer-events:none}
+.l-poster .type h1{
+  font-family:"Gloock",serif;font-weight:400;font-size:clamp(64px,17vw,260px);line-height:.76;letter-spacing:-.045em;
+  color:transparent;-webkit-text-stroke:1.4px color-mix(in srgb,var(--ink) 62%,transparent);
+  margin-left:-.06em;
+}
+.l-poster .line{position:absolute;left:clamp(18px,3vw,44px);bottom:clamp(16px,3vh,30px);z-index:3;
+  font-family:"Gloock",serif;font-size:clamp(15px,1.5vw,21px);max-width:22ch;color:var(--ink)}
+.l-poster .vlabel{position:absolute;left:clamp(12px,1.6vw,22px);top:clamp(56px,8vh,110px);z-index:3;
+  writing-mode:vertical-rl;transform:rotate(180deg);
+  font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.34em;text-transform:uppercase;color:var(--mid)}
+.l-poster .tally{position:absolute;right:clamp(18px,3vw,44px);bottom:clamp(18px,3vh,34px);z-index:3;
+  display:flex;flex-wrap:wrap-reverse;gap:4px;width:clamp(120px,14vw,220px);justify-content:flex-end}
+.l-poster .tally i{display:block;width:2px;height:14px;background:color-mix(in srgb,var(--acc) 80%,transparent)}
+.l-poster .crop{position:absolute;inset:clamp(14px,2vw,26px);z-index:3;pointer-events:none}
+.l-poster .crop s{position:absolute;width:14px;height:14px;border:1px solid color-mix(in srgb,var(--ink) 34%,transparent)}
+.l-poster .crop s:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
+.l-poster .crop s:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+.l-poster .crop s:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
+.l-poster .crop s:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+.l-poster .meter{position:absolute;right:clamp(18px,3vw,44px);top:clamp(56px,8vh,110px);z-index:3;text-align:right;
+  font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--mid)}
+.l-poster .meter b{display:block;font-family:"Gloock",serif;font-size:clamp(20px,2.6vw,34px);letter-spacing:0;color:var(--ink);text-transform:none;margin-top:2px}
+
+/* B — index: a ledger of numerals beside a colour field and a band figure */
+.l-index main{display:grid;grid-template-columns:minmax(180px,.22fr) 1fr minmax(220px,.26fr);
+  gap:clamp(12px,2vw,30px);padding:clamp(18px,2.4vw,32px) clamp(16px,3vw,40px);min-height:calc(100dvh - 64px)}
+.l-index .ledger{border-right:1px solid var(--rule);padding-right:12px;overflow:hidden}
+.l-index .ledger span{display:block;font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.1em;
+  color:var(--mid);padding:3px 0;border-bottom:1px dotted color-mix(in srgb,var(--ink) 12%,transparent)}
+.l-index .ledger span.hot{color:var(--acc)}
+.l-index .stage{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-width:0}
+.l-index .figure{height:clamp(200px,32vh,340px)}
+.l-index .type h1{font-size:clamp(44px,9vw,150px)}
+.l-index .field{background:var(--acc);color:var(--bg);padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between;min-height:180px}
+.l-index .field .k{color:inherit;opacity:.8}
+.l-index .field .big{font-family:"Gloock",serif;font-size:clamp(30px,3.4vw,48px);line-height:.92;letter-spacing:-.02em}
+.l-index .field .small{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
+
+@media (max-width:860px){
+  .l-poster .type h1{font-size:clamp(56px,20vw,110px)}
+  .l-poster .vlabel{display:none}
+  .l-index main{grid-template-columns:1fr}
+  .l-index .ledger{display:none}
+  .l-index .field{min-height:120px}
+}
 </style>
 </head>
-<body class="l-numeral">
+<body class="l-index">
 <header class="masthead">
   <span><b>the hundred</b> &nbsp;/&nbsp; sound</span>
   <nav><a href="../index.html">contents</a><a href="001-the-long-exposure.html">‹ 001</a><a href="003-the-tide-room.html">003 ›</a></nav>
 </header>
 
 <main>
-  <span class="huge" aria-hidden="true">41</span>
-  <div class="col">
-    <span class="kicker">plate two · an inventory</span>
-    <h1 class="d">Forty-One Ways to Measure Silence</h1>
-    <p class="stand">Silence is not the absence of signal. It is a signal so quiet that the room has to be measured before you can hear it.</p>
-    <hr class="rule">
-    <div class="body"><p>Anechoic chambers are the quietest rooms humans have built, and nobody can stay in one for long. Without reflections the ears begin to invent sound — the blood in your neck, the fluid in your inner ear. The room is silent; the listener is not.</p><p>This plate draws forty-one band levels of a room that is trying very hard to be empty. The loudest thing in it is you, moving.</p></div>
+  <div class="ledger" aria-hidden="true"><span class="">01 band</span><span class="">02 band</span><span class="">03 band</span><span class="">04 band</span><span class="">05 band</span><span class="">06 band</span><span class="">07 band</span><span class="">08 band</span><span class="">09 band</span><span class="">10 band</span><span class="">11 band</span><span class="">12 band</span><span class="">13 band</span><span class="">14 band</span><span class="">15 band</span><span class="">16 band</span><span class="">17 band</span><span class="hot">18 band</span><span class="">19 band</span><span class="">20 band</span><span class="">21 band</span><span class="">22 band</span><span class="">23 band</span><span class="">24 band</span><span class="">25 band</span><span class="">26 band</span><span class="">27 band</span><span class="">28 band</span><span class="">29 band</span><span class="">30 band</span><span class="">31 band</span><span class="">32 band</span><span class="">33 band</span><span class="">34 band</span><span class="">35 band</span><span class="">36 band</span><span class="">37 band</span><span class="">38 band</span><span class="">39 band</span><span class="">40 band</span><span class="">41 band</span></div>
+  <div class="stage">
+    <div class="type"><h1 class="d">Forty-One Ways to Measure Silence</h1></div>
+    <figure class="figure figure--frame" id="fig"><canvas id="c"></canvas><span class="fig-note">fig. 2 — band levels</span><span class="hint">hold to quieten it</span></figure>
+    <p class="stand">the quietest thing here is you, moving</p>
   </div>
-  <figure class="figure figure--frame" id="fig">
-    <canvas id="c"></canvas>
-    <span class="fig-note">fig. 2 / band levels</span>
-    <span class="hint">hold to quiet it</span>
-  </figure>
+  <div class="field">
+    <span class="k">plate two / an inventory of a room</span>
+    <span class="big">−18.4 dB</span>
+    <span class="small">noise floor / 1.4 s window</span>
+  </div>
   
 </main>
 
 <footer class="footline">
   <span class="folio">002 / 004</span>
-  <span class="folio">fig. 2 — forty-one band levels, room noise floor, 1.4s window</span>
+  <span class="folio">fig. 2 — 41 band levels of a room noise floor</span>
   <span class="folio">paper edition</span>
 </footer>
 
@@ -235,32 +289,30 @@ requestAnimationFrame(loop);
 let bands = [];
 __init = __rs = function () {
   bands = [];
-  const n = 41;
-  for (let i = 0; i < n; i++) bands.push({ v: rnd(.5, .1), p: rnd(TAU), s: rnd(1.6, .6) });
+  for (let i = 0; i < 41; i++) bands.push({ v: rnd(.5, .1), p: rnd(TAU), s: rnd(1.6, .6) });
 };
 function draw(t, dt) {
   ctx.fillStyle = C.stage; ctx.fillRect(0, 0, W, H);
-  const n = bands.length;
-  const gap = W / (n + 1);
-  const mid = H * .58;
-  // the room's noise floor: a thin dashed rule
-  ctx.strokeStyle = 'rgba(23,24,26,0.18)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
+  const n = bands.length, gap = W / (n + 1), mid = H * .62;
+  ctx.strokeStyle = 'rgba(23,24,26,0.2)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke(); ctx.setLineDash([]);
   for (let i = 0; i < n; i++) {
     const b = bands[i];
-    const target = P.down ? .06 + rnd(.05) : .18 + Math.abs(Math.sin(t * b.s + b.p)) * .3 + (P.moved ? .35 * cl(1 - Math.abs(i * gap - P.x) / 120, 0, 1) : 0);
+    const prox = P.moved ? cl(1 - Math.abs(i * gap - P.x) / 130, 0, 1) : 0;
+    const target = P.down ? .05 + rnd(.04) : .16 + Math.abs(Math.sin(t * b.s + b.p)) * .26 + prox * .46;
     b.v = lerp(b.v, target, .08);
-    const h = b.v * H * .62;
-    const x = gap * (i + 1);
-    ctx.strokeStyle = b.v > .5 ? 'rgba(47,75,94,0.95)' : 'rgba(47,75,94,0.42)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(x, mid - h); ctx.lineTo(x, mid + h * .32); ctx.stroke();
-    ctx.fillStyle = 'rgba(168,84,60,0.9)';
-    ctx.fillRect(x - 1.6, mid - h - 3, 3.2, 2.2);
+    const h = b.v * H * .62, x = gap * (i + 1);
+    ctx.strokeStyle = b.v > .48 ? 'rgba(47,75,94,0.95)' : 'rgba(47,75,94,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, mid - h); ctx.lineTo(x, mid + h * .3); ctx.stroke();
+    ctx.fillStyle = 'rgba(168,84,60,0.95)'; ctx.fillRect(x - 1.7, mid - h - 3.5, 3.4, 2.4);
   }
-  // the measurement bracket
-  ctx.strokeStyle = 'rgba(23,24,26,0.30)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(10, mid + H * .3); ctx.lineTo(W - 10, mid + H * .3); ctx.stroke();
+  ctx.strokeStyle = 'rgba(23,24,26,0.34)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(8, H - 16); ctx.lineTo(W - 8, H - 16); ctx.stroke();
+  for (let i = 0; i <= 10; i++) {
+    const x = 8 + (W - 16) * (i / 10);
+    ctx.beginPath(); ctx.moveTo(x, H - 16); ctx.lineTo(x, H - (i % 5 === 0 ? 26 : 21)); ctx.stroke();
+  }
 }</script>
 </body>
 </html>

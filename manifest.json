@@ -3,14 +3,14 @@
   "n": 1,
   "title": "The Long Exposure",
   "edition": "ink",
-  "layout": "l-split",
+  "layout": "l-poster",
   "file": "001-the-long-exposure.html"
  },
  {
   "n": 2,
   "title": "Forty-One Ways to Measure Silence",
   "edition": "paper",
-  "layout": "l-numeral",
+  "layout": "l-index",
   "file": "002-forty-one-ways-to-measure-silence.html"
  },
  {

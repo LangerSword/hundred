@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Tide Room — The Hundred</title>
-<meta name="description" content="A tide is a very slow argument between two large objects, conducted through everything wet on the planet.">
+<meta name="description" content="a tide is a slow argument between two large objects">
 <link rel="stylesheet" href="../assets/fonts.css">
 <style>:root{
   --bg:#071016;--ink:#DFEDF2;--mid:#7F99A3;--rule:rgba(223,237,242,.13);--acc:#4FB3C7;--acc2:#C9A227;--stage:#040A0E;
@@ -163,6 +163,62 @@ h2.d{font-size:var(--t2,clamp(26px,3.4vw,44px))}
   .l-quad .figure:first-of-type{grid-row:auto}
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* ============================================================
+   DESIGN-DENSE ARCHETYPES — the page is the composition.
+   The figure is a layer; the type is architecture.
+   ============================================================ */
+
+/* A — poster: full-bleed figure, oversized cropped type over it */
+.l-poster main{position:relative;min-height:calc(100dvh - 64px);overflow:hidden}
+.l-poster .figure{position:absolute;inset:0}
+.l-poster .figure canvas{width:100%;height:100%}
+.l-poster .type{position:absolute;left:clamp(-10px,-1vw,0px);bottom:clamp(44px,7vh,86px);z-index:3;pointer-events:none}
+.l-poster .type h1{
+  font-family:"Gloock",serif;font-weight:400;font-size:clamp(64px,17vw,260px);line-height:.76;letter-spacing:-.045em;
+  color:transparent;-webkit-text-stroke:1.4px color-mix(in srgb,var(--ink) 62%,transparent);
+  margin-left:-.06em;
+}
+.l-poster .line{position:absolute;left:clamp(18px,3vw,44px);bottom:clamp(16px,3vh,30px);z-index:3;
+  font-family:"Gloock",serif;font-size:clamp(15px,1.5vw,21px);max-width:22ch;color:var(--ink)}
+.l-poster .vlabel{position:absolute;left:clamp(12px,1.6vw,22px);top:clamp(56px,8vh,110px);z-index:3;
+  writing-mode:vertical-rl;transform:rotate(180deg);
+  font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.34em;text-transform:uppercase;color:var(--mid)}
+.l-poster .tally{position:absolute;right:clamp(18px,3vw,44px);bottom:clamp(18px,3vh,34px);z-index:3;
+  display:flex;flex-wrap:wrap-reverse;gap:4px;width:clamp(120px,14vw,220px);justify-content:flex-end}
+.l-poster .tally i{display:block;width:2px;height:14px;background:color-mix(in srgb,var(--acc) 80%,transparent)}
+.l-poster .crop{position:absolute;inset:clamp(14px,2vw,26px);z-index:3;pointer-events:none}
+.l-poster .crop s{position:absolute;width:14px;height:14px;border:1px solid color-mix(in srgb,var(--ink) 34%,transparent)}
+.l-poster .crop s:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
+.l-poster .crop s:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+.l-poster .crop s:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
+.l-poster .crop s:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+.l-poster .meter{position:absolute;right:clamp(18px,3vw,44px);top:clamp(56px,8vh,110px);z-index:3;text-align:right;
+  font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--mid)}
+.l-poster .meter b{display:block;font-family:"Gloock",serif;font-size:clamp(20px,2.6vw,34px);letter-spacing:0;color:var(--ink);text-transform:none;margin-top:2px}
+
+/* B — index: a ledger of numerals beside a colour field and a band figure */
+.l-index main{display:grid;grid-template-columns:minmax(180px,.22fr) 1fr minmax(220px,.26fr);
+  gap:clamp(12px,2vw,30px);padding:clamp(18px,2.4vw,32px) clamp(16px,3vw,40px);min-height:calc(100dvh - 64px)}
+.l-index .ledger{border-right:1px solid var(--rule);padding-right:12px;overflow:hidden}
+.l-index .ledger span{display:block;font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.1em;
+  color:var(--mid);padding:3px 0;border-bottom:1px dotted color-mix(in srgb,var(--ink) 12%,transparent)}
+.l-index .ledger span.hot{color:var(--acc)}
+.l-index .stage{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-width:0}
+.l-index .figure{height:clamp(200px,32vh,340px)}
+.l-index .type h1{font-size:clamp(44px,9vw,150px)}
+.l-index .field{background:var(--acc);color:var(--bg);padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between;min-height:180px}
+.l-index .field .k{color:inherit;opacity:.8}
+.l-index .field .big{font-family:"Gloock",serif;font-size:clamp(30px,3.4vw,48px);line-height:.92;letter-spacing:-.02em}
+.l-index .field .small{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
+
+@media (max-width:860px){
+  .l-poster .type h1{font-size:clamp(56px,20vw,110px)}
+  .l-poster .vlabel{display:none}
+  .l-index main{grid-template-columns:1fr}
+  .l-index .ledger{display:none}
+  .l-index .field{min-height:120px}
+}
 </style>
 </head>
 <body class="l-bleed">
@@ -174,15 +230,15 @@ h2.d{font-size:var(--t2,clamp(26px,3.4vw,44px))}
 <main>
   
   <div class="col">
-    <span class="kicker">plate three · a room that fills</span>
+    <span class="kicker">plate three / a room that fills</span>
     <h1 class="d">The Tide Room</h1>
-    <p class="stand">A tide is a very slow argument between two large objects, conducted through everything wet on the planet.</p>
+    <p class="stand">a tide is a slow argument between two large objects</p>
     <hr class="rule">
-    <div class="body"><p>The moon does not pull the sea. It pulls the whole earth, and the sea lags behind — the lag is the tide. Twice a day the water arrives late for an appointment it never agreed to.</p><p>This room has been filling since you arrived. Every ripple you make is a smaller tide, arguing with the larger one, and losing.</p></div>
+    <div class="body"></div>
   </div>
   <figure class="figure figure--frame" id="fig">
     <canvas id="c"></canvas>
-    <span class="fig-note">fig. 3 / surface</span>
+    <span class="fig-note">fig. 3 — surface</span>
     <span class="hint">stir the water</span>
   </figure>
   
@@ -190,7 +246,7 @@ h2.d{font-size:var(--t2,clamp(26px,3.4vw,44px))}
 
 <footer class="footline">
   <span class="folio">003 / 004</span>
-  <span class="folio">fig. 3 — surface displacement, two interfering wave trains</span>
+  <span class="folio">fig. 3 — surface displacement, two interfering trains</span>
   <span class="folio">petrol edition</span>
 </footer>
 
@@ -236,36 +292,31 @@ let rip = [];
 __pd = function () { rip.push({ x: P.x, y: P.y, r: 0, a: 1 }); };
 function draw(t, dt) {
   ctx.fillStyle = C.stage; ctx.fillRect(0, 0, W, H);
-  const hz = H * .42;
-  // sky: a band of light above the water
+  const hz = H * .40;
   const g = ctx.createLinearGradient(0, 0, 0, hz);
-  g.addColorStop(0, 'rgba(79,179,199,0.16)'); g.addColorStop(1, 'rgba(4,10,14,0)');
+  g.addColorStop(0, 'rgba(79,179,199,0.18)'); g.addColorStop(1, 'rgba(4,10,14,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz);
-  // the water: stacked wave rules with two interfering trains
-  const rows = 44;
+  const rows = 48;
   for (let i = 0; i < rows; i++) {
-    const f = i / rows;
-    const y = hz + f * (H - hz) * 1.05;
+    const f = i / rows, y = hz + f * (H - hz) * 1.05;
     ctx.beginPath();
-    for (let x = 0; x <= W; x += 8) {
-      let y2 = y + Math.sin(x * .018 + t * 1.1 - f * 4) * (3 + f * 9)
-                 + Math.sin(x * .041 - t * .8 + f * 7) * (1.5 + f * 4);
+    for (let x = 0; x <= W; x += 7) {
+      let y2 = y + Math.sin(x * .017 + t * 1.1 - f * 4) * (2 + f * 11)
+                 + Math.sin(x * .043 - t * .8 + f * 7) * (1.2 + f * 5);
       for (const r of rip) {
         const d = Math.hypot(x - r.x, y2 - r.y);
-        if (d > r.r - 26 && d < r.r + 26) y2 -= Math.sin((d - r.r) * .18) * 12 * r.a;
+        if (d > r.r - 30 && d < r.r + 30) y2 -= Math.sin((d - r.r) * .17) * 14 * r.a;
       }
       x ? ctx.lineTo(x, y2) : ctx.moveTo(x, y2);
     }
-    ctx.strokeStyle = 'rgba(223,237,242,' + (0.05 + f * 0.30) + ')';
-    ctx.lineWidth = .9;
-    ctx.stroke();
+    ctx.strokeStyle = 'rgba(223,237,242,' + (0.04 + f * 0.34) + ')';
+    ctx.lineWidth = .85; ctx.stroke();
   }
-  for (let i = rip.length - 1; i >= 0; i--) { rip[i].r += 190 * dt; rip[i].a -= dt * .5; if (rip[i].a <= 0) rip.splice(i, 1); }
-  // moon: the thing doing the arguing
-  ctx.beginPath(); ctx.arc(W * .8, hz * .48, Math.min(W, H) * .06, 0, TAU);
-  ctx.fillStyle = 'rgba(201,162,39,0.92)'; ctx.fill();
-  ctx.beginPath(); ctx.arc(W * .8, hz * .48, Math.min(W, H) * .1, 0, TAU);
-  ctx.fillStyle = 'rgba(201,162,39,0.10)'; ctx.fill();
+  for (let i = rip.length - 1; i >= 0; i--) { rip[i].r += 200 * dt; rip[i].a -= dt * .48; if (rip[i].a <= 0) rip.splice(i, 1); }
+  ctx.beginPath(); ctx.arc(W * .82, hz * .5, Math.min(W, H) * .055, 0, TAU);
+  ctx.fillStyle = 'rgba(201,162,39,0.95)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(W * .82, hz * .5, Math.min(W, H) * .1, 0, TAU);
+  ctx.fillStyle = 'rgba(201,162,39,0.09)'; ctx.fill();
 }</script>
 </body>
 </html>

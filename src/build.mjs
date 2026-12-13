@@ -78,6 +78,38 @@ function css(ed) {
 }`;
 }
 
+function poster(p) {
+  return `<main>
+  <figure class="figure" id="fig"><canvas id="c"></canvas></figure>
+  <span class="vlabel">${esc(p.vlabel || (p.section + ' · plate ' + pad(p.n)))}</span>
+  <div class="crop" aria-hidden="true"><s></s><s></s><s></s><s></s></div>
+  <div class="meter">${esc((p.meter && p.meter.label) || 'exposure')}<b id="meter">0.0 s</b></div>
+  <div class="type"><h1>${esc(p.bigTitle || p.title)}</h1></div>
+  <p class="line">${esc(p.line || p.stand)}</p>
+  <div class="tally" id="tally"></div>
+  ${p.extra || ''}
+</main>`;
+}
+
+function indexLayout(p) {
+  const rows = Array.from({ length: p.ledger || 41 }, (_, i) =>
+    `<span class="${i === (p.mark || 17) ? 'hot' : ''}">${String(i + 1).padStart(2, '0')} ${esc((p.ledgerWord || 'band'))}</span>`).join('');
+  return `<main>
+  <div class="ledger" aria-hidden="true">${rows}</div>
+  <div class="stage">
+    <div class="type"><h1 class="d">${p.title}</h1></div>
+    <figure class="figure figure--frame" id="fig"><canvas id="c"></canvas><span class="fig-note">${esc(p.figLabel || 'fig. 1')}</span><span class="hint">${esc(p.hint || 'move to disturb')}</span></figure>
+    <p class="stand">${p.stand}</p>
+  </div>
+  <div class="field">
+    <span class="k">${esc(p.kicker || '')}</span>
+    <span class="big">${esc((p.field && p.field.big) || '')}</span>
+    <span class="small">${esc((p.field && p.field.small) || p.caption || '')}</span>
+  </div>
+  ${p.extra || ''}
+</main>`;
+}
+
 function page(p, all) {
   const ed = EDITIONS[p.edition] || EDITIONS.ink;
   const i = all.findIndex((x) => x.n === p.n);
@@ -102,7 +134,7 @@ function page(p, all) {
   <nav><a href="../index.html">contents</a><a href="${fileOf(prev)}">‹ ${pad(prev.n)}</a><a href="${fileOf(next)}">${pad(next.n)} ›</a></nav>
 </header>
 
-<main>
+${p.layout === 'l-poster' ? poster(p) : p.layout === 'l-index' ? indexLayout(p) : `<main>
   ${p.numeral ? `<span class="huge" aria-hidden="true">${esc(p.numeral)}</span>` : (p.extra || '')}
   <div class="col">
     <span class="kicker">${esc(p.kicker || '')}</span>
@@ -117,11 +149,11 @@ function page(p, all) {
     <span class="hint">${esc(p.hint || 'move to disturb')}</span>
   </figure>
   ${p.extra || ''}
-</main>
+</main>`}
 
 <footer class="footline">
   <span class="folio">${pad(p.n)} / ${pad(all.length)}</span>
-  <span class="folio">${esc(p.caption || '')}</span>
+  <span class="folio">${esc(p.caption || p.stand || '')}</span>
   <span class="folio">${esc(p.edition)} edition</span>
 </footer>
 
