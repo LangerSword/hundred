@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>056 — Sounding</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#0f1a17;
+    --paper:#eef2f1;
+    --mint:#39efbd;
+    --rose:#cc335d;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg)}
+  body{
+    font-family:"Space Grotesk",system-ui,sans-serif;
+    color:var(--paper);
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .sheet{position:fixed;inset:0;overflow:hidden}
+
+  /* ---------- band stack ---------- */
+  .bands{
+    position:absolute;inset:0;z-index:1;
+    display:grid;
+    grid-template-rows:6.5fr 11.5fr 31fr 15fr 28fr 8fr;
+  }
+  .band{position:relative;overflow:hidden;isolation:isolate;background:var(--bg)}
+  .band canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
+  .band--mint{background:var(--mint);color:var(--bg)}
+  .band--pale{background:var(--paper);color:var(--bg)}
+  .band::before{
+    content:"";position:absolute;left:0;right:0;top:0;height:1px;
+    background:currentColor;opacity:.32;z-index:4;
+  }
+  .band--mint::after{
+    content:"";position:absolute;left:0;right:0;bottom:6px;height:1px;
+    background:currentColor;opacity:.34;z-index:4;
+  }
+
+  /* ---------- type inside its band ---------- */
+  .band > *{position:absolute;z-index:2}
+  .folio{left:22px;top:50%;transform:translateY(-50%);
+    font-weight:700;font-size:27px;line-height:1;letter-spacing:-.045em}
+  .folio::after{
+    content:"056";position:absolute;left:3.5px;top:2.5px;z-index:-1;
+    color:var(--rose);opacity:.9;
+  }
+  .mast{left:96px;top:50%;transform:translateY(-50%);
+    font-size:9.5px;font-weight:500;letter-spacing:.28em;text-transform:uppercase}
+  .inks{right:74px;top:50%;transform:translateY(-50%);
+    font-size:9.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase}
+  .regs{right:20px;top:50%;transform:translateY(-50%);display:flex;gap:9px}
+  .regs i{display:block;width:11px;height:11px;position:relative}
+  .regs i::before,.regs i::after{content:"";position:absolute;background:currentColor}
+  .regs i::before{left:0;top:5px;width:11px;height:1px}
+  .regs i::after{left:5px;top:0;width:1px;height:11px}
+
+  .temp{left:14px;width:148px;text-align:right;top:9px;color:var(--mint);
+    font-size:38px;font-weight:500;letter-spacing:-.02em;line-height:1}
+  .band[data-b="2"] .temp{font-size:86px;top:2px;width:148px}
+  .temp::after{content:"";position:absolute;right:-14px;top:52%;
+    width:14px;height:1px;background:currentColor;opacity:.55}
+  .vt{right:15px;top:50%;transform:translateY(-50%);
+    writing-mode:vertical-rl;font-size:9px;font-weight:500;
+    letter-spacing:.34em;text-transform:uppercase;
+    color:var(--mint);opacity:.9;white-space:nowrap}
+  .band--pale .vt{color:var(--bg)}
+
+  .freeze{left:14px;width:148px;text-align:right;top:50%;transform:translateY(-50%);
+    font-weight:700;font-size:64px;line-height:.8;letter-spacing:-.05em}
+  .freeze i{font-style:normal;font-size:22px;position:relative;top:-.78em;
+    color:var(--rose);letter-spacing:0}
+
+  .spec{overflow:visible;transform:translate(-50%,-50%);z-index:2}
+
+  .acc{right:204px;top:0;bottom:0;width:1px;background:rgba(238,242,241,.7);z-index:2}
+  .acc::before,.acc::after{content:"";position:absolute;left:-3px;width:7px;height:1px;background:rgba(238,242,241,.85)}
+  .acc::before{top:0}.acc::after{bottom:0}
+  .acclab{right:217px;bottom:16px;writing-mode:vertical-rl;
+    font-size:9px;font-weight:500;letter-spacing:.2em;color:var(--paper);opacity:.9}
+
+  .title{left:22px;top:50%;transform:translateY(-50%);
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:31px;letter-spacing:-.01em}
+  .mov{right:96px;top:50%;transform:translateY(-50%);
+    font-size:9.5px;font-weight:500;letter-spacing:.26em;text-transform:uppercase}
+  .sw{right:22px;top:50%;transform:translateY(-50%);display:flex;gap:5px}
+  .sw b{display:block;width:17px;height:17px}
+  .sw b:first-child{background:var(--bg)}
+  .sw b:last-child{background:var(--rose)}
+
+  /* ---------- live ---------- */
+  #snow{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block}
+  #live{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:block}
+
+  /* ---------- trim ---------- */
+  .marks{position:absolute;inset:0;z-index:6;pointer-events:none}
+  .marks b{position:absolute;width:1px;height:1px;background:var(--bg);opacity:.75}
+  .marks b::before{content:"";position:absolute;left:-11px;top:0;width:9px;height:1px;background:inherit}
+  .marks b::after{content:"";position:absolute;left:0;top:-11px;width:1px;height:9px;background:inherit}
+  .marks .c1{left:14px;top:14px}
+  .marks .c2{right:14px;top:14px;transform:scaleX(-1)}
+  .marks .c3{left:14px;bottom:14px;transform:scaleY(-1)}
+  .marks .c4{right:14px;bottom:14px;transform:scale(-1)}
+
+  .grain{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:.07;mix-blend-mode:soft-light}
+
+  @media (max-width:760px){
+    .bands{grid-template-rows:7fr 12fr 28fr 16fr 29fr 8fr}
+    .folio{left:13px;font-size:19px}
+    .folio::after{left:2.5px;top:2px}
+    .mast{left:68px;font-size:7.5px;letter-spacing:.2em}
+    .inks{right:54px;font-size:7.5px;letter-spacing:.14em}
+    .regs{right:11px;gap:6px}
+    .regs i{width:8px;height:8px}
+    .regs i::before{top:3.5px;width:8px}
+    .regs i::after{left:3.5px;height:8px}
+    .temp{left:6px;width:40px;top:7px;font-size:16px}
+    .band[data-b="2"] .temp{font-size:26px;top:6px;width:40px}
+    .temp::after{display:none}
+    .vt{right:8px;font-size:7.5px;letter-spacing:.26em}
+    .freeze{left:6px;width:40px;font-size:34px}
+    .freeze i{font-size:15px}
+    .acc{right:34px}
+    .acclab{right:46px;font-size:7px;letter-spacing:.14em}
+    .title{left:13px;font-size:21px}
+    .mov{right:66px;font-size:7.5px;letter-spacing:.16em}
+    .sw{right:12px;gap:4px}
+    .sw b{width:12px;height:12px}
+    .marks b{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+  <h1 class="sr">Sounding: crystal habit against temperature in a snow squall, printed in two inks</h1>
+
+  <div class="bands" id="bands">
+    <section class="band band--mint" data-b="0">
+      <span class="folio">056</span>
+      <span class="mast">The Hundred</span>
+      <span class="inks">Ris&#216; &#183; 02</span>
+      <span class="regs" aria-hidden="true"><i></i><i></i></span>
+    </section>
+
+    <section class="band" data-b="1">
+      <canvas></canvas>
+      <span class="temp">&#8722;41</span>
+      <span class="vt">Cirrus</span>
+    </section>
+
+    <section class="band" data-b="2">
+      <canvas></canvas>
+      <span class="temp">&#8722;15</span>
+      <span class="vt">Nimbostratus</span>
+    </section>
+
+    <section class="band band--pale" data-b="3">
+      <canvas></canvas>
+      <span class="freeze">0<i>&#176;</i></span>
+      <span class="vt">Freezing</span>
+    </section>
+
+    <section class="band" data-b="4">
+      <canvas></canvas>
+      <span class="temp">&#8722;2</span>
+      <span class="vt">Drift</span>
+      <span class="acc"></span>
+      <span class="acclab">0&#183;62&#8201;m</span>
+    </section>
+
+    <section class="band band--mint" data-b="5">
+      <span class="title">Snowfall</span>
+      <span class="mov">Risograph</span>
+      <span class="sw" aria-hidden="true"><b></b><b></b></span>
+    </section>
+  </div>
+
+  <canvas id="snow"></canvas>
+  <svg id="live" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+
+  <div class="marks" aria-hidden="true"><b class="c1"></b><b class="c2"></b><b class="c3"></b><b class="c4"></b></div>
+
+  <svg class="grain" aria-hidden="true">
+    <filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/></filter>
+    <rect width="100%" height="100%" filter="url(#g)"/>
+  </svg>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const secs = [...document.querySelectorAll('.band[data-b]')];
+  const svg = document.getElementById('live');
+  const snow = document.getElementById('snow');
+  const sc = snow.getContext('2d');
+  const reduceQ = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let W = 0, H = 0, M = false, SP = 0, DL = 0, DR = 0, DPR = 1;
+  let paleT = 0, paleB = 0;
+  let halos = [];
+
+  const BAND = {
+    1: { base: .66, kind: 'cirrus', step: 10.2, ang: .26 },
+    2: { base: .76, kind: 'dots', step: 9.6, ang: .26 },
+    3: { base: .62, kind: 'pale', step: 9.6, ang: .26 },
+    4: { base: .72, kind: 'drift', step: 9.8, ang: .26 }
+  };
+  const R = [0, 1.5, 2.25, 4.2];
+
+  const hash = (a, b) => {
+    const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const AXIS = .645;
+  const axisX = () => W * AXIS;
+
+  /* the density log: half-width against depth, read down the whole page */
+  const PROF = [
+    [0, .052], [.10, .068], [.20, .100], [.32, .138], [.44, .148],
+    [.54, .120], [.62, .098], [.70, .086], [.80, .118], [.90, .132], [1, .116]
+  ];
+  const prof = (t) => {
+    for (let i = 1; i < PROF.length; i++) {
+      if (t <= PROF[i][0]) {
+        const [t0, w0] = PROF[i - 1], [t1, w1] = PROF[i];
+        const k = (t - t0) / (t1 - t0);
+        return w0 + (w1 - w0) * (k * k * (3 - 2 * k));
+      }
+    }
+    return PROF[PROF.length - 1][1];
+  };
+  const STEP = 1 / 20;
+  const hwAt = (t) => {
+    const q = Math.max(0, Math.min(19, Math.floor(t / STEP)));
+    return prof((q + .5) * STEP) * (M ? .8 : 1);
+  };
+  const edges = (y) => {
+    const hw = W * hwAt(y / H);
+    return [W * AXIS - hw, W * AXIS + hw];
+  };
+
+  /* ---------- halftone ---------- */
+  function dots(c, band, h, gy, x0, x1, color, alpha, ox, oy) {
+    const step = band.step, ca = Math.cos(band.ang), sa = Math.sin(band.ang);
+    const mx = (x0 + x1) / 2, my = h / 2;
+    const N = Math.ceil(((x1 - x0) + h) / step) + 2;
+    const mid = W * AXIS;
+    c.fillStyle = color; c.strokeStyle = color;
+    for (let v = -N; v <= N; v++) {
+      for (let u = -N; u <= N; u++) {
+        const r0 = hash(u * 1.7 + v * 3.1, v * 2.3 + u * .7);
+        const px = mx + u * step * ca - v * step * sa + ox;
+        const py = my + u * step * sa + v * step * ca + oy + (r0 - .5) * 1.3;
+        if (px < x0 + 1.5 || px > x1 - 1.5 || py < -1.5 || py > h + 1.5) continue;
+        const Y = gy + py;
+        const hw = W * hwAt(Y / H);
+        if (Math.abs(px - mid) > hw) continue;
+        let lv = Math.abs(px - mid) < hw * .55 ? 3 : 2;
+        if (hash(Math.round(px / 7), Math.round(Y / 7)) > .955) lv = 1;
+        let f = 1;
+        for (const hl of halos) {
+          const dx = px - hl.x, dy = Y - hl.y;
+          f *= 1 - .92 * Math.exp(-(dx * dx + dy * dy) / (hl.r * hl.r) * 1.6);
+        }
+        if (f < .05) continue;
+        const r = R[lv] * (.95 + r0 * .1) * (lv === 3 && f < .95 ? (.3 + .7 * f) : 1);
+        if (r < .32) continue;
+        c.globalAlpha = alpha;
+        if (band.kind === 'cirrus' && lv === 2) {
+          const l = r * 1.3;
+          c.lineWidth = .85;
+          c.beginPath();
+          c.moveTo(px - l, py); c.lineTo(px + l, py);
+          c.moveTo(px, py - l); c.lineTo(px, py + l);
+          c.stroke();
+        } else if (band.kind === 'drift' && r0 > .82) {
+          c.beginPath(); c.ellipse(px, py, r * 1.9, r * .74, -.07, 0, 6.2832); c.fill();
+        } else {
+          c.beginPath(); c.arc(px, py, r, 0, 6.2832); c.fill();
+        }
+      }
+    }
+    c.globalAlpha = 1;
+  }
+
+  function plate(c, band, h, gy, pale) {
+    const inR = pale ? 'rgba(15,26,23,.5)' : 'rgba(204,51,93,.6)';
+    const inM = pale ? 'rgba(15,26,23,.78)' : 'rgba(57,239,189,.7)';
+    const mid = W * AXIS;
+    /* the log edge is printed twice, out of register */
+    for (const [dx, dy, col] of [[5, 4, inR], [0, 0, inM]]) {
+      c.strokeStyle = col;
+      c.lineWidth = 1;
+      c.beginPath();
+      for (let y = 0; y <= h; y += 2) {
+        const hw = W * hwAt((gy + y) / H);
+        const X = mid - hw + dx;
+        y ? c.lineTo(X, y + dy) : c.moveTo(X, y + dy);
+      }
+      for (let y = 0; y <= h; y += 2) {
+        const hw = W * hwAt((gy + y) / H);
+        c.lineTo(mid + hw + dx, y + dy);
+      }
+      c.stroke();
+    }
+    /* the log is metered every 26 px */
+    c.strokeStyle = inM;
+    c.beginPath();
+    for (let y = 13; y < h; y += 26) {
+      const hw = W * hwAt((gy + y) / H);
+      c.moveTo(mid - hw, y); c.lineTo(mid - hw - 5, y);
+      c.moveTo(mid + hw, y); c.lineTo(mid + hw + 5, y);
+    }
+    c.stroke();
+  }
+
+  function paintBand(sec) {
+    const cv = sec.querySelector('canvas');
+    const w = sec.clientWidth, h = sec.clientHeight;
+    const kind = +sec.dataset.b, band = BAND[kind];
+    cv.width = Math.round(w * DPR);
+    cv.height = Math.round(h * DPR);
+    const c = cv.getContext('2d');
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.clearRect(0, 0, w, h);
+
+    const gy = sec.getBoundingClientRect().top;
+    const pale = kind === 3;
+    const ink = pale ? '#0f1a17' : '#39efbd';
+    const x0 = DL, x1 = W - DR;
+    const by = h * band.base;
+
+    if (pale) {
+      c.strokeStyle = 'rgba(15,26,23,.14)';
+      c.lineWidth = 1;
+      for (let y = 13; y < h; y += 26) {
+        c.beginPath(); c.moveTo(x0, y + .5); c.lineTo(x1, y + .5); c.stroke();
+      }
+    }
+
+    /* field edge */
+    c.strokeStyle = pale ? 'rgba(15,26,23,.3)' : 'rgba(57,239,189,.26)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(x0 + .5, 0); c.lineTo(x0 + .5, h);
+    for (let y = 13; y < h; y += 26) { c.moveTo(x0, y); c.lineTo(x0 - 5, y); }
+    c.stroke();
+
+    /* the growth datum */
+    c.strokeStyle = pale ? 'rgba(15,26,23,.5)' : 'rgba(57,239,189,.45)';
+    c.beginPath();
+    c.moveTo(x0, by + .5); c.lineTo(x1, by + .5);
+    for (let x = x0; x < x1; x += 26) { c.moveTo(x, by); c.lineTo(x, by + 5); }
+    c.stroke();
+
+    /* temperature spine */
+    c.strokeStyle = pale ? 'rgba(15,26,23,.6)' : 'rgba(57,239,189,.75)';
+    c.beginPath(); c.moveTo(SP + .5, 0); c.lineTo(SP + .5, h); c.stroke();
+    c.beginPath();
+    for (const y of [0, h * .5, h]) { c.moveTo(SP - 10, y); c.lineTo(SP, y); }
+    c.stroke();
+
+    plate(c, band, h, gy, pale);
+    dots(c, { ...band, ang: .79, step: 7.4 }, h, gy, x0, x1, '#cc335d', pale ? .4 : .3, 0, 0);
+    dots(c, band, h, gy, x0, x1, ink, pale ? .9 : .95, 0, 0);
+  }
+
+  /* ---------- crystal geometry ---------- */
+  function armD(L, twigs) {
+    let d = `M0 0 L0 ${-L}`;
+    const br = [[.42, .26], [.60, .22], [.76, .16]];
+    for (const [t, l] of br) {
+      for (const s of [-1, 1]) {
+        const l2 = l * L, t2 = t * L;
+        const ex = s * l2 * .866, ey = -t2 - l2 * .5;
+        d += ` M0 ${-t2.toFixed(2)} L${ex.toFixed(2)} ${ey.toFixed(2)}`;
+        if (twigs) {
+          const bx = ex * .55, by = -t2 + (ey + t2) * .55;
+          d += ` M${bx.toFixed(2)} ${by.toFixed(2)} L${(bx + s * l2 * .3 * .866).toFixed(2)} ${(by - l2 * .3 * .5).toFixed(2)}`;
+        }
+      }
+    }
+    return d;
+  }
+  const hexPts = (r, rot) => Array.from({ length: 6 }, (_, k) => {
+    const a = (k * 60 + (rot || 0)) * Math.PI / 180;
+    return `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`;
+  }).join(' ');
+
+  function specInner(kind, ink) {
+    let s = '';
+    const path = (d, w) => { s += `<path d="${d}" stroke-width="${w || 1.2}"/>`; };
+    if (kind === 'prism') {
+      path('M-12 -32 L12 -32 L12 24 L0 33 L-12 24 Z');
+      path('M-4.4 -32 L-4.4 27.9', .85);
+      path('M4.4 -32 L4.4 27.9', .85);
+      path('M-12 -32 L-4.4 -38 L4.4 -38 L12 -32 L4.4 -26 L-4.4 -26 Z', .85);
+    }
+    if (kind === 'dendrite') {
+      for (let k = 0; k < 6; k++) {
+        s += `<g transform="rotate(${k * 60})"><path d="${armD(40, true)}" stroke-width="1.15"/></g>`;
+      }
+      s += `<polygon points="${hexPts(7, 30)}" stroke-width=".85"/>`;
+    }
+    if (kind === 'needle') {
+      for (const [a, l, off] of [[-22, 35, 0], [-4, 46, 3], [16, 31, -2], [178, 27, 2], [200, 40, -1], [224, 24, 3]]) {
+        s += `<g transform="rotate(${a})"><polygon points="${off - 2.4},0 ${off - 2.4},${-l} ${off},${-l - 5} ${off + 2.4},${-l} ${off + 2.4},0" stroke-width="1.1"/></g>`;
+      }
+      s += `<polygon points="${hexPts(5.5, 0)}" stroke-width=".85"/>`;
+    }
+    if (kind === 'meltseq') {
+      s += `<g transform="translate(-172 0) scale(.7) rotate(-5)">`;
+      for (let k = 0; k < 6; k++) s += `<g transform="rotate(${k * 60})"><path d="${armD(38, true)}" stroke-width="2.1"/></g>`;
+      s += `</g>`;
+      s += `<path d="M-118 0 H-84 M-90 -5 L-84 0 L-90 5" stroke-width="1.4"/>`;
+      s += `<g transform="translate(-40 0)">`;
+      s += `<polygon points="${hexPts(17, 0)}" stroke-width="1.7"/>`;
+      s += `<polygon points="${hexPts(7, 30)}" stroke-width=".8"/>`;
+      for (const a of [18, 138, 258, 318]) {
+        const rd = a * Math.PI / 180;
+        for (let i = 1; i <= 3; i++) {
+          const rr = 19 + i * 5;
+          s += `<circle cx="${(Math.cos(rd) * rr).toFixed(1)}" cy="${(Math.sin(rd) * rr).toFixed(1)}" r="${(1.9 - i * .35).toFixed(1)}" stroke-width="1.4"/>`;
+        }
+      }
+      s += `</g>`;
+      s += `<path d="M8 0 H42 M36 -5 L42 0 L36 5" stroke-width="1.4"/>`;
+      s += `<g transform="translate(88 0)">`;
+      s += `<path d="M0 -24 C 14 -11 18 2 18 9 A 18 18 0 0 1 -18 9 C -18 2 -14 -11 0 -24 Z" stroke-width="1.7"/>`;
+      s += `<circle cx="-5.5" cy="4" r="3.6" stroke-width=".85"/>`;
+      s += `</g>`;
+    }
+    return s;
+  }
+
+  const ROWS = [
+    { b: 1, items: [{ k: 'prism', x: .27, s: 36 }, { k: 'prism', x: .335, s: 50 }, { k: 'prism', x: .40, s: 66 }] },
+    { b: 2, items: [{ k: 'dendrite', x: .255, s: 94 }, { k: 'dendrite', x: .322, s: 126 }, { k: 'dendrite', x: .395, s: 168, dim: 1 }] },
+    { b: 3, items: [{ k: 'meltseq', x: .335, w: 320, h: 108 }] },
+    { b: 4, items: [{ k: 'needle', x: .255, s: 54 }, { k: 'needle', x: .322, s: 72 }, { k: 'needle', x: .392, s: 94 }] }
+  ];
+
+  function buildSpecs() {
+    document.querySelectorAll('.spec').forEach((n) => n.remove());
+    ROWS.forEach((row) => {
+      const sec = secs[row.b];
+      const band = BAND[row.b];
+      const h = sec.clientHeight;
+      const pale = row.b === 3;
+      const ink = pale ? '#0f1a17' : '#39efbd';
+      const by = h * band.base;
+      row.items.forEach((it) => {
+        const sc = it.k === 'meltseq' ? 1 : (M ? .58 : 1);
+        const s = it.s ? it.s * sc : 0;
+        const w = it.w ? (M ? 132 : it.w) : s;
+        const hh = it.h ? (M ? 66 : it.h) : s;
+        const el = document.createElementNS(NS, 'svg');
+        el.setAttribute('class', 'spec');
+        el.setAttribute('viewBox', it.k === 'meltseq' ? '-200 -60 400 120' : '-60 -60 120 120');
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('preserveAspectRatio', it.k === 'meltseq' ? 'xMidYMid meet' : 'xMidYMid meet');
+        el.style.width = w + 'px';
+        el.style.height = hh + 'px';
+        el.style.left = (W * (M ? (it.k === 'meltseq' ? .33 : Math.min(.9, it.x * .86)) : it.x)) + 'px';
+        el.style.top = (by - hh / 2 - (it.k === 'meltseq' ? h * .09 : 0)) + 'px';
+        const inner = specInner(it.k, ink);
+        let extra = '';
+        if (it.dim) {
+          extra = `<path d="M-40 44 H40 M-40 40 V48 M40 40 V48" stroke-width=".9"/>` +
+            `<text x="0" y="56" text-anchor="middle" font-size="7.4" letter-spacing=".5"
+              font-family="Space Grotesk, sans-serif" fill="${ink}" stroke="none">2 mm</text>`;
+        }
+        el.innerHTML =
+          `<g transform="translate(3.6 2.8)" stroke="#cc335d" fill="none" opacity=".55">${inner}</g>` +
+          `<g stroke="${ink}" fill="none" opacity=".96">${inner}${extra}</g>`;
+        sec.appendChild(el);
+        halos.push({ x: W * it.x, y: sec.getBoundingClientRect().top + by, r: Math.max(w, hh) * .52 });
+      });
+    });
+  }
+
+  /* ---------- the falling crystal ---------- */
+  let cry = {};
+
+  function crystalGroup(stroke, op, thin) {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('stroke', stroke);
+    g.setAttribute('fill', 'none');
+    g.setAttribute('stroke-width', thin ? '.016' : '.052');
+    g.setAttribute('stroke-linecap', 'round');
+    g.setAttribute('opacity', op);
+    for (let k = 0; k < 6; k++) {
+      const a = document.createElementNS(NS, 'g');
+      a.setAttribute('transform', `rotate(${k * 60})`);
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', armD(1, true));
+      a.appendChild(p);
+      g.appendChild(a);
+    }
+    const hex = document.createElementNS(NS, 'polygon');
+    hex.setAttribute('points', hexPts(.13, 30));
+    g.appendChild(hex);
+    return g;
+  }
+
+  function buildCrystal() {
+    svg.textContent = '';
+    const knock = crystalGroup('#0f1a17', 1);
+    knock.setAttribute('stroke-width', '.105');
+    const ghost = crystalGroup('#cc335d', .8, 1);
+    const ink = crystalGroup('#0f1a17', 1);
+    const caret = document.createElementNS(NS, 'path');
+    caret.setAttribute('fill', '#cc335d');
+    svg.appendChild(knock);
+    svg.appendChild(ghost);
+    svg.appendChild(ink);
+    svg.appendChild(caret);
+    cry = { knock, ghost, ink, caret };
+  }
+
+  /* ---------- snow ---------- */
+  let flakes = [];
+  function makeSnow() {
+    flakes = Array.from({ length: M ? 26 : 50 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      v: .35 + Math.random() * .95,
+      r: .7 + Math.random() * 1.6,
+      ph: Math.random() * 6.28
+    }));
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W < 760;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    SP = M ? 56 : 176;
+    DL = M ? 68 : 206;
+    DR = M ? 18 : 66;
+
+    halos = [];
+    const pr = secs[3].getBoundingClientRect();
+    paleT = pr.top; paleB = pr.bottom;
+
+    buildSpecs();
+    secs.slice(1, 5).forEach(paintBand);
+
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    snow.width = Math.round(W * DPR);
+    snow.height = Math.round(H * DPR);
+    sc.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    buildCrystal();
+    makeSnow();
+    if (reduceQ.matches) step(0, 7.1);
+  }
+
+  /* ---------- motion ---------- */
+  let t = 0, wind = 0, windT = 0, lastPtr = -1e9, last = performance.now();
+
+  function step(dt, tOverride) {
+    if (tOverride !== undefined) t = tOverride; else t += dt;
+    wind += (windT - wind) * Math.min(1, dt * 4);
+
+    const span = H * .715, y0 = H * .165;
+    const p = (t / 12) % 1;
+    const cy = y0 + p * span;
+    const inPale = cy > paleT && cy < paleB;
+    const L = (M ? 30 : 54) * (.55 + .45 * Math.min(1, p * 2.6));
+    const [cl, cr] = edges(cy);
+    const mg = L * .85;
+    const lo = cl + mg, hi = cr - mg;
+    let cx = axisX() + (M ? 12 : 20) * wind + Math.sin(t * .9) * 4;
+    cx = hi > lo ? Math.min(Math.max(cx, lo), hi) : (cl + cr) / 2;
+    const inPlate = true;
+    const rot = t * 6.5 + wind * 12;
+
+    cry.ghost.setAttribute('transform', `translate(${(cx + 6.5).toFixed(1)} ${(cy + 5).toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${L.toFixed(2)})`);
+    cry.ink.setAttribute('transform', `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${L.toFixed(2)})`);
+    cry.ghost.setAttribute('stroke', '#cc335d');
+    cry.knock.setAttribute('transform', cry.ink.getAttribute('transform'));
+    cry.knock.setAttribute('opacity', inPlate ? 1 : 0);
+    cry.knock.setAttribute('stroke', inPale ? '#eef2f1' : '#0f1a17');
+    cry.ink.setAttribute('stroke', inPlate ? (inPale ? '#cc335d' : '#0f1a17') : (inPale ? '#0f1a17' : '#39efbd'));
+    cry.caret.setAttribute('d', `M${SP - 1} ${(cy - 5).toFixed(1)} L${SP + 6} ${cy.toFixed(1)} L${SP - 1} ${(cy + 5).toFixed(1)} Z`);
+
+    sc.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      if (dt) {
+        f.y += f.v * dt * 46;
+        f.x += (wind * 26 + Math.sin(t * .55 + f.ph) * 5) * dt;
+        if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+        if (f.x < -6) f.x = W + 6;
+        if (f.x > W + 6) f.x = -6;
+      }
+      const pale = f.y > paleT && f.y < paleB;
+      sc.fillStyle = pale ? '#cc335d' : '#39efbd';
+      sc.globalAlpha = .5 + Math.sin(f.ph + t) * .18;
+      sc.beginPath(); sc.arc(f.x, f.y, f.r, 0, 6.2832); sc.fill();
+    }
+    sc.globalAlpha = 1;
+  }
+
+  function loop(now) {
+    const dt = Math.min(48, now - last) / 1000;
+    last = now;
+    if (now - lastPtr > 1600) windT = Math.sin(t * .32) * .32;
+    step(dt);
+    requestAnimationFrame(loop);
+  }
+
+  addEventListener('pointermove', (e) => {
+    if (reduceQ.matches) return;
+    windT = (e.clientX / W) * 2 - 1;
+    lastPtr = performance.now();
+  }, { passive: true });
+
+  addEventListener('resize', layout);
+  layout();
+  if (!reduceQ.matches) requestAnimationFrame((n) => { last = n; loop(n); });
+})();
+</script>
+</body>
+</html>
