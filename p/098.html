@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>098 — Stage</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root{
+  --ink:#0f1a19;
+  --paper:#eef2f1;
+  --cyan:#39efeb;
+  --red:#cc3336;
+  --hair:rgba(238,242,241,.16);
+  --hair2:rgba(238,242,241,.42);
+  --dim:rgba(238,242,241,.66);
+  --micro:9.5px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--ink)}
+body{
+  color:var(--paper);
+  font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+  font-weight:500;-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+  overflow:hidden;
+}
+.plate{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+#field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+.margin{position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 0 14px var(--ink)}
+
+.micro{font-size:var(--micro);line-height:1.42;letter-spacing:.26em;text-transform:uppercase;white-space:nowrap}
+
+/* ---- sheet frame + edge rulers ---- */
+.frame{position:absolute;inset:14px;border:1px solid var(--hair);z-index:4;pointer-events:none}
+.ry{position:absolute;top:46px;bottom:14px;left:14px;width:8px;z-index:4;pointer-events:none;
+  border-left:1px solid var(--hair2);
+  background:
+    repeating-linear-gradient(180deg,rgba(238,242,241,.55) 0 1px,transparent 1px 96px) 0 0/8px 100% no-repeat,
+    repeating-linear-gradient(180deg,var(--hair2) 0 1px,transparent 1px 16px) 0 0/4px 100% no-repeat}
+.marks{position:absolute;inset:0;z-index:5;pointer-events:none}
+.marks i{position:absolute;background:var(--paper);opacity:.5}
+.marks i.v{width:1px;height:13px}
+.marks i.h{width:13px;height:1px}
+.marks .tl.v,.marks .tl.h{left:6px;top:6px}
+.marks .tr.v,.marks .tr.h{right:6px;top:6px}
+.marks .bl.v,.marks .bl.h{left:6px;bottom:6px}
+.marks .br.v,.marks .br.h{right:6px;bottom:6px}
+
+/* ---- masthead ---- */
+.head{position:absolute;left:14px;right:14px;top:14px;height:32px;z-index:6;
+  display:flex;align-items:center;gap:16px;padding:0 12px;
+  background:var(--ink);border-bottom:1px solid var(--hair2)}
+.head .no{font-family:"Space Grotesk",sans-serif;font-size:15px;font-weight:700;line-height:1;letter-spacing:.01em}
+.head .of{font-size:9px;letter-spacing:.2em;color:var(--dim);font-weight:500}
+.head .tt{font-size:11px;font-weight:500;letter-spacing:.44em;text-transform:uppercase;line-height:1}
+.head .mv{margin-left:auto;display:flex;align-items:center;gap:12px;
+  font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--dim);font-weight:500}
+.head .dv{width:1px;height:10px;background:var(--hair2);flex:none}
+
+/* ---- the reading ---- */
+.read{
+  position:absolute;left:30px;top:10.2vh;z-index:3;
+  font-family:"Space Grotesk",sans-serif;font-weight:500;
+  font-size:15vw;line-height:.8;letter-spacing:-.055em;
+  color:rgba(238,242,241,.05);-webkit-text-stroke:1.5px rgba(238,242,241,.66);
+  pointer-events:none;white-space:nowrap;
+}
+.read em{font-style:normal;font-size:.13em;letter-spacing:.24em;color:var(--dim);
+  -webkit-text-stroke:0;display:inline-block;transform:translateY(-.12em);margin-left:.3em}
+
+/* ---- staff gauge ---- */
+.gauge{position:absolute;left:34px;top:42vh;bottom:17.5vh;width:64px;z-index:6}
+.gauge .spine{position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--hair2)}
+.gauge .tick{position:absolute;left:1px;height:1px;background:var(--dim)}
+.gauge .tick.m{background:var(--paper);width:11px}
+.gauge .tick.s{width:5px}
+.gauge .mark{position:absolute;left:-5px;top:0;width:0;height:0;
+  border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:11px solid var(--red)}
+.gauge .mark::after{content:"";position:absolute;left:-13px;top:-.5px;width:8px;height:1px;background:var(--red)}
+
+/* ---- datum hairline ---- */
+.datum{position:absolute;left:34px;right:14px;height:3px;z-index:2;pointer-events:none;
+  background:
+    repeating-linear-gradient(90deg,rgba(15,26,25,.30) 0 1px,transparent 1px 22px),
+    var(--red)}
+.datum::after{content:"";position:absolute;right:0;top:-4px;width:1px;height:11px;background:var(--red)}
+.datum::before{content:"";position:absolute;left:0;top:-4px;width:1px;height:11px;background:var(--red)}
+
+/* ---- callouts ---- */
+.call{position:absolute;z-index:6;display:flex;align-items:center;gap:7px;pointer-events:none;
+  font-size:var(--micro);letter-spacing:.24em;text-transform:uppercase;white-space:nowrap}
+.call b{display:flex;align-items:center;justify-content:center;width:13px;height:13px;flex:none;
+  background:var(--red);color:var(--paper);font-family:"Space Grotesk",sans-serif;
+  font-size:9px;font-weight:700;letter-spacing:0}
+
+/* ---- caption block ---- */
+.foot{position:absolute;left:14px;bottom:14px;z-index:6;width:330px;
+  background:var(--paper);color:var(--ink);padding:15px 26px 14px 20px}
+.foot .tt{font-family:"Space Grotesk",sans-serif;font-size:26px;font-weight:500;
+  letter-spacing:.30em;text-transform:uppercase;line-height:1}
+.foot .sub{margin-top:7px;padding-top:6px;border-top:1px solid rgba(15,26,25,.30);
+  font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;color:rgba(15,26,25,.72);
+  display:flex;gap:8px;align-items:baseline;white-space:nowrap}
+.foot .sub b{font-family:"Space Grotesk",sans-serif;font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--ink)}
+
+/* ---- scale bar ---- */
+.scale{position:relative;width:200px;margin-top:13px}
+.scale .bar{display:flex;height:6px;border:1px solid var(--ink)}
+.scale .bar i{flex:1;border-right:1px solid var(--ink)}
+.scale .bar i:last-child{border-right:0}
+.scale .bar i.on{background:var(--ink)}
+.scale .ticks{height:5px;margin-top:2px;
+  background:repeating-linear-gradient(90deg,rgba(15,26,25,.5) 0 1px,transparent 1px 12.5%)}
+.scale .lbl{position:relative;height:11px;font-size:8px;letter-spacing:.16em;color:rgba(15,26,25,.72);margin-top:1px}
+.scale .lbl span{position:absolute;top:0;transform:translateX(-50%)}
+.scale .lbl span:nth-child(1){left:0;transform:none}
+.scale .lbl span:nth-child(2){left:50%}
+.scale .lbl span:nth-child(3){left:100%;transform:translateX(-100%)}
+.scale .unit{position:absolute;right:-15px;top:0;font-size:8px;letter-spacing:.16em;color:rgba(15,26,25,.72)}
+
+/* ---- north ---- */
+.north{position:absolute;right:26px;bottom:34px;z-index:6;display:flex;align-items:center;gap:6px}
+.north svg{display:block;width:13px;height:22px}
+.north span{font-size:8.5px;letter-spacing:.24em;color:var(--dim)}
+
+@media (max-width:720px){
+  :root{--micro:9px}
+  .frame{inset:10px}
+  .margin{box-shadow:inset 0 0 0 10px var(--ink)}
+  .ry{left:10px;top:38px;bottom:10px}
+  .head{left:10px;right:10px;top:10px;height:28px;gap:10px;padding:0 9px}
+  .head .no{font-size:13px}
+  .head .mv{display:none}
+  .read{left:16px;top:8.4vh;font-size:25vw;-webkit-text-stroke:1.1px rgba(238,242,241,.7)}
+  .gauge{display:none}
+  .datum{left:22px;right:10px}
+  .foot{left:10px;bottom:10px;width:auto;right:auto;padding:11px 26px 11px 14px}
+  .foot .tt{font-size:19px;letter-spacing:.26em}
+  .foot .sub{font-size:7.5px;letter-spacing:.14em;margin-top:5px;padding-top:5px}
+  .foot .sub b{font-size:8px}
+  .scale{width:170px;margin-top:10px}
+  .north{right:16px;bottom:26px}
+  .north svg{width:10px;height:17px}
+  .call{font-size:8.5px;letter-spacing:.18em;background:var(--ink);padding:3px 7px 3px 3px;margin:-3px}
+}
+</style>
+</head>
+<body>
+<main class="plate" aria-label="Stage — a flood inundation plate">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="margin" aria-hidden="true"></div>
+
+  <div class="ry" aria-hidden="true"></div>
+  <div class="frame" aria-hidden="true"></div>
+
+  <header class="head">
+    <span class="no">098</span><span class="of">/ 100</span>
+    <span class="dv"></span>
+    <span class="tt">The Hundred</span>
+    <span class="mv">Cartographic Modernism</span>
+  </header>
+
+  <div class="read" id="read">4&#183;61<em>M</em></div>
+
+  <div class="gauge" id="gauge" aria-hidden="true">
+    <div class="spine"></div>
+    <div class="mark" id="gmark"></div>
+  </div>
+
+  <div class="datum" id="datum" aria-hidden="true"></div>
+
+  <footer class="foot">
+    <h1 class="tt">Stage</h1>
+    <div class="sub"><b>Fig. 1</b> Inundation &middot; datum M.S.L.</div>
+    <div class="scale">
+      <div class="bar">
+        <i></i><i class="on"></i><i></i><i class="on"></i>
+      </div>
+      <div class="ticks"></div>
+      <div class="lbl"><span>0</span><span>50</span><span>100</span></div>
+      <div class="unit">M</div>
+    </div>
+  </footer>
+
+  <div class="north" aria-hidden="true">
+    <svg viewBox="0 0 13 22"><path d="M6.5 0.6 L11.4 15.4 L6.5 12.2 L1.6 15.4 Z" fill="none" stroke="#eef2f1" stroke-width="1"/><path d="M6.5 12.2 V21.4" stroke="#eef2f1" stroke-width="1"/></svg>
+    <span>N</span>
+  </div>
+
+  <div class="call" id="c0"><b>1</b><span>Crest</span></div>
+  <div class="call" id="c1"><b>2</b><span>Shoreline</span></div>
+  <div class="call" id="c2"><b>3</b><span>Channel</span></div>
+  <div class="call" id="c3"><b>4</b><span>Terrace</span></div>
+
+  <div class="marks" aria-hidden="true">
+    <i class="tl v"></i><i class="tl h"></i>
+    <i class="tr v"></i><i class="tr h"></i>
+    <i class="bl v"></i><i class="bl h"></i>
+    <i class="br v"></i><i class="br h"></i>
+  </div>
+</main>
+
+<script>
+(() => {
+  const INK = '#0f1a19', PAPER = '#eef2f1', CYAN = '#39efeb', RED = '#cc3336';
+  const cv = document.getElementById('field');
+  const ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isM = () => innerWidth < 720;
+
+  const CELL = 8, PAD = 34;
+  let W = 0, H = 0, DPR = 1, NX = 0, NY = 0;
+  let terr = null, chan = [], landPath = null, waterPath = null, indexPath = null, hatch = null, hachPath = null;
+  let level = 0.180, target = 0.180, phase = 1.05, poke = null, lastPoke = -1e9;
+  let readTxt = '';
+
+  /* ---------- noise ---------- */
+  const rnd = (x, y) => {
+    const s = Math.sin(x * 127.1 + y * 311.7 + 17.3) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const vn = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = rnd(xi, yi), b = rnd(xi + 1, yi), c = rnd(xi, yi + 1), d = rnd(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const fbm = (x, y) => {
+    let s = 0, amp = 0.5, f = 1;
+    for (let o = 0; o < 4; o++) { s += amp * vn(x * f, y * f); f *= 2.07; amp *= 0.5; }
+    return s / 0.9375;
+  };
+
+  /* ---------- the valley ---------- */
+  function buildChannel() {
+    const mo = isM(), ar = W / H;
+    chan = [];
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      if (mo) {
+        const fx = -0.10 + 1.20 * t;
+        const fy = 0.585 - 0.115 * fx + 0.05 * Math.sin(fx * 3.4 + 0.5);
+        chan.push([fx * ar, fy]);
+      } else {
+        const x = 0.735 - 0.335 * t + 0.058 * Math.sin(t * 5.1 + 0.2);
+        const y = -0.06 + 1.12 * t;
+        chan.push([x * ar, y]);
+      }
+    }
+  }
+  function chanDist(px, py) {
+    let best = 1e9;
+    for (let i = 0; i < chan.length - 1; i++) {
+      const a = chan[i], b = chan[i + 1];
+      const vx = b[0] - a[0], vy = b[1] - a[1];
+      const wx = px - a[0], wy = py - a[1];
+      let t = (wx * vx + wy * vy) / (vx * vx + vy * vy);
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = wx - vx * t, dy = wy - vy * t;
+      const d = dx * dx + dy * dy;
+      if (d < best) best = d;
+    }
+    return Math.sqrt(best);
+  }
+
+  function buildTerrain() {
+    terr = new Float32Array(NX * NY);
+    for (let j = 0; j < NY; j++) {
+      const sy = -PAD + j * CELL;
+      const py = sy / H;
+      for (let i = 0; i < NX; i++) {
+        const sx = -PAD + i * CELL;
+        const px = sx / H;
+        const edge = sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4;
+        if (edge) { terr[j * NX + i] = 0.95; continue; }
+        const d = chanDist(px, py);
+        const basin = Math.exp(-Math.pow((py - 0.52) / (isM() ? 0.22 : 0.36), 2));
+        const wall = (isM() ? 0.60 : 0.315) * Math.pow(d * 2.55, 1.42) * (1 - 0.44 * basin);
+        const n = (fbm(px * 3.1 + 7.3, py * 3.1 + 2.9) - 0.5) * 0.150
+                + (fbm(px * 8.4 + 21.7, py * 8.4 + 4.1) - 0.5) * 0.040;
+        terr[j * NX + i] = 0.030 + wall + n;
+      }
+    }
+  }
+
+  /* ---------- marching squares ---------- */
+  function contour(lv) {
+    const s0x = [], s0y = [], s1x = [], s1y = [], k0 = [], k1 = [];
+    const key = (x, y) => (x * 100 | 0) + '.' + (y * 100 | 0);
+    const push = (a, b) => {
+      s0x.push(a[0]); s0y.push(a[1]); k0.push(key(a[0], a[1]));
+      s1x.push(b[0]); s1y.push(b[1]); k1.push(key(b[0], b[1]));
+    };
+    for (let j = 0; j < NY - 1; j++) {
+      const row = j * NX;
+      for (let i = 0; i < NX - 1; i++) {
+        const va = terr[row + i], vb = terr[row + i + 1];
+        const vd = terr[row + NX + i], vc = terr[row + NX + i + 1];
+        let m = 0;
+        if (va > lv) m |= 1; if (vb > lv) m |= 2;
+        if (vc > lv) m |= 4; if (vd > lv) m |= 8;
+        if (m === 0 || m === 15) continue;
+
+        const x = -PAD + i * CELL, y = -PAD + j * CELL;
+        const e0 = () => { const t = (lv - va) / (vb - va); return [x + t * CELL, y]; };
+        const e1 = () => { const t = (lv - vb) / (vc - vb); return [x + CELL, y + t * CELL]; };
+        const e2 = () => { const t = (lv - vd) / (vc - vd); return [x + t * CELL, y + CELL]; };
+        const e3 = () => { const t = (lv - va) / (vd - va); return [x, y + t * CELL]; };
+        const seg = (f, g) => push(f(), g());
+
+        switch (m) {
+          case 1: case 14: seg(e3, e0); break;
+          case 2: case 13: seg(e0, e1); break;
+          case 3: case 12: seg(e3, e1); break;
+          case 4: case 11: seg(e1, e2); break;
+          case 6: case 9: seg(e0, e2); break;
+          case 7: case 8: seg(e3, e2); break;
+          case 5: seg(e3, e0); seg(e1, e2); break;
+          case 10: seg(e0, e1); seg(e2, e3); break;
+        }
+      }
+    }
+
+    const n = k0.length;
+    const adj = new Map();
+    const add = (k, s) => { let l = adj.get(k); if (!l) adj.set(k, l = []); l.push(s); };
+    for (let s = 0; s < n; s++) { add(k0[s], s); add(k1[s], s); }
+    const used = new Uint8Array(n);
+    const loops = [];
+    for (let s = 0; s < n; s++) {
+      if (used[s]) continue;
+      const st = k0[s];
+      const pts = [s0x[s], s0y[s], s1x[s], s1y[s]];
+      used[s] = 1;
+      let cur = s, out = k1[s], closed = false, guard = 0;
+      while (guard++ < 60000) {
+        if (out === st) { closed = true; break; }
+        const list = adj.get(out);
+        if (!list) break;
+        let nx = -1;
+        for (let q = 0; q < list.length; q++) if (!used[list[q]]) { nx = list[q]; break; }
+        if (nx < 0) break;
+        used[nx] = 1;
+        if (k0[nx] === out) { pts.push(s1x[nx], s1y[nx]); out = k1[nx]; }
+        else { pts.push(s0x[nx], s0y[nx]); out = k0[nx]; }
+        cur = nx;
+      }
+      if (pts.length >= 10) loops.push({ p: pts, closed });
+    }
+    return loops;
+  }
+
+  function loopsToPath(loops, path) {
+    for (const L of loops) {
+      const P = L.p, n = P.length / 2;
+      if (n < 3) continue;
+      path.moveTo(P[0], P[1]);
+      if (L.closed) {
+        for (let i = 1; i < n - 1; i++) {
+          const x = P[2 * i], y = P[2 * i + 1];
+          path.quadraticCurveTo(x, y, (x + P[2 * i + 2]) / 2, (y + P[2 * i + 3]) / 2);
+        }
+        const lx = P[2 * (n - 1)], ly = P[2 * (n - 1) + 1];
+        path.quadraticCurveTo(lx, ly, P[0], P[1]);
+        path.closePath();
+      } else {
+        for (let i = 1; i < n; i++) path.lineTo(P[2 * i], P[2 * i + 1]);
+      }
+    }
+    return path;
+  }
+
+  const at = (x, y) => {
+    const i = Math.max(0, Math.min(NX - 2, Math.round((x + PAD) / CELL)));
+    const j = Math.max(0, Math.min(NY - 2, Math.round((y + PAD) / CELL)));
+    return terr[j * NX + i];
+  };
+
+  function hachure(loops, path) {
+    for (const L of loops) {
+      const P = L.p, n = P.length / 2;
+      if (n < 10) continue;
+      const step = Math.max(1, Math.round(n / 30));
+      for (let i = 2; i < n - 2; i += step) {
+        const x = P[2 * i], y = P[2 * i + 1];
+        const tx = P[2 * i + 2] - P[2 * i - 2], ty = P[2 * i + 3] - P[2 * i - 1];
+        const len = Math.hypot(tx, ty) || 1;
+        let nx = -ty / len, ny = tx / len;
+        if (at(x + nx * 6, y + ny * 6) > at(x - nx * 6, y - ny * 6)) { nx = -nx; ny = -ny; }
+        path.moveTo(x, y);
+        path.lineTo(x + nx * 4.6, y + ny * 4.6);
+      }
+    }
+  }
+
+  /* ---------- static layers ---------- */
+  function buildStatic() {
+    const land = new Path2D(), index = new Path2D(), water = new Path2D();
+    hachPath = new Path2D();
+    for (let k = 0; k <= 30; k++) {
+      const lv = 0.30 + k * 0.032;
+      const loops = contour(lv);
+      const p = loopsToPath(loops, new Path2D());
+      if (k % 5 === 0) index.addPath(p); else land.addPath(p);
+      if (k % 2 === 1) hachure(loops, hachPath);
+    }
+    for (let k = 0; k <= 10; k++) {
+      const lv = 0.026 + k * 0.027;
+      loopsToPath(contour(lv), water);
+    }
+    landPath = land; indexPath = index; waterPath = water;
+
+    if (!hatch) {
+      const t = document.createElement('canvas');
+      t.width = t.height = 5;
+      const c = t.getContext('2d');
+      c.fillStyle = CYAN; c.globalAlpha = 0.72;
+      c.beginPath(); c.arc(2.5, 2.5, 0.85, 0, 6.2832); c.fill();
+      hatch = ctx.createPattern(t, 'repeat');
+    }
+  }
+
+  /* ---------- callouts ---------- */
+  const CAL = [
+    { el: null, ax: 0, ay: 0, dir: -1, tx: 0, ty: 0, has: false },
+    { el: null, ax: 0, ay: 0, dir: -1, tx: 0, ty: 0, has: false },
+    { el: null, ax: 0, ay: 0, dir: -1, tx: 0, ty: 0, has: false },
+    { el: null, ax: 0, ay: 0, dir: 1, tx: 0, ty: 0, has: false }
+  ];
+  for (let i = 0; i < 4; i++) CAL[i].el = document.getElementById('c' + i);
+
+  function placeCallouts() {
+    const mo = isM();
+    const A = mo
+      ? [[0.60, 0.345, -1], [0.62, 0.755, -1], [0.055, 0.735, 1], [0, 0, 1]]
+      : [[0.415, 0.152, 1], [0.962, 0.255, -1], [0.072, 0.565, 1], [0.962, 0.625, -1]];
+    for (let i = 0; i < 4; i++) {
+      const c = CAL[i], a = A[i];
+      c.dir = a[2]; c.ax = a[0] * W; c.ay = a[1] * H;
+      c.el.style.display = (mo && i === 3) ? 'none' : 'flex';
+      c.el.style.left = (a[0] * W) + 'px';
+      c.el.style.top = (a[1] * H) + 'px';
+      c.el.style.transform = a[2] > 0 ? 'translate(0,-50%)' : 'translate(-100%,-50%)';
+    }
+  }
+
+  /* ---------- draw ---------- */
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = INK;
+    ctx.fillRect(0, 0, W, H);
+
+    // survey crosses on dry ground
+    ctx.strokeStyle = 'rgba(238,242,241,.15)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let j = 0; j < NY; j += 3) {
+      const e0 = terr[j * NX], row = j * NX;
+      for (let i = 0; i < NX; i += 3) {
+        if (terr[row + i] < level + 0.012) continue;
+        const x = -PAD + i * CELL, y = -PAD + j * CELL, r = 2.6;
+        ctx.moveTo(x - r, y + .5); ctx.lineTo(x + r, y + .5);
+        ctx.moveTo(x + .5, y - r); ctx.lineTo(x + .5, y + r);
+      }
+    }
+    ctx.stroke();
+
+    // dry land contours
+    ctx.strokeStyle = 'rgba(238,242,241,.13)';
+    ctx.lineWidth = 1;
+    ctx.stroke(landPath);
+    ctx.strokeStyle = 'rgba(238,242,241,.30)';
+    ctx.stroke(indexPath);
+    ctx.strokeStyle = 'rgba(238,242,241,.34)';
+    ctx.stroke(hachPath);
+
+    // water
+    const outerLoops = contour(level);
+    const outer = loopsToPath(outerLoops, new Path2D());
+    const mid = loopsToPath(contour(level - 0.045), new Path2D());
+    const deep = loopsToPath(contour(level - 0.095), new Path2D());
+
+    ctx.save();
+    ctx.clip(outer, 'evenodd');
+    ctx.fillStyle = hatch;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(57,239,235,.58)';
+    ctx.fill(mid, 'evenodd');
+    ctx.fillStyle = CYAN;
+    ctx.fill(deep, 'evenodd');
+
+    ctx.save();
+    ctx.clip(deep, 'evenodd');
+    ctx.strokeStyle = 'rgba(15,26,25,.62)';
+    ctx.lineWidth = 1;
+    ctx.stroke(waterPath);
+    ctx.restore();
+
+    ctx.save();
+    ctx.clip(mid, 'evenodd');
+    ctx.strokeStyle = 'rgba(15,26,25,.34)';
+    ctx.lineWidth = 1;
+    ctx.stroke(waterPath);
+    ctx.restore();
+
+    // shoreline
+    ctx.strokeStyle = RED;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke(outer);
+
+    // targets
+    let crest = { e: 9, x: 0, y: 0 }, terrace = { e: -9, x: 0, y: 0 };
+    for (let j = 2; j < NY - 2; j++) {
+      const wy = -PAD + j * CELL;
+      for (let i = 2; i < NX - 2; i++) {
+        const wx = -PAD + i * CELL;
+        const e = terr[j * NX + i];
+        if (wy > H * 0.16 && wy < H * 0.92 && wx > W * 0.18 && wx < W * 0.82 && e < crest.e) crest = { e, x: wx, y: wy };
+        if (wy > H * 0.58 && wy < H * 0.86 && wx > W * 0.66 && wx < W * 0.90 && e > terrace.e) terrace = { e, x: wx, y: wy };
+      }
+    }
+    let shore = { x: 0, y: 0 }, bestD = 1e12;
+    {
+      const ref = isM() ? { x: W * 0.80, y: H * 0.60 } : { x: W * 0.93, y: H * 0.30 };
+      for (const l of outerLoops) {
+        for (let q = 0; q < l.p.length; q += 2) {
+          const d = (l.p[q] - ref.x) ** 2 + (l.p[q + 1] - ref.y) ** 2;
+          if (d < bestD) { bestD = d; shore = { x: l.p[q], y: l.p[q + 1] }; }
+        }
+      }
+    }
+    const ci = Math.round(chan.length * (isM() ? 0.56 : 0.60));
+    const ch = { x: chan[ci][0] * H, y: chan[ci][1] * H };
+
+    CAL[0].tx = crest.x; CAL[0].ty = crest.y; CAL[0].has = crest.e < level;
+    CAL[1].tx = shore.x; CAL[1].ty = shore.y; CAL[1].has = shore.x > 0;
+    CAL[2].tx = ch.x; CAL[2].ty = ch.y; CAL[2].has = true;
+    CAL[3].tx = terrace.x; CAL[3].ty = terrace.y; CAL[3].has = true;
+
+    // leaders
+    ctx.strokeStyle = 'rgba(238,242,241,.52)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const c of CAL) {
+      if (!c.has) continue;
+      const sx = c.ax - c.dir * 15;
+      ctx.moveTo(c.ax, c.ay); ctx.lineTo(sx, c.ay);
+      ctx.moveTo(sx, c.ay); ctx.lineTo(c.tx, c.ty);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = PAPER;
+    for (const c of CAL) {
+      if (!c.has) continue;
+      ctx.fillRect(c.tx - 1.5, c.ty - 1.5, 3, 3);
+      const ang = Math.atan2(c.ty - c.ay, c.tx - (c.ax - c.dir * 15));
+      const px = Math.cos(ang + Math.PI / 2), py = Math.sin(ang + Math.PI / 2);
+      ctx.strokeStyle = 'rgba(238,242,241,.52)';
+      ctx.beginPath();
+      ctx.moveTo(c.tx - px * 5, c.ty - py * 5);
+      ctx.lineTo(c.tx + px * 5, c.ty + py * 5);
+      ctx.stroke();
+    }
+  }
+
+  /* ---------- gauge ---------- */
+  function buildGauge() {
+    const g = document.getElementById('gauge');
+    g.querySelectorAll('.tick').forEach((n) => n.remove());
+    const h = g.clientHeight;
+    const step = 11;
+    const n = Math.floor(h / step);
+    let html = '';
+    for (let i = 0; i <= n; i++) {
+      const m = i % 10 === 0;
+      html += `<div class="tick ${m ? 'm' : 's'}" style="top:${(h - i * step).toFixed(1)}px"></div>`;
+    }
+    g.insertAdjacentHTML('beforeend', html);
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    NX = Math.ceil((W + PAD * 2) / CELL) + 1; NY = Math.ceil((H + PAD * 2) / CELL) + 1;
+    buildChannel();
+    buildTerrain();
+    buildStatic();
+    buildGauge();
+    placeCallouts();
+    draw();
+  }
+
+  /* ---------- level ---------- */
+  const LMIN = 0.142, LMAX = 0.232;
+  const toAuto = (ph) => LMIN + (LMAX - LMIN) * Math.pow(0.5 - 0.5 * Math.cos(ph), 0.86);
+  const toPhase = (l) => {
+    const c = Math.min(1, Math.max(0, Math.pow((l - LMIN) / (LMAX - LMIN), 1 / 0.86)));
+    return Math.acos(Math.max(-1, Math.min(1, 1 - 2 * c)));
+  };
+
+  let poking = false;
+  function pokeAt(y) {
+    const t = 1 - (y - H * 0.12) / (H * 0.80);
+    poke = LMIN + (LMAX - LMIN) * Math.max(0, Math.min(1, t));
+    lastPoke = performance.now();
+    poking = true;
+  }
+  addEventListener('pointermove', (e) => pokeAt(e.clientY), { passive: true });
+  addEventListener('pointerdown', (e) => pokeAt(e.clientY), { passive: true });
+
+  let prevT = 0;
+  function frame(now) {
+    const dt = Math.min(60, now - prevT || 16); prevT = now;
+    const idle = now - lastPoke > 2400;
+    if (idle && poking) {
+      if (!reduce) phase = toPhase(level) + 0.02;
+      poking = false;
+    }
+    if (!reduce) phase += dt * 0.00045;
+
+    target = (poking && !idle) ? poke : (reduce ? 0.180 : toAuto(phase));
+    level += (target - level) * 0.085;
+
+    const m = 3.10 + (level - LMIN) / (LMAX - LMIN) * 2.60;
+    const txt = m.toFixed(2).replace('.', '\u00b7');
+    if (txt !== readTxt) { readTxt = txt; document.getElementById('read').firstChild.nodeValue = txt; }
+
+    const g = document.getElementById('gauge');
+    const gh = g.clientHeight;
+    const f = (level - LMIN) / (LMAX - LMIN);
+    const yTop = g.offsetTop + gh * (1 - f);
+    document.getElementById('gmark').style.top = (gh * (1 - f) - 5) + 'px';
+    document.getElementById('datum').style.top = yTop + 'px';
+
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  function boot() {
+    layout();
+    addEventListener('resize', () => { layout(); });
+    document.fonts.ready.then(() => { buildGauge(); draw(); });
+    prevT = performance.now();
+    requestAnimationFrame(frame);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
