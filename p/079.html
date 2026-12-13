@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>079 — Loose Ends</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{--paper:#f5f6f4;--ink:#202815;--lime:#75b81e;--green:#238b2d;--micro:9.6px}
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;font-weight:400;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .sheet{position:fixed;inset:0;overflow:hidden;background:var(--paper);isolation:isolate}
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .layer{position:absolute;inset:0;z-index:2;pointer-events:none}
+  .word{position:absolute;white-space:nowrap;
+    font-weight:700;font-size:14.8vw;line-height:.84;letter-spacing:-.045em;
+    left:38.6vw;top:45vh}
+  .layer.dark .word{color:var(--lime)}
+  .layer.light .word{color:var(--ink)}
+
+  .lab{position:absolute;z-index:3;white-space:nowrap;
+    font-size:var(--micro);line-height:1.5;letter-spacing:.2em;text-transform:uppercase;font-weight:500}
+  .on-d{color:var(--lime)}
+  .on-l{color:var(--ink)}
+  .dim{opacity:.66}
+
+  .mast{left:3vw;top:4.6vh;display:flex;flex-direction:column;gap:1px}
+  .mast b{font-size:calc(var(--micro) + 2px);letter-spacing:.22em;font-weight:700}
+  .cap{left:38.6vw;top:calc(45vh + 12.9vw);letter-spacing:.26em}
+  .end{right:3vw;bottom:4.6vh;text-align:right}
+  .stamp{position:absolute;z-index:3;left:-2.2vw;top:82vh;display:flex;align-items:center;gap:14px;
+    background:var(--ink);color:var(--paper);padding:11px 16px 10px 4.2vw;
+    font-size:var(--micro);letter-spacing:.26em;text-transform:uppercase;font-weight:500;
+    border-top:3px solid var(--lime);transform-origin:0 50%;white-space:nowrap}
+  .stamp span{color:var(--lime);font-weight:700;letter-spacing:.16em}
+
+  @media (max-width:760px){
+    :root{--micro:8.6px}
+    .word{font-size:26vw;left:4.6vw;top:45.4vh}
+    .mast{left:4.6vw;top:4vh}
+    .cap{left:4.6vw;top:calc(45.4vh + 23.4vw)}
+    .end{right:4.6vw;bottom:4vh}
+    .stamp{top:88vh;padding:9px 12px 8px 4.6vw;gap:10px}
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <h1 class="sr">Keep — a photocopied ticket torn on the diagonal, one half held.</h1>
+  <canvas id="plate" aria-hidden="true"></canvas>
+
+  <div class="layer dark" id="layerDark" aria-hidden="true"><span class="word">KEEP</span></div>
+  <div class="layer light" id="layerLight" aria-hidden="true"><span class="word">KEEP</span></div>
+
+  <div class="lab on-d mast"><b>079 / 100</b><span>The Hundred</span><span class="dim">Xerox Zine</span></div>
+  <div class="lab on-l cap">this stub</div>
+  <div class="stamp" id="stamp"><b>no return</b><span>079</span></div>
+  <div class="lab on-l end">loose ends</div>
+</main>
+
+<script>
+(() => {
+  const INK = '#202815', PAPER = '#f5f6f4', LIME = '#75b81e', GREEN = '#238b2d';
+  const cvs = document.getElementById('plate'), ctx = cvs.getContext('2d');
+  const dk = document.getElementById('layerDark'), lt = document.getElementById('layerLight');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 0, H = 0, DPR = 1, M = false;
+  let S = { yl: 0, yr: 0 }, polyD = null, polyL = null;
+  let plateD = null, plateL = null, grain = null;
+  const ptr = { x: 0, y: 0 }, reg = { x: 0, y: 0 }, tgt = { x: 0, y: 0 };
+  let hasPtr = false;
+
+  const seamY = (x) => S.yl + (S.yr - S.yl) * (x / W);
+
+  /* ---------- the printed plate: guilloche bands + rosettes ---------- */
+  function tint(mask, col) {
+    const c = document.createElement('canvas');
+    c.width = mask.width; c.height = mask.height;
+    const g = c.getContext('2d');
+    g.drawImage(mask, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+
+  function buildMask(slope, o) {
+    const mask = document.createElement('canvas');
+    mask.width = Math.round(W * DPR); mask.height = Math.round(H * DPR);
+    const m = mask.getContext('2d');
+    m.setTransform(DPR, 0, 0, DPR, 0, 0);
+    m.strokeStyle = '#fff'; m.lineCap = 'round';
+
+    const pitch = M ? 7 : 8.6;
+    const wl = o.wl;
+    const sigma = o.sigma;
+    const ampMax = o.amp;
+    const K = Math.ceil(H * 1.8 / pitch);
+
+    for (let k = 0; k < K; k++) {
+      const y0 = -H * 0.4 + k * pitch;
+      const ph = k * 0.42;
+      m.globalAlpha = (M ? 0.34 : 0.26) + (M ? 0.62 : 0.66) * (0.5 + 0.5 * Math.sin(k * 0.53));
+      m.lineWidth = M ? 0.95 : 1;
+      m.beginPath();
+      for (let x = -12; x <= W + 12; x += 9) {
+        const base = y0 + x * slope;
+        const d = base - seamY(x);
+        const env = Math.exp(-(d * d) / (2 * sigma * sigma));
+        const a = ampMax * env;
+        const gather = (seamY(x) - base) * o.gather * env;
+        const y = base + gather
+          + a * Math.sin(x / wl * 6.283 + ph)
+          + a * 0.34 * Math.sin(x / (wl * 0.41) - ph * 1.9)
+          + ampMax * 0.09 * Math.sin(x / (wl * 2.3) + k * 0.07);
+        x === -12 ? m.moveTo(x, y) : m.lineTo(x, y);
+      }
+      m.stroke();
+    }
+
+    /* toner dropout */
+    m.globalCompositeOperation = 'destination-out';
+    m.globalAlpha = 1;
+    for (let i = 0; i < (M ? 500 : 1100); i++) {
+      const sz = Math.random() < 0.8 ? 1 : 2.4;
+      m.fillRect(Math.random() * W, Math.random() * H, sz, sz);
+    }
+    m.globalCompositeOperation = 'source-over';
+    return mask;
+  }
+
+  function buildPlate() {
+    plateD = tint(buildMask(0.205, { wl: M ? 112 : 164, sigma: M ? 66 : 64, amp: M ? 20 : 26, gather: 0.55 }), LIME);
+    plateL = tint(buildMask(-0.165, { wl: M ? 88 : 128, sigma: M ? 74 : 76, amp: M ? 24 : 30, gather: 0.54 }), GREEN);
+
+    const g = document.createElement('canvas'); g.width = g.height = 180;
+    const gg = g.getContext('2d');
+    gg.fillStyle = INK;
+    for (let i = 0; i < 900; i++) {
+      gg.globalAlpha = 0.1 + Math.random() * 0.5;
+      const sz = Math.random() < 0.72 ? 1 : 2;
+      gg.fillRect(Math.random() * 180, Math.random() * 180, sz, sz);
+    }
+    grain = ctx.createPattern(g, 'repeat');
+  }
+
+  /* ---------- drawing ---------- */
+  function draw(t) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = INK; ctx.fill(polyD);
+
+    const ang = Math.atan2(S.yr - S.yl, W);
+    const nx = -Math.sin(ang), ny = Math.cos(ang);
+
+    ctx.save(); ctx.clip(polyD);
+    ctx.drawImage(plateD, reg.x, reg.y, W, H);
+    ctx.restore();
+
+    ctx.save(); ctx.clip(polyL);
+    ctx.drawImage(plateL, -reg.x * 0.6, -reg.y * 0.6, W, H);
+    ctx.restore();
+
+    /* perforation: paper teeth on both sides of the tear */
+    const step = M ? 5 : 6;
+    for (let x = 0; x < W; x += step) {
+      const y = seamY(x);
+      const h = 1.2 + ((Math.sin(x * 12.9898) * 43758.5453) % 1 + 1) % 1 * 3.4;
+      const up = Math.sin(x * 3.1) > 0;
+      ctx.beginPath();
+      ctx.moveTo(x + nx * -0.5, y + ny * -0.5);
+      ctx.lineTo(x + nx * (up ? h : -h * 0.7), y + ny * (up ? h : -h * 0.7));
+      ctx.strokeStyle = y < seamY(x) ? 'rgba(117,184,30,.9)' : 'rgba(245,246,244,.85)';
+      ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, S.yl - ny * 1.4); ctx.lineTo(W, S.yr - ny * 1.4);
+    ctx.strokeStyle = 'rgba(245,246,244,.82)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, S.yl + ny * 1.2); ctx.lineTo(W, S.yr + ny * 1.2);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+
+    /* staples on the tear */
+    for (const ux of M ? [0.26, 0.8] : [0.17, 0.62]) {
+      const x = W * ux, y = seamY(x), len = M ? 26 : 42;
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(ang);
+      ctx.save(); ctx.clip(polyD);
+      ctx.fillStyle = LIME; ctx.fillRect(-len / 2, -5.2, len, 10.4);
+      ctx.fillStyle = INK; ctx.fillRect(-len / 2 + 2.5, -1.8, len - 5, 3.6);
+      ctx.restore();
+      ctx.save(); ctx.clip(polyL);
+      ctx.fillStyle = INK; ctx.fillRect(-len / 2, -5.2, len, 10.4);
+      ctx.fillStyle = PAPER; ctx.fillRect(-len / 2 + 2.5, -1.8, len - 5, 3.6);
+      ctx.restore();
+      ctx.restore();
+    }
+
+    /* print registration marks, in the two half-tones */
+    const mark = (x, y, s) => {
+      ctx.beginPath();
+      ctx.moveTo(x - s, y); ctx.lineTo(x + s, y);
+      ctx.moveTo(x, y - s); ctx.lineTo(x, y + s);
+      ctx.strokeStyle = y < seamY(x) ? LIME : GREEN; ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, s * 0.42, 0, 6.2832); ctx.stroke();
+    };
+    mark(W * 0.5, H * 0.055, 9);
+    mark(W * 0.955, H * 0.5, 9);
+
+    /* grain */
+    ctx.globalAlpha = 0.34; ctx.fillStyle = grain; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W < 760;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+    S.yl = H * (M ? 0.30 : 0.275);
+    S.yr = H * (M ? 0.80 : 0.725);
+    polyD = new Path2D(); polyD.moveTo(0, 0); polyD.lineTo(W, 0); polyD.lineTo(W, S.yr); polyD.lineTo(0, S.yl); polyD.closePath();
+    polyL = new Path2D(); polyL.moveTo(0, S.yl); polyL.lineTo(W, S.yr); polyL.lineTo(W, H); polyL.lineTo(0, H); polyL.closePath();
+    const yl = (S.yl / H * 100).toFixed(3), yr = (S.yr / H * 100).toFixed(3);
+    dk.style.clipPath = `polygon(0 0,100% 0,100% ${yr}%,0 ${yl}%)`;
+    lt.style.clipPath = `polygon(0 ${yl}%,100% ${yr}%,100% 100%,0 100%)`;
+    const stamp = document.getElementById('stamp');
+    if (stamp) stamp.style.transform = `rotate(${(Math.atan2(S.yr - S.yl, W) * 180 / Math.PI).toFixed(2)}deg)`;
+    buildPlate();
+    draw(0);
+  }
+
+  addEventListener('resize', layout);
+  addEventListener('pointermove', (e) => {
+    hasPtr = true;
+    tgt.x = (e.clientX / W - 0.5) * 9;
+    tgt.y = (e.clientY / H - 0.5) * 9;
+    if (reduce) { reg.x = tgt.x; reg.y = tgt.y; draw(0); }
+  }, { passive: true });
+
+  layout();
+  if (document.fonts) document.fonts.ready.then(() => draw(0));
+
+  const start = performance.now();
+  let last = 0;
+  function frame(now) {
+    const t = (now - start) / 1000;
+    const ax = reduce ? tgt.x : tgt.x + Math.sin(t * 0.23) * 1.4;
+    const ay = reduce ? tgt.y : tgt.y + Math.cos(t * 0.19) * 1.4;
+    reg.x += (ax - reg.x) * 0.07; reg.y += (ay - reg.y) * 0.07;
+    if (!reduce && now - last > 40) { draw(t); last = now; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
