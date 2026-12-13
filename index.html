@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Hundred — 100 pages, 100 designers</title>
+<meta name="description" content="One hundred pages, each designed from scratch against a different movement.">
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+:root{--bg:#0B0C0E;--ink:#F0EDE6;--mid:#7E8288;--rule:rgba(240,237,230,.13);--acc:#E4572E}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+header{padding:clamp(44px,7vw,104px) clamp(16px,3.4vw,44px) clamp(20px,3vw,36px);position:relative;overflow:hidden}
+header::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(50% 44% at 10% 0%,rgba(228,87,46,.16),transparent 70%),radial-gradient(44% 40% at 86% 8%,rgba(60,120,190,.13),transparent 70%)}
+header>*{position:relative}
+.k{font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:.34em;text-transform:uppercase;color:var(--acc)}
+h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(40px,8.6vw,120px);line-height:.9;letter-spacing:-.03em;margin-top:14px}
+h1 em{font-style:italic;color:var(--acc)}
+.lede{max-width:58ch;margin-top:18px;color:var(--mid);font-size:clamp(13px,1.05vw,15.5px);line-height:1.65}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--rule);
+  border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.cell{background:var(--bg);padding:16px 16px 14px;display:flex;flex-direction:column;gap:7px;min-height:150px;
+  transition:background .4s cubic-bezier(.22,1,.36,1)}
+a.cell:hover{background:#121418}
+.cell.empty{opacity:.25}
+.cell__top{display:flex;justify-content:space-between;gap:10px;font-family:"JetBrains Mono",monospace;font-size:8.5px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--mid)}
+.cell .n{color:var(--acc)}
+.cell h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:17px;line-height:1.1;letter-spacing:-.01em}
+.cell p{font-size:11.5px;color:var(--mid);line-height:1.4}
+.sw{display:flex;gap:3px;margin-top:auto}
+.sw i{display:block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.14)}
+.tech{font-family:"JetBrains Mono",monospace;font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid)}
+footer{padding:24px clamp(16px,3.4vw,44px) 44px;display:flex;justify-content:space-between;
+  font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid)}
+</style></head><body>
+<header>
+  <div class="k">one hundred pages &middot; one hundred designers</div>
+  <h1>The <em>Hundred</em></h1>
+  <p class="lede">A hundred pages, each built from scratch against a different design movement — constructivist,
+  blueprint, riso, terminal, specimen, darkroom. No shared layout, no shared components. The only thing
+  in common is that someone designed it on purpose.</p>
+</header>
+<main class="grid"><a class="cell" href="p/001.html">
+    <div class="cell__top"><span class="n">001</span><span class="mov">International Typographic Style</span></div>
+    <h2>One Beat</h2>
+    <p>an escapement</p>
+    <div class="sw"><i style="background:#EFEBE0"></i><i style="background:#12151A"></i><i style="background:#D92B1A"></i><i style="background:#5F6367"></i><i style="background:#989286"></i></div>
+    <span class="tech">svg + js</span>
+  </a><a class="cell" href="p/002.html">
+    <div class="cell__top"><span class="n">002</span><span class="mov">International Typographic Style</span></div>
+    <h2>Shed</h2>
+    <p>a jacquard loom</p>
+    <div class="sw"><i style="background:#F1EFE7"></i><i style="background:#131517"></i><i style="background:#B02A1B"></i><i style="background:#4A4D4B"></i></div>
+    <span class="tech">canvas</span>
+  </a><a class="cell" href="p/003.html">
+    <div class="cell__top"><span class="n">003</span><span class="mov">International Typographic Style</span></div>
+    <h2>Governor</h2>
+    <p>a centrifugal governor</p>
+    <div class="sw"><i style="background:#EDEBE3"></i><i style="background:#12120F"></i><i style="background:#C8300F"></i><i style="background:#9E2206"></i><i style="background:#635F56"></i></div>
+    <span class="tech">svg + dom</span>
+  </a><a class="cell" href="p/004.html">
+    <div class="cell__top"><span class="n">004</span><span class="mov">International Typographic Style</span></div>
+    <h2>Volute</h2>
+    <p>a nautilus pump</p>
+    <div class="sw"><i style="background:#E8E4D9"></i><i style="background:#141412"></i><i style="background:#C9281B"></i><i style="background:#8E897C"></i><i style="background:#D6D1C2"></i></div>
+    <span class="tech">svg</span>
+  </a><a class="cell" href="p/005.html">
+    <div class="cell__top"><span class="n">005</span><span class="mov">Digital Brutalism</span></div>
+    <h2>Six Blades</h2>
+    <p>a camera iris</p>
+    <div class="sw"><i style="background:#0A0A0A"></i><i style="background:#F5F4EE"></i><i style="background:#D9FF00"></i><i style="background:#161617"></i><i style="background:#8F8F8A"></i></div>
+    <span class="tech">svg + js</span>
+  </a><a class="cell" href="p/006.html">
+    <div class="cell__top"><span class="n">006</span><span class="mov">Digital Brutalism</span></div>
+    <h2>Wrought</h2>
+    <p>a telegraph key</p>
+    <div class="sw"><i style="background:#C7F226"></i><i style="background:#0A0A0A"></i><i style="background:#0A1CFF"></i><i style="background:#6C7DFF"></i></div>
+    <span class="tech">css + pointer timing</span>
+  </a><a class="cell" href="p/007.html">
+    <div class="cell__top"><span class="n">007</span><span class="mov">Digital Brutalism</span></div>
+    <h2>Impression</h2>
+    <p>a printing press</p>
+    <div class="sw"><i style="background:#C8FF00"></i><i style="background:#0A0A0A"></i><i style="background:#FFFDF5"></i><i style="background:#FF2D00"></i><i style="background:#5E5E55"></i></div>
+    <span class="tech">css grid, system type, pointer-driven transform</span>
+  </a><a class="cell" href="p/008.html">
+    <div class="cell__top"><span class="n">008</span><span class="mov">Digital Brutalism</span></div>
+    <h2>Precession</h2>
+    <p>a gyroscope</p>
+    <div class="sw"><i style="background:#D8FF00"></i><i style="background:#0A0A0A"></i><i style="background:#FFFFFF"></i><i style="background:#FF2D00"></i><i style="background:#57574C"></i></div>
+    <span class="tech">css 3d + dom</span>
+  </a><div class="cell empty"><span>009</span></div><div class="cell empty"><span>010</span></div><div class="cell empty"><span>011</span></div><div class="cell empty"><span>012</span></div><div class="cell empty"><span>013</span></div><div class="cell empty"><span>014</span></div><div class="cell empty"><span>015</span></div><div class="cell empty"><span>016</span></div><div class="cell empty"><span>017</span></div><div class="cell empty"><span>018</span></div><div class="cell empty"><span>019</span></div><div class="cell empty"><span>020</span></div><div class="cell empty"><span>021</span></div><div class="cell empty"><span>022</span></div><div class="cell empty"><span>023</span></div><div class="cell empty"><span>024</span></div><div class="cell empty"><span>025</span></div><div class="cell empty"><span>026</span></div><div class="cell empty"><span>027</span></div><div class="cell empty"><span>028</span></div><div class="cell empty"><span>029</span></div><div class="cell empty"><span>030</span></div><div class="cell empty"><span>031</span></div><div class="cell empty"><span>032</span></div><div class="cell empty"><span>033</span></div><div class="cell empty"><span>034</span></div><div class="cell empty"><span>035</span></div><div class="cell empty"><span>036</span></div><div class="cell empty"><span>037</span></div><div class="cell empty"><span>038</span></div><div class="cell empty"><span>039</span></div><div class="cell empty"><span>040</span></div><div class="cell empty"><span>041</span></div><div class="cell empty"><span>042</span></div><div class="cell empty"><span>043</span></div><div class="cell empty"><span>044</span></div><div class="cell empty"><span>045</span></div><div class="cell empty"><span>046</span></div><div class="cell empty"><span>047</span></div><div class="cell empty"><span>048</span></div><div class="cell empty"><span>049</span></div><div class="cell empty"><span>050</span></div><div class="cell empty"><span>051</span></div><div class="cell empty"><span>052</span></div><div class="cell empty"><span>053</span></div><div class="cell empty"><span>054</span></div><div class="cell empty"><span>055</span></div><div class="cell empty"><span>056</span></div><div class="cell empty"><span>057</span></div><div class="cell empty"><span>058</span></div><div class="cell empty"><span>059</span></div><div class="cell empty"><span>060</span></div><div class="cell empty"><span>061</span></div><div class="cell empty"><span>062</span></div><div class="cell empty"><span>063</span></div><div class="cell empty"><span>064</span></div><div class="cell empty"><span>065</span></div><div class="cell empty"><span>066</span></div><div class="cell empty"><span>067</span></div><div class="cell empty"><span>068</span></div><div class="cell empty"><span>069</span></div><div class="cell empty"><span>070</span></div><div class="cell empty"><span>071</span></div><div class="cell empty"><span>072</span></div><div class="cell empty"><span>073</span></div><div class="cell empty"><span>074</span></div><div class="cell empty"><span>075</span></div><div class="cell empty"><span>076</span></div><div class="cell empty"><span>077</span></div><div class="cell empty"><span>078</span></div><div class="cell empty"><span>079</span></div><div class="cell empty"><span>080</span></div><div class="cell empty"><span>081</span></div><div class="cell empty"><span>082</span></div><div class="cell empty"><span>083</span></div><div class="cell empty"><span>084</span></div><div class="cell empty"><span>085</span></div><div class="cell empty"><span>086</span></div><div class="cell empty"><span>087</span></div><div class="cell empty"><span>088</span></div><div class="cell empty"><span>089</span></div><div class="cell empty"><span>090</span></div><div class="cell empty"><span>091</span></div><div class="cell empty"><span>092</span></div><div class="cell empty"><span>093</span></div><div class="cell empty"><span>094</span></div><div class="cell empty"><span>095</span></div><div class="cell empty"><span>096</span></div><div class="cell empty"><span>097</span></div><div class="cell empty"><span>098</span></div><div class="cell empty"><span>099</span></div><div class="cell empty"><span>100</span></div></main>
+<footer><span>the hundred</span><span>8 / 100 built</span></footer>
+</body></html>
