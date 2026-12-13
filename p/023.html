@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>023 — Proof</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#ead9d7;
+    --ink:#43193f;
+    --mag:#b814a8;
+    --grn:#22a06d;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .sheet{position:fixed;inset:0;overflow:hidden}
+  #field{position:absolute;inset:0;display:block;width:100%;height:100%}
+
+  .micro{font-size:8.6px;line-height:1;letter-spacing:.24em;text-transform:uppercase;font-weight:500;white-space:nowrap}
+
+  .folio{position:absolute;left:16px;z-index:4;display:flex;align-items:baseline;gap:7px}
+  .folio b{font-size:31px;font-weight:500;letter-spacing:-.045em;line-height:1}
+  .folio span{font-size:9.5px;letter-spacing:.14em;color:rgba(67,25,63,.62)}
+
+  .mast{position:absolute;right:16px;z-index:4;display:flex;gap:14px;align-items:baseline}
+  .mast i{display:block;width:34px;height:7px;background:var(--ink)}
+
+  .ftl{position:absolute;left:16px;bottom:0;z-index:4;display:flex;align-items:baseline;gap:14px}
+  .ftl .t{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:25px;line-height:1}
+  .ftr{position:absolute;right:16px;bottom:0;z-index:4;display:flex;gap:18px;align-items:baseline}
+
+  .scale{position:absolute;left:0;top:0;z-index:4}
+  .scale b{position:absolute;font-size:8px;font-weight:500;letter-spacing:.1em;color:rgba(67,25,63,.66)}
+
+  @media (max-width:720px){
+    .folio b{font-size:23px}
+    .folio span{font-size:8.5px}
+    .ftl .t{font-size:17px}
+    .ftl,.ftr{gap:12px}
+    .mast i{width:20px;height:5px}
+    .micro{font-size:7.8px;letter-spacing:.2em}
+    .scale b{font-size:7.2px}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+  <canvas id="field" aria-hidden="true"></canvas>
+
+  <div class="folio" id="folio"><b>023</b><span>/ 100</span></div>
+  <div class="mast micro" id="mast"><i></i><span>The Hundred</span></div>
+
+  <div class="scale" id="scale" aria-hidden="true"></div>
+
+  <div class="ftl" id="ftl"><span class="t">Proof</span><span class="micro">Bauhaus</span></div>
+  <div class="ftr micro" id="ftr"><span>Newspaper</span><span>Field</span></div>
+</main>
+
+<script>
+(() => {
+  const INK = '#43193f', PAPER = '#ead9d7', MAG = '#b814a8', GRN = '#22a06d';
+  const cv = document.getElementById('field');
+  const ctx = cv.getContext('2d');
+  const reduceQ = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* the plate: 8 x 6 blocks of ink. one printed image, hand-set. */
+  const PLATE = [
+    [3, 6, 9, 9, 9, 6, 2, 2],
+    [6, 9, 9, 9, 9, 7, 2, 2],
+    [9, 9, 9, 9, 9, 6, 2, 2],
+    [8, 9, 9, 9, 7, 5, 2, 2],
+    [4, 7, 9, 9, 5, 2, 2, 5],
+    [1, 3, 6, 7, 4, 2, 3, 10]
+  ];
+  const PN = PLATE.length, PM = PLATE[0].length;
+  const QROW = 2, QCOL = 4;
+
+  let W = 0, H = 0, DPR = 1, M = false;
+  const F = { t: 0, b: 0 };
+  let cols = 10, rows = 7, cw = 0, chh = 0, BS = 4.6, gapMax = 60;
+
+  const S = { xc: 0, txc: 0, gy: 0, tgy: 0, hold: -1e9 };
+
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const rgba = (hex, a) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  };
+
+  /* sample the plate at page coordinates: hard steps, as a halftone is */
+  function plate(u, v) {
+    const gx = clamp(Math.floor(clamp(u, 0, 0.9999) * PM), 0, PM - 1);
+    const gy = clamp(Math.floor(clamp(v, 0, 0.9999) * PN), 0, PN - 1);
+    return PLATE[gy][gx];
+  }
+
+  /* ---------------- the tear ---------------- */
+  const ROWS = 140;
+  const RJ = [];
+  {
+    let v = 0;
+    for (let r = 0; r < ROWS; r++) {
+      v += (hash(r * 3 + 1, 7) - 0.5) * 0.55;
+      if (hash(r * 7 + 5, 3) > 0.945) v += (hash(r, 19) - 0.5) * 1.9;
+      v *= 0.94;
+      RJ.push(v);
+    }
+  }
+
+  function gapAt(y) {
+    return Math.max(M ? 15 : 18, gapMax * (0.24 + 0.76 * Math.exp(-Math.pow((y - S.gy) / (0.34 * (F.b - F.t)), 2))));
+  }
+  function jitterAt(y) {
+    const t = clamp((y - F.t) / BS, 0, ROWS - 1);
+    return RJ[Math.floor(t)];
+  }
+  function tearLeft(y) { return S.xc - gapAt(y) * 0.5 + jitterAt(y) * 9; }
+  function tearRight(y) { const r = S.xc + gapAt(y) * 0.5 + jitterAt(y + 63) * 9; return Math.max(r, tearLeft(y) + 7); }
+
+  /* ---------------- one cell of set type ---------------- */
+  function cellType(x0, y0, w, h, f, seed, color) {
+    const k0 = Math.round((y0 - F.t) / BS) + 1;
+    const k1 = Math.round((y0 + h - F.t) / BS) - 1;
+    const avail = Math.max(1, k1 - k0 + 1);
+    const n = clamp(Math.round(f * avail * 1.05), 1, avail);
+    const start = k0 + Math.floor((avail - n) / 2);
+    const th = Math.max(0.85, 0.55 + (BS - 1.5) * Math.pow(f, 0.62));
+    const lx = x0 + w * 0.075 + (f < 0.24 ? w * 0.13 * hash(seed, 5) : 0), inner = w * 0.85;
+    ctx.fillStyle = color;
+    for (let i = 0; i < n; i++) {
+      const y = F.t + (start + i) * BS + (BS - th) * 0.5;
+      let a = lx, b = lx + inner;
+      if (i === n - 1 && f < 0.62) b = lx + inner * (0.26 + 0.5 * hash(seed, 7));
+      else if (f < 0.18) b = lx + inner * (0.72 + 0.28 * hash(seed, i + 11));
+      if (i === 0) a = lx + w * 0.06;
+      ctx.fillRect(a, y, b - a, th);
+    }
+  }
+
+  function pullQuote(x0, y0, w, h, seed) {
+    const n = M ? 4 : 5;
+    const ph = h / (n + 0.8);
+    ctx.fillStyle = INK;
+    for (let i = 0; i < n; i++) {
+      const y = y0 + ph * (i + 0.55);
+      const len = i === n - 1 ? w * 0.46 : w * 0.86;
+      ctx.fillRect(x0 + w * 0.075, y, len, ph * 0.52);
+    }
+  }
+
+  function reverseBlock(x0, y0, w, h) {
+    ctx.fillStyle = INK;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.fillStyle = rgba(PAPER, 0.92);
+    const n = Math.max(2, Math.round(h / BS));
+    const pitch = h / n;
+    for (let i = 1; i < n - 1; i++) {
+      const y = y0 + pitch * i + pitch * 0.5;
+      const len = i === n - 2 ? w * 0.42 : w * 0.82;
+      ctx.fillRect(x0 + w * 0.09, y, len, 1);
+    }
+  }
+
+  /* ---------------- draw ---------------- */
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const fh = F.b - F.t;
+
+    // column rules
+    ctx.fillStyle = rgba(INK, 0.06);
+    for (let c = 1; c < cols; c++) ctx.fillRect(Math.round(c * cw), F.t, 1, fh);
+    ctx.fillStyle = rgba(INK, 0.16);
+    for (let c = 1; c < cols; c++) if (c % (M ? 2 : 5) === 0) ctx.fillRect(Math.round(c * cw) - 0.3, F.t, 1.5, fh);
+
+    // ink on paper
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x0 = c * cw, y0 = F.t + r * chh;
+        const seed = r * 13 + c * 19 + 1;
+        const raw = plate((x0 + cw * 0.5) / W, (y0 + chh * 0.5 - F.t) / fh);
+        const f = clamp(Math.min(raw, 9) / 9 + (hash(seed, 4) - 0.5) * 0.06, 0, 1);
+        if (f < 0.035) continue;
+        if (r === QROW && c === QCOL) { pullQuote(x0, y0, cw, chh, seed); continue; }
+        if (raw === 10) { reverseBlock(x0, y0, cw, chh); continue; }
+        cellType(x0, y0, cw, chh, f, seed, rgba(INK, 0.70 + 0.30 * f));
+      }
+    }
+
+    // the tear: air, then the two torn edges and their exposed fibre
+    const t0 = F.t - 2, t1 = F.b + 2;
+    ctx.beginPath();
+    ctx.moveTo(tearLeft(t0), t0);
+    for (let y = t0; y <= t1; y += BS) ctx.lineTo(tearLeft(y), y);
+    for (let y = t1; y >= t0; y -= BS) ctx.lineTo(tearRight(y), y);
+    ctx.closePath();
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+
+    for (const fn of [tearLeft, tearRight]) {
+      ctx.beginPath();
+      ctx.moveTo(fn(t0), t0);
+      for (let y = t0; y <= t1; y += BS) ctx.lineTo(fn(y), y);
+      const wgt = plate(fn(S.gy) / W, (S.gy - F.t) / fh);
+      ctx.strokeStyle = rgba(MAG, 0.20 + 0.80 * clamp(wgt * 1.7 - 0.2, 0, 1));
+      ctx.lineWidth = 1.4;
+      ctx.lineJoin = 'miter';
+      ctx.stroke();
+      const dir = fn === tearLeft ? 1 : -1;
+      for (let y = t0; y < t1; y += BS * 2) {
+        if (hash(Math.round(y), 3) < 0.62) continue;
+        const x = fn(y + BS * 0.5);
+        const len = 2 + 6 * hash(y, 9);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fillRect(Math.min(x, x + dir * len), y + BS * 0.4, len, 0.9);
+      }
+    }
+
+    // the pull, measured: a caliper spanning the tear at its widest
+    const yl = clamp(S.gy, F.t + 10, F.b - 10);
+    const xl = tearLeft(yl), xr = tearRight(yl);
+    ctx.fillStyle = rgba(INK, 0.34);
+    ctx.fillRect(xl + 3, yl, xr - xl - 6, 1);
+    ctx.fillStyle = GRN;
+    ctx.fillRect(xl, yl - 5.5, 3, 12);
+    ctx.fillRect(xr - 3, yl - 5.5, 3, 12);
+    if (xr - xl > 34) {
+      const lab = (Math.round(xr - xl) / 10).toFixed(1);
+      ctx.font = '500 ' + (M ? 7 : 8) + 'px "Space Grotesk",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(lab).width;
+      ctx.fillStyle = PAPER;
+      ctx.fillRect((xl + xr) * 0.5 - tw * 0.5 - 3, yl - 5, tw + 6, 11);
+      ctx.fillStyle = rgba(INK, 0.85);
+      ctx.fillText(lab, (xl + xr) * 0.5, yl + 0.5);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    }
+
+    // the fold
+    const fy = Math.round(F.t + fh * 0.5) + 0.5;
+    ctx.fillStyle = rgba(INK, 0.22);
+    ctx.fillRect(0, fy, W, 1);
+    ctx.fillStyle = rgba(INK, 0.46);
+    ctx.fillRect(0, fy - 4, 7, 1);
+    ctx.fillRect(W - 7, fy - 4, 7, 1);
+
+    // plate rules and registration
+    ctx.fillStyle = INK;
+    ctx.fillRect(0, Math.round(F.t) - 1, W, 1);
+    ctx.fillRect(0, Math.round(F.t) + 3.5, W, 0.6);
+    ctx.fillRect(0, Math.round(F.b), W, 1);
+    ctx.fillRect(0, Math.round(F.b) - 4, W, 0.6);
+
+    ctx.fillStyle = rgba(INK, 0.5);
+    const cm = M ? 8 : 11;
+    [[12, 12], [W - 12 - cm, 12], [12, H - 12 - cm], [W - 12 - cm, H - 12 - cm]].forEach(([x, y]) => {
+      ctx.fillRect(x, y, cm, 1);
+      ctx.fillRect(x, y, 1, cm);
+    });
+  }
+
+  /* ---------------- layout ---------------- */
+  function layout() {
+    W = innerWidth; H = innerHeight; M = W < 720;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+
+    const bandT = M ? 54 : 72, bandB = M ? 60 : 72;
+    F.t = bandT; F.b = H - bandB;
+    cols = M ? 6 : 10;
+    rows = M ? 10 : 7;
+    cw = W / cols;
+    chh = (F.b - F.t) / rows;
+    BS = M ? 3.6 : 4.6;
+    gapMax = M ? W * 0.10 : W * 0.052;
+
+    if (!S.xc) { S.xc = W * 0.447; S.txc = S.xc; S.gy = F.t + (F.b - F.t) * 0.44; S.tgy = S.gy; }
+
+    document.getElementById('folio').style.top = (bandT - (M ? 34 : 44)) + 'px';
+    document.getElementById('mast').style.top = (bandT - (M ? 22 : 28)) + 'px';
+    document.getElementById('ftl').style.bottom = (bandB - (M ? 40 : 46)) + 'px';
+    document.getElementById('ftr').style.bottom = (bandB - (M ? 24 : 30)) + 'px';
+
+    const sc = document.getElementById('scale');
+    sc.innerHTML = '';
+    for (let c = 1; c < cols; c++) {
+      if (M && c % 2) continue;
+      const b = document.createElement('b');
+      b.textContent = String(c).padStart(2, '0');
+      b.style.left = Math.round(c * cw) + 'px';
+      b.style.top = (F.t - (M ? 13 : 15)) + 'px';
+      b.style.transform = 'translateX(-50%)';
+      sc.appendChild(b);
+    }
+    draw();
+  }
+
+  addEventListener('resize', layout, { passive: true });
+
+  /* ---------------- pointer: pull the sheet apart ---------------- */
+  addEventListener('pointermove', (e) => {
+    S.txc = clamp(e.clientX, W * 0.22, W * 0.74);
+    S.tgy = clamp(e.clientY, F.t + chh * 0.5, F.b - chh * 0.5);
+    S.hold = performance.now();
+  }, { passive: true });
+
+  let prev = 0;
+  function frame(now) {
+    const dt = Math.min(64, now - prev || 16); prev = now;
+    const idle = now - S.hold > 2800;
+    let txc = S.txc, tgy = S.tgy;
+    if (idle && !reduceQ.matches) {
+      const t = now * 0.001;
+      txc = W * 0.44 + Math.sin(t * 0.21) * W * 0.030;
+      tgy = F.t + (F.b - F.t) * (0.5 + 0.28 * Math.sin(t * 0.17 + 0.8));
+    }
+    const k = idle ? 0.030 : 0.22;
+    S.xc += (txc - S.xc) * clamp(k * dt * 0.08, 0, 0.4);
+    S.gy += (tgy - S.gy) * clamp(k * dt * 0.08, 0, 0.4);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  layout();
+  document.fonts.ready.then(() => { layout(); requestAnimationFrame((t) => { prev = t; frame(t); }); });
+})();
+</script>
+</body>
+</html>
