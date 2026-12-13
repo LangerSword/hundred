@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>016 — Accumulation</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#272720; --ink:#e3e3de; --a1:#dfe56c; --a2:#59c9cf;
+    --pad:2.6vw; --ba:6vh; --bc:24vh; --bd:8vh; --gy:0px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;color:var(--ink);
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;cursor:crosshair}
+  .sheet{position:fixed;inset:0;display:grid;
+    grid-template-rows:var(--ba) 1fr var(--bc) var(--bd);background:var(--bg)}
+  .band{position:relative;overflow:hidden}
+  .band+.band{border-top:1px solid var(--ink)}
+
+  .lbl{font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;line-height:1;white-space:nowrap}
+  .lbl.q{opacity:.72}
+
+  .vrule{position:absolute;top:0;bottom:var(--bd);width:9px;background:var(--ink);z-index:2}
+  .vrule.a{left:21.5%}
+  .vrule.b{left:78%}
+
+  /* ---------- band A ---------- */
+  .a .k{position:absolute;top:50%;transform:translateY(-50%)}
+  .a .k1{left:var(--pad)}
+  .a .k2{left:26.5%}
+  .a .k3{right:var(--pad)}
+
+  /* ---------- band B ---------- */
+  .ground{position:absolute;left:0;right:0;bottom:0;height:12px;background:var(--ink);z-index:2}
+  .datum{position:absolute;left:0;right:0;bottom:12px;height:9px;
+    background-image:repeating-linear-gradient(to right,var(--ink) 0 1px,transparent 1px 46px);opacity:.4;z-index:2}
+  #snow{position:absolute;inset:0;z-index:3;display:block}
+    .mk{position:absolute;z-index:5;width:9px;height:9px;background:var(--a2);left:0;top:0;opacity:0}
+  .mk.on{opacity:1}
+  .mk::before{content:"";position:absolute;left:4px;top:13px;width:1px;height:11px;background:var(--a2)}
+  .mk::after{content:"";position:absolute;top:4px;left:13px;width:11px;height:1px;background:var(--a2)}
+
+  /* ---------- band C ---------- */
+  .c svg{position:absolute;left:var(--pad);bottom:0;display:block;overflow:visible;z-index:3}
+  .c svg text{fill:var(--ink);font-family:"Space Grotesk",Helvetica,Arial,sans-serif;font-weight:500}
+  .c .cscale{position:absolute;left:50%;right:var(--pad);top:36%;height:1px;background:var(--ink);opacity:.5;z-index:4}
+  .c .cscale i{position:absolute;top:0;width:1px;height:8px;background:var(--ink);opacity:.5}
+  .c .cscale i:nth-child(4n+1){height:15px;opacity:.8}
+  .c .cap1{position:absolute;left:50%;bottom:14%;z-index:4}
+  .c .idx{position:absolute;right:var(--pad);top:41%;z-index:4;font-size:9.5px;letter-spacing:.26em;opacity:.6}
+
+  /* ---------- band D ---------- */
+  .d{display:flex;align-items:center}
+  .bar{position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);display:flex;height:11px;width:20%}
+  .bar u{flex:1;background:var(--ink)}
+  .bar u:nth-child(even){background:transparent;box-shadow:inset 0 0 0 1px var(--ink)}
+  .d .s1{position:absolute;left:calc(var(--pad) + 20% + 12px);top:50%;transform:translateY(-50%)}
+  .key{position:absolute;left:44%;top:50%;transform:translateY(-50%);display:flex;gap:28px}
+  .key span{display:flex;align-items:center;gap:9px}
+  .key i{width:9px;height:9px;display:block}
+  .d .s2{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%)}
+
+  @media (max-width:720px){
+    :root{--pad:5.2vw;--ba:7.2vh;--bc:26vh;--bd:9vh}
+    .vrule{display:none}
+    .a .k2{left:auto;right:var(--pad)}
+    .a .k3{display:none}
+    .datum{background-image:repeating-linear-gradient(to right,var(--ink) 0 1px,transparent 1px 26px)}
+    .gtop{left:auto;right:var(--pad);top:2px}
+    .gbot{left:auto;right:var(--pad);bottom:20px}
+    .c .cscale,.c .cap1,.c .idx{display:none}
+    .bar{width:40%}
+    .d .s1{left:calc(var(--pad) + 40% + 10px)}
+    .key{display:none}
+    .d .s2{right:var(--pad);top:50%}
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Sneeuw</h1>
+  <div class="vrule a"></div>
+  <div class="vrule b"></div>
+
+  <header class="band a">
+    <span class="lbl k k1">016/100</span>
+    <span class="lbl k k2">De Stijl</span>
+    <span class="lbl k k3">The Hundred</span>
+  </header>
+
+  <section class="band b" id="bandB">
+    <div class="ground"></div>
+    <div class="datum"></div>
+    <canvas id="snow"></canvas>
+    <div class="mk" id="mk"></div>
+  </section>
+
+  <section class="band c" id="bandC">
+    <svg id="readSvg"><text id="read" x="0" y="0">13</text></svg>
+    <div class="cscale" id="cscale"></div>
+    <span class="lbl cap1 q">Wind NW</span>
+    <span class="idx">A—A</span>
+  </section>
+
+  <footer class="band d">
+    <div class="bar" id="bar"></div>
+    <span class="lbl s1 q">10 CM</span>
+    <div class="key">
+      <span class="lbl"><i style="background:var(--a1)"></i>Sneeuw</span>
+      <span class="lbl"><i style="background:var(--a2)"></i>Peil</span>
+    </div>
+    <span class="lbl s2 q">0,4 MM/U</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const band = $('#bandB'), bandC = $('#bandC');
+  const cvs = $('#snow'), ctx = cvs.getContext('2d');
+  const readEl = $('#read'), mk = $('#mk'), bar = $('#bar');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const UNITS = 24, STEPH = 9, MAXL = 0.6, DASH = 17, COL = 54, ROW = 66;
+  const st = {
+    W: 0, H: 0, dpr: 1, ground: 0, cell: 0, cells: [], acc: [],
+    level: 0.5, shown: -1, px: -1e4, py: -1e4, inside: false,
+    tick: 0, scroll: 0, sway: 0, phase: 0, t: 0
+  };
+
+  const KEYS = [[0,.02],[.1,.05],[.2,.12],[.28,.26],[.36,.46],[.42,.7],[.46,.9],[.5,1],
+                [.58,.94],[.66,.8],[.72,.62],[.8,.66],[.88,.44],[.94,.32],[1,.24]];
+  function envAt(t) {
+    for (let i = 1; i < KEYS.length; i++) {
+      if (t <= KEYS[i][0]) {
+        const [a, ya] = KEYS[i - 1], [b, yb] = KEYS[i];
+        return ya + (yb - ya) * (t - a) / (b - a);
+      }
+    }
+    return KEYS[KEYS.length - 1][1];
+  }
+
+  function measure() {
+    const r = band.getBoundingClientRect();
+    st.W = Math.round(r.width); st.H = Math.round(r.height);
+    st.dpr = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(st.W * st.dpr); cvs.height = Math.round(st.H * st.dpr);
+    cvs.style.width = st.W + 'px'; cvs.style.height = st.H + 'px';
+    ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+
+    st.ground = st.H - 12;
+    st.u = (st.ground - 8) / UNITS;
+    const cols = st.W < 720 ? 9 : 13;
+    st.cell = Math.round(st.W / cols);
+    const n = Math.ceil(st.W / st.cell);
+    const old = st.cells;
+    st.cells = new Array(n).fill(0);
+    const maxH = st.ground * MAXL;
+    st.shape = new Array(n);
+    for (let i = 0; i < n; i++) {
+      st.shape[i] = envAt(i / (n - 1)) * maxH;
+      st.cells[i] = old[i] != null ? old[i] : Math.round(st.shape[i] / STEPH) * STEPH;
+    }
+
+    if (!bar.children.length) bar.innerHTML = '<u></u>'.repeat(12);
+    const cs = $('#cscale');
+    if (!cs.children.length) {
+      let h = '';
+      for (let i = 0; i <= 24; i++) h += `<i style="left:${(i / 24 * 100).toFixed(3)}%"></i>`;
+      cs.innerHTML = h;
+    }
+    setRead();
+  }
+
+  function setRead() {
+    const bh = bandC.clientHeight, bw = bandC.clientWidth;
+    const c = document.createElement('canvas').getContext('2d');
+    const probe = 300;
+    c.font = `500 ${probe}px "Space Grotesk"`;
+    const capR = c.measureText('1').actualBoundingBoxAscent / probe;
+    const wRatio = c.measureText('13').width / probe;
+    const fs = Math.min(bh * 0.985 / capR, bw < 720 ? (bw * 0.66) / wRatio : 1e9);
+    const wnum = c.measureText('13').width / probe * fs;
+    readEl.setAttribute('font-size', fs.toFixed(2));
+    readEl.setAttribute('y', bh.toFixed(2));
+    const svg = $('#readSvg');
+    svg.setAttribute('width', bw); svg.setAttribute('height', bh);
+    svg.setAttribute('viewBox', `0 0 ${bw} ${bh}`);
+    let cm = svg.querySelector('#cm');
+    if (!cm) {
+      cm = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      cm.setAttribute('id', 'cm');
+      cm.setAttribute('opacity', '.85');
+      cm.style.fontWeight = '400';
+      svg.appendChild(cm);
+    }
+    cm.setAttribute('font-size', (bh * 0.058).toFixed(2));
+    cm.setAttribute('letter-spacing', (bh * 0.024).toFixed(2));
+    const padPx = svg.getBoundingClientRect().left - bandC.getBoundingClientRect().left;
+    cm.setAttribute('x', (padPx + wnum + bh * 0.07).toFixed(2));
+    cm.setAttribute('y', (bh - bh * 0.03).toFixed(2));
+    cm.textContent = 'CM';
+  }
+
+  const surf = (i) => st.ground - Math.floor(st.cells[i] / STEPH) * STEPH;
+  const idx = (x) => Math.min(st.cells.length - 1, Math.max(0, Math.floor(x / st.cell)));
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (st.last || now)) / 1000 || 0.016);
+    st.last = now; st.t += dt;
+    ctx.clearRect(0, 0, st.W, st.H);
+    const n = st.cells.length;
+
+    /* --- the lattice of marks: it steps, it does not drift --- */
+    if (!reduce) {
+      st.phase = (st.phase || 0) + dt;
+      if (st.phase > 1.45) { st.phase = 0; st.tick++; landAll(); }
+      st.scroll = (st.tick + Math.min(1, st.phase / 0.28)) * ROW;
+      st.sway = Math.floor(st.tick / 3) % 3;
+    }
+    const off = st.scroll % ROW;
+    const rows = Math.ceil(st.ground / ROW) + 1;
+    const cols = Math.ceil(st.W / COL) + 1;
+    const swayX = st.sway * 14;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = c * COL + swayX + (r % 2 ? COL / 2 : 0);
+        const y = r * ROW + off;
+        if (y < 6 || y > st.ground - 4) continue;
+        const i = idx(x);
+        if (y > surf(i) - 4) continue;
+        const d = Math.hypot(x - st.px, y - st.py);
+        if (d < 105) continue;
+        ctx.fillStyle = (surf(i) - y < 66) ? '#dfe56c' : '#e3e3de';
+        ctx.fillRect(x, y, 2, DASH);
+      }
+    }
+
+    /* --- the drift --- */
+    ctx.beginPath();
+    ctx.moveTo(0, st.ground);
+    for (let i = 0; i < n; i++) { const x = i * st.cell; ctx.lineTo(x, surf(i)); ctx.lineTo(x + st.cell, surf(i)); }
+    ctx.lineTo(n * st.cell, st.ground);
+    ctx.closePath();
+    ctx.fillStyle = '#dfe56c';
+    ctx.fill();
+
+    /* --- verticals invert against the drift --- */
+    for (const fx of (st.W < 720 ? [] : [0.215, 0.78])) {
+      const vx = Math.round(st.W * fx), vw = 9, i2 = idx(vx + vw / 2);
+      if (vx > -20 && vx < st.W + 20 && st.cells[i2] > 0) {
+        ctx.fillStyle = '#272720';
+        ctx.fillRect(vx, surf(i2), vw, st.ground - surf(i2));
+      }
+    }
+
+    /* --- the stake: white in the air, dark in the snow --- */
+    const gx = Math.round(st.W * (st.W < 720 ? 0.4 : 0.44)), gw = 24;
+    const gS = surf(idx(gx + gw / 2));
+    const ly = Math.round(st.ground - st.level * st.ground * MAXL);
+    ctx.fillStyle = '#e3e3de'; ctx.fillRect(gx, 0, gw, gS);
+    ctx.fillStyle = '#272720'; ctx.fillRect(gx, gS, gw, st.ground - gS);
+    for (let k = 0; k <= UNITS; k++) {
+      const y = Math.round(st.ground - k * st.u);
+      if (y > gS - 2) continue;
+      ctx.fillStyle = '#272720';
+      ctx.fillRect(gx - (k % 6 === 0 ? 14 : 7), y, k % 6 === 0 ? 14 : 7, 1.5);
+    }
+    ctx.fillStyle = '#59c9cf';
+    ctx.fillRect(gx - 14, ly - 3, gw + 28, 6);
+    for (const [a, b] of [[gx + gw + 22, Math.round(st.W * (st.W < 720 ? 1 : 0.78))], [0, gx - 16]]) {
+      for (let i = 0; i < n; i++) {
+        const x = i * st.cell;
+        if (x + st.cell < a || x > b) continue;
+        if (surf(i) > ly + 2) {
+          const x0 = Math.max(x, a), x1 = Math.min(x + st.cell, b);
+          if (x1 > x0) ctx.fillRect(x0, ly - 1.5, x1 - x0, 3);
+        }
+      }
+    }
+
+    if (st.inside) {
+      for (let i = 0; i < n; i++) {
+        const cx = i * st.cell + st.cell / 2;
+        const d = Math.hypot(cx - st.px, st.ground - st.cells[i] / 2 - st.py);
+        if (d < 74) st.cells[i] = Math.max(0, st.cells[i] - 26 * dt);
+      }
+    }
+
+    /* --- the reading --- */
+    let mass = 0;
+    for (let i = 0; i < n; i++) mass += st.cells[i];
+    st.level = Math.max(0.03, Math.min(1, (mass / (n * st.ground * MAXL)) * 1.35));
+    const shown = Math.round(st.level * UNITS);
+    if (shown !== st.shown) st.shown = shown, readEl.textContent = shown;
+
+    requestAnimationFrame(frame);
+  }
+
+  function landAll() {
+    const n = st.cells.length;
+    const season = 0.82 + 0.17 * Math.sin(st.t / 19) + 0.05 * Math.sin(st.t / 6.5);
+    for (let i = 0; i < n; i++) {
+      const target = Math.round(st.shape[i] * season / STEPH) * STEPH;
+      const cur = Math.floor(st.cells[i] / STEPH) * STEPH;
+      if (cur < target) st.cells[i] = Math.min(target, cur + STEPH);
+      else if (cur > target) st.cells[i] = cur - STEPH;
+    }
+
+  }
+
+  function pointer(e) {
+    const r = band.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    st.px = x; st.py = y;
+    st.inside = x > -40 && x < st.W + 40 && y > -40 && y < st.H + 40;
+    mk.style.transform = `translate(${Math.round(x / COL) * COL}px,${Math.round(y / ROW) * ROW}px)`;
+    mk.classList.toggle('on', st.inside);
+  }
+  addEventListener('pointermove', pointer, { passive: true });
+  addEventListener('pointerdown', pointer, { passive: true });
+  addEventListener('pointerleave', () => { st.inside = false; mk.classList.remove('on'); });
+
+  addEventListener('resize', measure);
+  document.fonts.ready.then(measure);
+  measure();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
