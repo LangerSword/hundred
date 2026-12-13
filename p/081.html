@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>081 — Escapement</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{--paper:#e9e2e2;--ink:#312121;--cy:#17d0d3;--ox:#772422}
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--paper)}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Escapement: an anchor escapement laid out in cut paper, sheets at slight angles casting hard red shadows</h1>
+  <svg id="stage" aria-hidden="true"></svg>
+</main>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const TAU = Math.PI * 2, D = Math.PI / 180;
+  const C = { p: '#e9e2e2', i: '#312121', c: '#17d0d3', o: '#772422' };
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in (a || {})) e.setAttribute(k, a[k]); return e; };
+  const nf = (n) => Math.round(n * 10) / 10;
+  const hash = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const pol = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+
+  const stage = document.getElementById('stage');
+  const S = {};
+  let L = null, period = 1900, t0 = performance.now();
+
+  function geom() {
+    const w = innerWidth, h = innerHeight, m = w <= 760;
+    const g = { w, h, m };
+    g.cx = w * 0.5; g.cy = h * 0.55;
+    g.rot = m ? -1.4 : -2.1;
+    g.top = m ? h * 0.132 : h * 0.155;
+    if (m) {
+      g.R = w * 0.300;
+      g.wc = { x: w * 0.635, y: h * 0.455 };
+      g.pd = 1.34; g.span = 34 * D;
+      g.postX = w * 0.255; g.bobY = h * 0.885; g.bobR = w * 0.100;
+      g.band = { x0: -w * 0.10, x1: w * 0.30, y0: h * 0.112, y1: h * 1.06, rot: 1.9 };
+      g.num = { x: -w * 0.02, y: h * 0.545, size: h * 0.145 };
+      g.rul = { x0: w * 0.33, x1: w * 0.93, y: h * 0.028 };
+      g.slip = { x: w * 0.245, y: h * 0.578, w: w * 0.580, h: h * 0.064, rot: -1.0 };
+      g.micro = 7.4;
+    } else {
+      g.R = Math.min(h * 0.276, w * 0.190);
+      g.wc = { x: w * 0.583, y: h * 0.538 };
+      g.pd = 1.32; g.span = 35 * D;
+      g.postX = w * 0.300; g.bobY = h * 0.872; g.bobR = h * 0.070;
+      g.band = { x0: -w * 0.055, x1: w * 0.283, y0: h * 0.055, y1: h * 1.06, rot: 2.7 };
+      g.num = { x: w * 0.020, y: h * 0.690, size: h * 0.400 };
+      g.rul = { x0: w * 0.322, x1: w * 0.952, y: h * 0.030 };
+      g.slip = { x: w * 0.352, y: h * 0.784, w: w * 0.430, h: h * 0.078, rot: -1.0 };
+      g.micro = 9.5;
+    }
+    g.anc = { x: g.wc.x, y: g.wc.y - g.pd * g.R };
+    g.beamY = g.anc.y;
+    g.sh = { x: g.w * 0.0088, y: g.h * 0.0122 };
+    return g;
+  }
+
+  function paper(host, ds, fill, dx, dy, opt) {
+    const o = opt || {};
+    const g = el('g');
+    if (dx || dy) for (const d of ds) g.appendChild(el('path', { d, fill: o.shadow || C.o, 'fill-rule': o.rule || 'nonzero', opacity: o.so == null ? 1 : o.so, transform: `translate(${nf(dx)} ${nf(dy)})` }));
+    for (const d of ds) g.appendChild(el('path', { d, fill, 'fill-rule': o.rule || 'nonzero' }));
+    host.appendChild(g);
+    return g;
+  }
+  const cap = (cx, cy, r) => `M${nf(cx - r)} ${nf(cy)}a${nf(r)} ${nf(r)} 0 1 0 ${nf(2 * r)} 0a${nf(r)} ${nf(r)} 0 1 0 ${nf(-2 * r)} 0Z`;
+  const txt = (host, s, o) => {
+    const t = el('text', { x: o.x, y: o.y, fill: o.fill || C.p, 'font-size': o.size, 'font-family': o.fam || 'Space Grotesk', 'font-weight': o.w || 500, 'letter-spacing': o.ls == null ? o.size * 0.19 : o.ls, 'text-anchor': o.anchor || 'start' });
+    if (o.style) t.setAttribute('font-style', o.style);
+    if (o.op != null) t.setAttribute('opacity', o.op);
+    if (o.rot) t.setAttribute('transform', `rotate(${o.rot} ${o.x} ${o.y})`);
+    t.textContent = s;
+    host.appendChild(t);
+    return t;
+  };
+
+  /* ---------- escape wheel ---------- */
+  function wheelD(R, n) {
+    const P = (r, a) => pol(0, 0, r * R, a);
+    const st = TAU / n, rr = 0.865;
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const a = i * st, j = 0.995 + 0.012 * hash(i, 4);
+      const pts = [P(rr, a + st * 0.00), P(j, a + st * 0.13), P(j, a + st * 0.31), P(rr * (0.99 + 0.008 * hash(i, 11)), a + st * 0.45)];
+      d += (i ? `L${nf(pts[0][0])} ${nf(pts[0][1])}` : `M${nf(pts[0][0])} ${nf(pts[0][1])}`);
+      for (let k = 1; k < 4; k++) d += `L${nf(pts[k][0])} ${nf(pts[k][1])}`;
+      const e = P(rr, a + st);
+      d += `A${nf(rr * R)} ${nf(rr * R)} 0 0 1 ${nf(e[0])} ${nf(e[1])}`;
+    }
+    d += 'Z';
+    for (let k = 0; k < 5; k++) {
+      const b = k * TAU / 5;
+      const a0 = b + TAU / 5 * (0.18 + 0.03 * hash(k, 9));
+      const a1 = b + TAU / 5 * (0.80 + 0.03 * hash(k, 7));
+      const r0 = 0.20 + 0.03 * hash(k, 3), r1 = 0.70 + 0.02 * hash(k, 5);
+      const q = [P(r0, a0), P(r1, a0 + 0.01 * hash(k, 13)), P(r1, a1 - 0.01 * hash(k, 17)), P(r0, a1)];
+      d += `M${nf(q[0][0])} ${nf(q[0][1])}L${nf(q[1][0])} ${nf(q[1][1])}L${nf(q[2][0])} ${nf(q[2][1])}L${nf(q[3][0])} ${nf(q[3][1])}Z`;
+    }
+    return d;
+  }
+
+  /* ---------- anchor ---------- */
+  function anchorD(g) {
+    const { wc, R, anc, span } = g;
+    const p = (r, a) => pol(wc.x, wc.y, r, a);
+    const aw = R * 0.046;
+    const out = [];
+    for (const sgn of [-1, 1]) {
+      const a = -Math.PI / 2 + sgn * span;
+      const u = [Math.cos(a), Math.sin(a)], t = [-Math.sin(a), Math.cos(a)];
+      const pc = p(R * 1.005, a);
+      const c = (dr, dt) => [pc[0] + u[0] * dr + t[0] * dt, pc[1] + u[1] * dr + t[1] * dt];
+      out.push(`M${nf(c(-R * 0.022, R * 0.098)[0])} ${nf(c(-R * 0.022, R * 0.098)[1])}L${nf(c(R * 0.115, R * 0.080)[0])} ${nf(c(R * 0.115, R * 0.080)[1])}L${nf(c(R * 0.115, -R * 0.080)[0])} ${nf(c(R * 0.115, -R * 0.080)[1])}L${nf(c(-R * 0.022, -R * 0.098)[0])} ${nf(c(-R * 0.022, -R * 0.098)[1])}Z`);
+      const end = c(R * 0.09, 0);
+      let dx = end[0] - anc.x, dy = end[1] - anc.y;
+      const len = Math.hypot(dx, dy); dx /= len; dy /= len;
+      const nx = -dy, ny = dx;
+      out.push(`M${nf(anc.x + nx * aw * 0.40)} ${nf(anc.y + ny * aw * 0.40)}L${nf(end[0] + nx * R * 0.062)} ${nf(end[1] + ny * R * 0.062)}L${nf(end[0] - nx * R * 0.062)} ${nf(end[1] - ny * R * 0.062)}L${nf(anc.x - nx * aw * 0.40)} ${nf(anc.y - ny * aw * 0.40)}Z`);
+    }
+    return out;
+  }
+
+  function build() {
+    L = geom();
+    const { w, h } = L;
+    stage.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    stage.textContent = '';
+    stage.appendChild(el('rect', { x: 0, y: 0, width: w, height: h, fill: C.p }));
+
+    const G = el('g', { transform: `rotate(${L.rot} ${L.cx} ${L.cy})` });
+    stage.appendChild(G);
+
+    /* --- the plate --- */
+    const px = -w * 0.05, py = L.top, pw = w * 1.10, ph = h * 1.08;
+    G.appendChild(el('rect', { x: px, y: py, width: pw, height: ph, fill: C.o, transform: `translate(${nf(L.sh.x)} ${nf(L.sh.y)})` }));
+    G.appendChild(el('rect', { x: px, y: py, width: pw, height: ph, fill: C.i }));
+    G.appendChild(el('path', { d: `M${nf(px)} ${nf(py + 1.7)}H${nf(px + pw)}`, stroke: C.o, 'stroke-width': 2.2, fill: 'none' }));
+    G.appendChild(el('path', { d: `M${nf(px)} ${nf(py + 3.6)}H${nf(px + pw)}`, stroke: C.p, 'stroke-width': 0.8, fill: 'none', opacity: .15 }));
+
+    /* --- red sheet, one corner clipped --- */
+    const B = L.band, bc = [(B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2];
+    const nip = h * 0.050;
+    const bp = `M${nf(B.x0)} ${nf(B.y0)}H${nf(B.x1 - nip)}L${nf(B.x1)} ${nf(B.y0 + nip)}V${nf(B.y1)}H${nf(B.x0)}Z`;
+    const bg = el('g', { transform: `rotate(${B.rot} ${bc[0]} ${bc[1]})` });
+    bg.appendChild(el('path', { d: bp, fill: C.i, opacity: .30, transform: `translate(${nf(L.sh.x * 1.4)} ${nf(L.sh.y * 1.4)})` }));
+    bg.appendChild(el('path', { d: bp, fill: C.o }));
+    bg.appendChild(el('path', { d: `M${nf(B.x1 - nip)} ${nf(B.y0)}L${nf(B.x1)} ${nf(B.y0 + nip)}V${nf(B.y1)}`, stroke: C.p, 'stroke-width': .9, opacity: .38, fill: 'none' }));
+    G.appendChild(bg);
+
+    /* --- giant numerals, two slips --- */
+    const N = L.num;
+    const digit = (s, x, y, rot, dy) => {
+      const dg = el('g', { transform: `rotate(${rot} ${x} ${y - N.size * 0.3})` });
+      const at = { x, y, 'font-family': '"Instrument Serif",Georgia,serif', 'font-size': N.size, 'letter-spacing': -N.size * 0.015 };
+      dg.appendChild(el('text', { ...at, fill: C.i, opacity: .34, transform: `translate(${nf(L.sh.x * 1.2)} ${nf(L.sh.y * 1.2)})` }));
+      dg.appendChild(el('text', { ...at, fill: C.p, transform: `translate(0 ${nf(dy)})` }));
+      dg.querySelectorAll('text').forEach((t) => { t.textContent = s; });
+      G.appendChild(dg);
+    };
+    digit('8', N.x, N.y, -1.2, 0);
+    digit('1', N.x + N.size * 0.545, N.y, -5.6, N.size * 0.016);
+
+    /* --- fixed beam: pendulum post to anchor arbor --- */
+    const bw = L.m ? 7 : 9;
+    const fg = el('g');
+    paper(fg, [`M${nf(L.postX)} ${nf(L.beamY - bw / 2)}H${nf(L.anc.x)}V${nf(L.beamY + bw / 2)}H${nf(L.postX)}Z`], C.p, L.sh.x * .8, L.sh.y * .8);
+    fg.appendChild(el('path', { d: cap(L.postX, L.beamY, L.m ? 9 : 12), fill: C.p }));
+    fg.appendChild(el('path', { d: cap(L.postX, L.beamY, L.m ? 3.2 : 4.2), fill: C.i }));
+    fg.appendChild(el('path', { d: cap(L.postX, L.beamY, L.m ? 1.9 : 2.6), fill: C.c }));
+    fg.appendChild(el('path', { d: cap(L.anc.x, L.beamY, L.m ? 10 : 13), fill: C.p }));
+    fg.appendChild(el('path', { d: cap(L.anc.x, L.beamY, L.m ? 4.8 : 6.4), fill: C.i }));
+    G.appendChild(fg);
+
+    /* --- wheel --- */
+    const wr = el('g', { transform: `translate(${nf(L.wc.x)} ${nf(L.wc.y)})` });
+    wr.appendChild(el('path', { d: cap(0, 0, L.R * 0.735), fill: C.o }));
+    paper(wr, [wheelD(L.R, 15)], C.p, L.sh.x * .68, L.sh.y * .68, { rule: 'evenodd' });
+    wr.appendChild(el('path', { d: cap(0, 0, L.R * 0.048), fill: C.i }));
+    G.appendChild(wr);
+    S.wheel = wr;
+
+    /* rotation arrow */
+    const ar = L.R * 1.115, a0 = 22 * D, a1 = 68 * D;
+    const s0 = pol(L.wc.x, L.wc.y, ar, a0), s1 = pol(L.wc.x, L.wc.y, ar, a1);
+    const s2 = pol(L.wc.x, L.wc.y, ar * 0.925, a1 + 1 * D), s3 = pol(L.wc.x, L.wc.y, ar * 1.055, a1 - 6 * D);
+    G.appendChild(el('path', { d: `M${nf(s0[0])} ${nf(s0[1])}A${nf(ar)} ${nf(ar)} 0 0 1 ${nf(s1[0])} ${nf(s1[1])}`, stroke: C.p, 'stroke-width': 1.4, fill: 'none', opacity: .7 }));
+    G.appendChild(el('path', { d: `M${nf(s1[0])} ${nf(s1[1])}L${nf(s3[0])} ${nf(s3[1])}L${nf(s2[0])} ${nf(s2[1])}Z`, fill: C.p, opacity: .9 }));
+
+    /* --- anchor --- */
+    const ag = el('g');
+    const ai = el('g');
+    paper(ai, anchorD(L), C.c, L.sh.x * .8, L.sh.y * .8);
+    ag.appendChild(ai);
+    ag.appendChild(el('path', { d: cap(L.anc.x, L.anc.y, L.R * 0.062), fill: C.c }));
+    ag.appendChild(el('path', { d: cap(L.anc.x, L.anc.y, L.R * 0.020), fill: C.i }));
+    G.appendChild(ag);
+    S.anchor = ag;
+
+    /* --- pendulum --- */
+    const bx = L.postX, by = L.bobY;
+    const rw = L.m ? 4.2 : 5.6;
+    const pg = el('g');
+    paper(pg, [`M${nf(bx - rw / 2)} ${nf(L.beamY)}L${nf(bx - rw / 2.4)} ${nf(by)}L${nf(bx + rw / 2.4)} ${nf(by)}L${nf(bx + rw / 2)} ${nf(L.beamY)}Z`], C.c, L.sh.x * .7, L.sh.y * .7);
+    paper(pg, [cap(bx, by, L.bobR)], C.p, L.sh.x, L.sh.y);
+    pg.appendChild(el('path', { d: cap(bx, by, L.bobR * 0.30), fill: C.o }));
+    pg.appendChild(el('path', { d: cap(bx, by, L.bobR * 0.085), fill: C.i }));
+    G.appendChild(pg);
+    S.pend = pg;
+
+    /* swing arc */
+    const sr = L.bobY - L.beamY;
+    const p1 = pol(L.postX, L.beamY, sr, (-90 - 5.4) * D), p2 = pol(L.postX, L.beamY, sr, (-90 + 5.4) * D);
+    G.appendChild(el('path', { d: `M${nf(p1[0])} ${nf(p1[1])}A${nf(sr)} ${nf(sr)} 0 0 1 ${nf(p2[0])} ${nf(p2[1])}`, stroke: C.p, 'stroke-width': .9, opacity: .38, fill: 'none' }));
+    [-5.4, 5.4].forEach((a) => {
+      const o = pol(L.postX, L.beamY, sr, (-90 + a) * D), i2 = pol(L.postX, L.beamY, sr * 0.97, (-90 + a) * D);
+      G.appendChild(el('path', { d: `M${nf(o[0])} ${nf(o[1])}L${nf(i2[0])} ${nf(i2[1])}`, stroke: C.p, 'stroke-width': .9, opacity: .38 }));
+    });
+
+    /* --- red strip pasted across the wheel: the beat scale --- */
+    const ch = L.slip;
+    const cg = el('g', { transform: `rotate(${ch.rot} ${ch.x} ${ch.y})` });
+    const teethN = 8;
+    const jagR = [], jagL = [];
+    for (let i = 0; i <= teethN; i++) {
+      const yy = ch.y + ch.h * i / teethN;
+      jagL.push([ch.x + (i % 2 ? ch.h * 0.12 : -ch.h * 0.02), yy]);
+      jagR.push([ch.x + ch.w + (i % 2 ? -ch.h * 0.14 : ch.h * 0.02), yy]);
+    }
+    let sPath = `M${nf(jagL[0][0])} ${nf(jagL[0][1])}L${nf(jagR[0][0])} ${nf(jagR[0][1])}`;
+    for (let i = 1; i < jagR.length; i++) sPath += `L${nf(jagR[i][0])} ${nf(jagR[i][1])}`;
+    sPath += `L${nf(jagL[jagL.length - 1][0])} ${nf(jagL[jagL.length - 1][1])}`;
+    for (let i = jagL.length - 2; i >= 0; i--) sPath += `L${nf(jagL[i][0])} ${nf(jagL[i][1])}`;
+    sPath += 'Z';
+    cg.appendChild(el('path', { d: sPath, fill: C.i, opacity: .45, transform: `translate(${nf(L.sh.x * .8)} ${nf(L.sh.y * .8)})` }));
+    cg.appendChild(el('path', { d: sPath, fill: C.o }));
+    cg.appendChild(el('path', { d: `M${nf(ch.x + 2)} ${nf(ch.y + 1.2)}H${nf(ch.x + ch.w - 2)}`, stroke: C.p, 'stroke-width': 1, opacity: .3 }));
+    const sy = ch.y + ch.h * 0.34, sx0 = ch.x + ch.w * 0.052, sx1 = ch.x + ch.w * 0.948;
+    let st = '';
+    const sn = 40;
+    for (let i = 0; i <= sn; i++) {
+      const x = sx0 + (sx1 - sx0) * i / sn;
+      st += `M${nf(x)} ${nf(sy)}v${i % 8 === 0 ? ch.h * 0.15 : i % 4 === 0 ? ch.h * 0.09 : ch.h * 0.05} `;
+    }
+    cg.appendChild(el('path', { d: `M${nf(sx0)} ${nf(sy)}H${nf(sx1)}`, stroke: C.p, 'stroke-width': .8, opacity: .6 }));
+    cg.appendChild(el('path', { d: st, stroke: C.p, 'stroke-width': .8, opacity: .55, fill: 'none' }));
+    const mkg = el('g');
+    mkg.appendChild(el('path', { d: `M0 0l-4.4 ${nf(-7.5)}h8.8Z`, fill: C.c, transform: `translate(0 ${nf(ch.y + ch.h * 0.06)})` }));
+    mkg.appendChild(el('path', { d: `M0 ${nf(ch.y + ch.h * 0.06)}V${nf(ch.y + ch.h * 0.90)}`, stroke: C.c, 'stroke-width': 2 }));
+    S.beat = txt(mkg, '', { x: 9, y: ch.y + ch.h * 0.80, size: L.m ? 7.4 : 9.5, fill: C.p, w: 700, ls: .8 });
+    cg.appendChild(mkg);
+    G.appendChild(cg);
+    S.mk = mkg;
+    S.strip = { x0: sx0, x1: sx1 };
+
+    /* --- annotations --- */
+    const tp = pol(L.wc.x, L.wc.y, L.R * 0.985, -41 * D), tq = { x: L.wc.x + L.R * 0.60, y: L.wc.y - L.R * 1.06 };
+    const ld = el('g');
+    ld.appendChild(el('path', { d: `M${nf(tp[0])} ${nf(tp[1])}L${nf(tq.x)} ${nf(tq.y)}H${nf(tq.x + (L.m ? 8 : 24))}`, stroke: C.p, 'stroke-width': .9, opacity: .5, fill: 'none' }));
+    ld.appendChild(el('path', { d: cap(tp[0], tp[1], 2.2), fill: C.c }));
+    txt(ld, '15 TEETH', { x: tq.x + (L.m ? 12 : 30), y: tq.y + 3.2, size: L.m ? 7 : 9 });
+    G.appendChild(ld);
+
+    if (!L.m) {
+    const q0 = pol(L.wc.x, L.wc.y, L.R * 1.09, 6 * D), q1 = pol(L.wc.x, L.wc.y, L.R * 1.09, 30 * D);
+    const qm = pol(L.wc.x, L.wc.y, L.R * 1.32, 18 * D);
+    const bg2 = el('g');
+    bg2.appendChild(el('path', {
+      d: `M${nf(q0[0])} ${nf(q0[1])}A${nf(L.R * 1.09)} ${nf(L.R * 1.09)} 0 0 1 ${nf(q1[0])} ${nf(q1[1])}
+          M${nf(q0[0])} ${nf(q0[1])}L${nf(pol(L.wc.x, L.wc.y, L.R * 1.27, 4 * D)[0])} ${nf(pol(L.wc.x, L.wc.y, L.R * 1.27, 4 * D)[1])}
+          M${nf(q1[0])} ${nf(q1[1])}L${nf(pol(L.wc.x, L.wc.y, L.R * 1.27, 32 * D)[0])} ${nf(pol(L.wc.x, L.wc.y, L.R * 1.27, 32 * D)[1])}`,
+      stroke: C.p, 'stroke-width': .8, opacity: .45, fill: 'none'
+    }));
+    txt(bg2, '24\u00B0', { x: qm[0], y: qm[1] + 3, size: L.m ? 7 : 9, anchor: 'middle' });
+    G.appendChild(bg2);
+    }
+
+    /* anchor label, left of the anchor */
+    const alp = pol(L.wc.x, L.wc.y, L.R * 1.10, -(90 + 30) * D);
+    const alx = L.wc.x - L.R * 0.86, aly = L.beamY + L.R * 0.60;
+    const la = el('g');
+    la.appendChild(el('path', { d: `M${nf(alp[0])} ${nf(alp[1])}L${nf(alx + 12)} ${nf(aly - 7)}`, stroke: C.p, 'stroke-width': .8, opacity: .4, fill: 'none' }));
+    txt(la, 'ANCHOR', { x: alx, y: aly, size: L.m ? 7 : 9, anchor: 'end' });
+    G.appendChild(la);
+
+    /* vertical label in the right margin */
+    const rl = el('g', { opacity: L.m ? 0 : 1 });
+    const rlx = w * 0.937, rly = h * 0.56;
+    rl.appendChild(el('path', { d: `M${nf(rlx + 0.5)} ${nf(h * 0.20)}V${nf(h * 0.90)}`, stroke: C.p, 'stroke-width': .7, opacity: .18 }));
+    let rt = '';
+    for (let i = 0; i <= 12; i++) rt += `M${nf(rlx + 0.5)} ${nf(h * (0.20 + i * 0.0583))}h${i % 3 ? -4 : -8} `;
+    rl.appendChild(el('path', { d: rt, stroke: C.p, 'stroke-width': .7, opacity: .2, fill: 'none' }));
+    const rtx = el('text', { x: 0, y: 0, fill: C.p, 'font-size': L.m ? 7 : 9, 'font-family': 'Space Grotesk', 'font-weight': 500, 'letter-spacing': 3, opacity: .72, transform: `translate(${nf(rlx - 12)} ${nf(rly)}) rotate(-90)`, 'text-anchor': 'middle' });
+    rtx.textContent = 'REGULATOR';
+    rl.appendChild(rtx);
+    G.appendChild(rl);
+
+    chrome();
+
+    /* paper grain over everything */
+    const defs = el('defs');
+    const fl = el('filter', { id: 'grain', x: '0', y: '0', width: '100%', height: '100%', 'filterUnits': 'userSpaceOnUse' });
+    fl.appendChild(el('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.86', numOctaves: '3', stitchTiles: 'stitch' }));
+    fl.appendChild(el('feColorMatrix', { type: 'saturate', values: '0' }));
+    defs.appendChild(fl);
+    stage.insertBefore(defs, stage.firstChild);
+    const gr = el('rect', { x: 0, y: 0, width: w, height: h, filter: 'url(#grain)', opacity: .10 });
+    gr.setAttribute('style', 'mix-blend-mode:overlay;pointer-events:none');
+    stage.appendChild(gr);
+
+    S.markerAt = S.strip.x0 + (S.strip.x1 - S.strip.x0) * 0.5;
+    draw(performance.now());
+  }
+
+  function chrome() {
+    const { w, h, rul } = L;
+    const T = el('g', { transform: `rotate(${L.rot * 0.55} ${L.cx} ${L.cy})` });
+    stage.appendChild(T);
+    if (L.m) {
+      txt(T, 'Escapement', { x: w * 0.045, y: h * 0.072, size: 20, fam: '"Instrument Serif",Georgia,serif', style: 'italic', w: 400, ls: 0, fill: C.i });
+      txt(T, '081 / 100', { x: w * 0.045, y: h * 0.103, size: 7, ls: 1.6, fill: C.i });
+      txt(T, 'THE HUNDRED', { x: w * 0.955, y: h * 0.072, size: 7, ls: 1.8, anchor: 'end', fill: C.i });
+      txt(T, 'CUT PAPER', { x: w * 0.955, y: h * 0.100, size: 7, ls: 1.8, anchor: 'end', fill: C.i });
+    } else {
+      txt(T, 'Escapement', { x: w * 0.046, y: h * 0.104, size: Math.min(h * 0.044, 40), fam: '"Instrument Serif",Georgia,serif', style: 'italic', w: 400, ls: 0, fill: C.p });
+      txt(T, '081 / 100', { x: w * 0.046, y: h * 0.133, size: 9.5, ls: 2 });
+      txt(T, 'THE HUNDRED', { x: w * 0.952, y: h * 0.098, size: 9.5, ls: 2, anchor: 'end', fill: C.i });
+      txt(T, 'CUT PAPER', { x: w * 0.952, y: h * 0.130, size: 9.5, ls: 2, anchor: 'end', fill: C.i });
+    }
+
+    const cm = el('g');
+    const k = L.m ? 8 : 13, o = L.m ? 9 : 15;
+    [[o, o, 1, 1, C.i], [w - o, o, -1, 1, C.o], [o, h - o, 1, -1, C.o], [w - o, h - o, -1, -1, C.p]].forEach(([x, y2, sx, sy, col]) => {
+      cm.appendChild(el('path', { d: `M${nf(x)} ${nf(y2 + sy * k)}V${nf(y2)}H${nf(x + sx * k)}`, stroke: col, 'stroke-width': 1.2, fill: 'none', opacity: .9 }));
+    });
+    stage.appendChild(cm);
+  }
+
+  function draw(now) {
+    const phi = ((now - t0) / period) % 1;
+    const sw = L.m ? 4.6 : 5.2, pa = sw * Math.sin(phi * TAU);
+    S.pend.setAttribute('transform', `rotate(${nf(pa)} ${nf(L.postX)} ${nf(L.beamY)})`);
+    S.anchor.setAttribute('transform', `rotate(${nf(-pa * 0.46)} ${nf(L.anc.x)} ${nf(L.anc.y)})`);
+    const k = Math.floor(phi * 2), loc = phi * 2 - k;
+    const s = Math.min(1, Math.max(0, (loc - 0.02) / 0.13)), e = s * s * (3 - 2 * s);
+    S.wheel.setAttribute('transform', `translate(${nf(L.wc.x)} ${nf(L.wc.y)}) rotate(${nf((k + e) * 24)})`);
+    S.beat.textContent = (period / 1000).toFixed(1) + ' S';
+    S.mk.setAttribute('transform', `translate(${nf(S.markerAt)} 0)`);
+  }
+
+  let raf = 0;
+  const loop = (now) => { draw(now); raf = requestAnimationFrame(loop); };
+  addEventListener('resize', () => { cancelAnimationFrame(raf); build(); if (!REDUCE) raf = requestAnimationFrame(loop); });
+  addEventListener('pointermove', (e) => {
+    const t = Math.min(1, Math.max(0, (e.clientX - innerWidth * 0.08) / (innerWidth * 0.84)));
+    period = 620 + t * 3180;
+    S.markerAt = S.strip.x0 + (S.strip.x1 - S.strip.x0) * t;
+    if (REDUCE) draw(performance.now());
+  }, { passive: true });
+
+  document.fonts.ready.then(() => { cancelAnimationFrame(raf); build(); if (!REDUCE) raf = requestAnimationFrame(loop); });
+  build();
+  if (!REDUCE) raf = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
