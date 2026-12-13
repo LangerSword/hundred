@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>051 — Amphidromic</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e2e7e9;
+    --ink:#212d31;
+    --or:#d34917;
+    --sea:#226077;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .stage{position:fixed;inset:0;overflow:hidden}
+  #plate{display:block;width:100%;height:100%}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1 class="sr">Amphidromic: the co-tidal chart printed five times on cut paper, each sheet out of register</h1>
+  <svg id="plate" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('plate');
+  const P = { paper: '#e2e7e9', ink: '#212d31', or: '#d34917', sea: '#226077' };
+  const SHADOW = 'rgba(22,32,36,.26)';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const TAU = Math.PI * 2;
+
+  let V = {}, sheets = [], ptr = null, drift = 0, needle = null, handA = -Math.PI / 2;
+
+  const el = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+
+  function layout() {
+    const W = innerWidth, H = innerHeight, m = W < 720;
+    V = m
+      ? { W, H, m,
+          strips: [
+            { x: -W * 0.08, y: H * 0.750, w: W * 1.16, h: H * 0.024, r: -2.4, c: P.ink }
+          ],
+          plates: [
+            { x: W * 0.128, y: H * 0.082, w: W * 0.960, h: H * 0.590, rot: -7.0, cham: W * 0.150, kind: 'full', scale: 0.500, cx: W * 0.530, cy: H * 0.318 },
+            { x: W * 0.046, y: H * 0.128, w: W * 0.300, h: H * 0.175, rot: 6.4, cham: W * 0.075, kind: 'rings', scale: 0.60 },
+            { x: W * 0.575, y: H * 0.655, w: W * 0.310, h: H * 0.078, rot: -7.4, cham: W * 0.055, kind: 'ticks', scale: 0.52 }
+          ],
+          type: { x: W * 0.048, y: H * 0.895, s: W * 0.310 },
+          mast: { x: W * 0.052, y: H * 0.032 },
+          slip: null,
+          scale: { x: W * 0.052, y: H * 0.960, unit: W * 0.021 } }
+      : { W, H, m,
+          strips: [
+            { x: -W * 0.06, y: H * 0.622, w: W * 1.12, h: H * 0.046, r: -3.0, c: P.ink }
+          ],
+          plates: [
+            { x: W * 0.300, y: H * -0.010, w: W * 0.730, h: H * 1.020, rot: -6.6, cham: W * 0.078, kind: 'full', scale: 0.520, cx: W * 0.690, cy: H * 0.425 },
+            { x: W * 0.075, y: H * 0.150, w: W * 0.268, h: H * 0.300, rot: 5.6, cham: W * 0.064, kind: 'rings', scale: 0.60 },
+            { x: W * 0.470, y: H * 0.026, w: W * 0.196, h: H * 0.104, rot: -7.6, cham: W * 0.040, kind: 'ticks', scale: 0.54 }
+          ],
+          type: { x: W * 0.022, y: H * 0.700, s: W * 0.1005 },
+          mast: { x: W * 0.026, y: H * 0.052 },
+          slip: { x: W * 0.038, y: H * 0.752 },
+          scale: { x: W * 0.026, y: H * 0.912, unit: W * 0.0118 } };
+  }
+
+  const rectD = (x, y, w, h) => `M${x} ${y} H${x + w} V${y + h} H${x} Z`;
+
+  function draw() {
+    layout();
+    const { W, H } = V;
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const defs = el('defs', {}, svg);
+    const micro = V.m ? 8.4 : 9.6;
+
+    /* ---------- bare paper planes, under the stack ---------- */
+    const planes = el('g', {}, svg);
+    for (const s of V.strips) {
+      el('rect', { x: s.x + 9, y: s.y + 11, width: s.w, height: s.h, fill: SHADOW,
+        transform: `rotate(${s.r} ${s.x + s.w / 2} ${s.y + s.h / 2})` }, planes);
+      el('rect', { x: s.x, y: s.y, width: s.w, height: s.h, fill: s.c,
+        transform: `rotate(${s.r} ${s.x + s.w / 2} ${s.y + s.h / 2})` }, planes);
+    }
+
+    /* ---------- printed ink flips at every bare cut ---------- */
+    const inPath = V.strips.map((s) => {
+      const c = s.r * Math.PI / 180, co = Math.cos(c), si = Math.sin(c);
+      const mx = s.x + s.w / 2, my = s.y + s.h / 2;
+      const q = (x, y) => {
+        const dx = x - mx, dy = y - my;
+        return [(mx + dx * co - dy * si).toFixed(1), (my + dx * si + dy * co).toFixed(1)];
+      };
+      return 'M' + [q(s.x, s.y), q(s.x + s.w, s.y), q(s.x + s.w, s.y + s.h), q(s.x, s.y + s.h)]
+        .map((t) => t.join(' ')).join(' L') + ' Z';
+    }).join(' ');
+    el('path', { d: inPath }, el('clipPath', { id: 'cutIn' }, defs));
+    el('path', { d: `M0 0 H${W} V${H} H0 Z ${inPath}`, 'clip-rule': 'evenodd' },
+      el('clipPath', { id: 'cutOut' }, defs));
+    const printed = (build) => {
+      build(el('g', { 'clip-path': 'url(#cutOut)' }, svg), P.ink);
+      build(el('g', { 'clip-path': 'url(#cutIn)' }, svg), P.paper);
+    };
+
+    /* ---------- the enormous numeral ---------- */
+    const T = V.type;
+    printed((g, col) => {
+      const t = el('text', { x: T.x, y: T.y, fill: col, 'font-size': T.s, 'font-weight': 700,
+        'letter-spacing': '-.038em', 'font-family': 'Space Grotesk, sans-serif' }, g);
+      t.textContent = '12h25';
+    });
+
+    /* ---------- the plate and its two pasted details ---------- */
+    const tune = {
+      full:  { f: P.paper, ink: P.ink,  sea: P.sea },
+      rings: { f: P.ink,   ink: P.paper, sea: P.paper },
+      ticks: { f: P.sea,   ink: P.paper, sea: P.paper }
+    };
+    const PL = V.plates;
+    sheets = [];
+    PL.forEach((pl, k) => {
+      const { x, y, w, h, rot, cham, kind } = pl;
+      const T2 = tune[kind], mx = x + w / 2, my = y + h / 2;
+      const cid = 'pl' + k;
+      const sd = `M${x} ${y + cham} L${x + cham} ${y} H${x + w} V${y + h} H${x} Z`;
+      el('path', { d: sd }, el('clipPath', { id: cid }, defs));
+      el('path', { d: sd, fill: SHADOW, transform: `translate(10 12) rotate(${rot} ${mx} ${my})` }, svg);
+      const g = el('g', { transform: `rotate(${rot} ${mx} ${my})` }, svg);
+      el('path', { d: sd, fill: T2.f, stroke: P.ink, 'stroke-width': 1.15 }, g);
+
+      const print = el('g', { 'clip-path': `url(#${cid})` }, g);
+      const cx = pl.cx !== undefined ? pl.cx : x + w * 0.62;
+      const cy = pl.cy !== undefined ? pl.cy : y + h * 0.46;
+      const R = w * (pl.scale || 0.62);
+
+      if (kind !== 'ticks') {
+        for (let i = 1; i <= (kind === 'full' ? 7 : 4); i++) {
+          el('circle', { cx, cy, r: R * (0.10 + 0.128 * i), fill: 'none',
+            stroke: i === (kind === 'full' ? 7 : 4) ? T2.ink : T2.sea,
+            'stroke-opacity': i === (kind === 'full' ? 7 : 4) ? 0.68 : (kind === 'rings' ? 0.46 : 0.36),
+            'stroke-width': 1, 'stroke-dasharray': i === (kind === 'full' ? 7 : 4) ? '0' : '4 6' }, print);
+        }
+      }
+      const spin = el('g', {}, print);
+      const spokes = kind === 'rings' ? 3 : 12;
+      const curl = kind === 'ticks' ? 0.22 : 0.80;
+      for (let i = 0; i < spokes; i++) {
+        let d = '';
+        for (let t = 0; t <= 34; t++) {
+          const u = t / 34, a2 = i * TAU / spokes + u * curl + (kind === 'ticks' ? 2.2 : 0), r = R * (0.09 + 0.98 * u);
+          d += (t ? ' L' : 'M') + (cx + r * Math.cos(a2)).toFixed(1) + ' ' + (cy + r * Math.sin(a2)).toFixed(1);
+        }
+        el('path', { d, fill: 'none', stroke: T2.ink, 'stroke-opacity': kind === 'rings' ? 0.55 : 0.48, 'stroke-width': 0.95 }, spin);
+      }
+      for (let d2 = 0; d2 < 360; d2 += kind === 'ticks' ? 3 : 6) {
+        const a2 = d2 * Math.PI / 180, big = d2 % 30 === 0;
+        const r1 = R * 0.88, r2 = R * (big ? 0.945 : 0.915);
+        el('line', { x1: cx + r1 * Math.cos(a2), y1: cy + r1 * Math.sin(a2),
+          x2: cx + r2 * Math.cos(a2), y2: cy + r2 * Math.sin(a2),
+          stroke: T2.ink, 'stroke-opacity': big ? 0.66 : (kind === 'rings' ? 0.44 : 0.36), 'stroke-width': big ? 1.25 : 0.85 }, print);
+      }
+      if (kind !== 'full') el('circle', { cx, cy, r: 2.4, fill: T2.ink }, print);
+      sheets.push({ g, print, spin, cx, cy, rot, mx, my, k, lift: 0 });
+    });
+
+    /* ---------- masthead, scale, folio ---------- */
+    printed((g, col) => {
+      const M = V.mast;
+      const mk = (txt, x, y, s, ls, anchor) => {
+        const t = el('text', { x, y, fill: col, 'font-size': s, 'letter-spacing': ls, 'font-weight': 500,
+          'font-family': 'Space Grotesk, sans-serif', 'text-anchor': anchor || 'start' }, g);
+        t.textContent = txt;
+      };
+      mk('THE HUNDRED', M.x, M.y, micro, '.30em');
+      if (!V.m) mk('KINETIC TYPOGRAPHY', M.x + W * 0.142, M.y, micro, '.30em');
+      else mk('AMPHIDROMIC CHART', M.x, M.y + 12, micro * 0.92, '.22em');
+      mk('051', V.m ? W * 0.952 : W * 0.976, M.y + 1, V.m ? 13 : 16, '-.02em', 'end');
+
+      const S = V.scale;
+      for (let i = 0; i < 10; i++) {
+        el('rect', { x: S.x + i * S.unit, y: S.y - 7, width: S.unit, height: 7,
+          fill: i % 2 ? 'none' : col, stroke: col, 'stroke-width': 0.9 }, g);
+      }
+      mk('HUNDRED KILOMETRES', S.x, S.y - 13, micro * 0.82, '.24em');
+    });
+
+    /* ---------- the null ---------- */
+    const nullG = el('g', {}, sheets[0].g);
+    el('circle', { cx: sheets[0].cx, cy: sheets[0].cy, r: Math.max(5, V.W * 0.0052), fill: P.or }, nullG);
+    el('circle', { cx: sheets[0].cx, cy: sheets[0].cy, r: Math.max(11, V.W * 0.0125), fill: 'none',
+      stroke: P.or, 'stroke-width': 1.1 }, nullG);
+
+    /* ---------- the index hand ---------- */
+    const handG = el('g', { 'clip-path': 'url(#pl0)' }, sheets[0].g);
+    const hcx = sheets[0].cx, hcy = sheets[0].cy;
+    const hr = PL[0].w * (PL[0].scale || 0.62);
+    needle = el('g', {}, handG);
+    el('line', { x1: hcx, y1: hcy, x2: hcx + hr * 0.99, y2: hcy, stroke: P.or, 'stroke-width': 1.4 }, needle);
+    el('circle', { cx: hcx + hr * 0.99, cy: hcy, r: 3.2, fill: P.or }, needle);
+
+    /* ---------- hours on the plate ---------- */
+    const top = sheets[0];
+    for (let i = 0; i < 12; i++) {
+      const a2 = i * TAU / 12 + 0.80;
+      const r = PL[0].w * (PL[0].scale || 0.62) * 0.735;
+      const x = top.cx + r * Math.cos(a2), y = top.cy + r * Math.sin(a2);
+      const t = el('text', { x, y, fill: P.ink, 'font-size': Math.max(9, V.W * 0.0105), 'font-weight': 700,
+        'text-anchor': 'middle', 'dominant-baseline': 'middle',
+        'font-family': 'Space Grotesk, sans-serif' }, top.print);
+      t.setAttribute('transform', `rotate(${(a2 * 180 / Math.PI + 90).toFixed(1)} ${x} ${y})`);
+      t.textContent = String(i).padStart(2, '0');
+    }
+
+    /* ---------- pasted label ---------- */
+    const L = V.slip;
+    const sw = V.m ? W * 0.42 : W * 0.148, shh = sw * 0.36;
+    if (L) {
+    const slip = el('g', {}, svg);
+    el('rect', { x: L.x + 6, y: L.y + 7, width: sw, height: shh, fill: SHADOW }, slip);
+    el('rect', { x: L.x, y: L.y, width: sw, height: shh, fill: P.paper, stroke: P.ink, 'stroke-width': 1.2 }, slip);
+    el('rect', { x: L.x, y: L.y, width: sw, height: 5, fill: P.or }, slip);
+    const bt = el('text', { x: L.x + sw * 0.055, y: L.y + shh * 0.60, fill: P.ink, 'font-size': shh * 0.36,
+      'font-weight': 700, 'letter-spacing': '-.02em', 'font-family': 'Space Grotesk, sans-serif' }, slip);
+    bt.textContent = '051';
+    const st = el('text', { x: L.x + sw * 0.95, y: L.y + shh * 0.56, fill: P.sea, 'font-size': micro * 0.86,
+      'letter-spacing': '.22em', 'text-anchor': 'end', 'font-weight': 500,
+      'font-family': 'Space Grotesk, sans-serif' }, slip);
+    st.textContent = '100';
+    const ct = el('text', { x: L.x + sw * 0.055, y: L.y + shh * 0.86, fill: P.ink, 'font-size': micro * 0.80,
+      'letter-spacing': '.14em', 'font-weight': 500, 'font-family': 'Space Grotesk, sans-serif' }, slip);
+    ct.textContent = 'AMPHIDROMIC CHART';
+    }
+
+    /* ---------- null callout on the top sheet ---------- */
+    const nl = el('g', {}, top.g);
+    el('line', { x1: top.cx + 7, y1: top.cy - 7, x2: top.cx + 58, y2: top.cy - 40,
+      stroke: P.ink, 'stroke-width': 0.9 }, nl);
+    const nt = el('text', { x: top.cx + 62, y: top.cy - 42, fill: P.ink, 'font-size': micro,
+      'letter-spacing': '.22em', 'font-weight': 500, 'font-family': 'Space Grotesk, sans-serif' }, nl);
+    nt.textContent = 'NULL';
+
+    /* ---------- pin the live leaf: the top sheet nudges ---------- */
+    sheets.forEach((s) => setSheet(s));
+
+    el('rect', { x: 0, y: 0, width: W, height: H, fill: 'none',
+      stroke: P.ink, 'stroke-opacity': 0.30, 'stroke-width': 1 }, svg).setAttribute('x', W * 0.016);
+  }
+
+  function setSheet(s) {
+    s.g.setAttribute('transform',
+      `rotate(${s.rot} ${s.mx} ${s.my}) rotate(${s.lift * 0.10} ${s.cx} ${s.cy}) translate(${s.lift * 0.35} ${s.lift * 0.5})`);
+    s.spin.setAttribute('transform', `rotate(${(s.k === 0 ? drift : -drift * 0.6).toFixed(3)} ${s.cx} ${s.cy})`);
+  }
+
+  let prev = 0;
+  function frame(now) {
+    const dt = Math.min(48, now - prev); prev = now;
+    if (!reduce.matches) drift = 14 * Math.sin(now * 0.00018);
+    sheets.forEach((s) => {
+      s.lift += ((s === ptr ? 16 : 0) - s.lift) * 0.10;
+      setSheet(s);
+    });
+    if (needle) {
+      handA += (handTarget - handA) * 0.09;
+      const p0 = sheets[0];
+      needle.setAttribute('transform', `rotate(${(handA * 180 / Math.PI).toFixed(2)} ${p0.cx} ${p0.cy})`);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  let handTarget = -Math.PI / 2;
+  addEventListener('pointermove', (e) => {
+    if (!sheets.length) return;
+    const p0 = sheets[0], c = p0.rot * Math.PI / 180, co = Math.cos(c), si = Math.sin(c);
+    const dx = e.clientX - p0.mx, dy = e.clientY - p0.my;
+    const lx = p0.mx + dx * co + dy * si, ly = p0.my - dx * si + dy * co;
+    handTarget = Math.atan2(ly - p0.cy, lx - p0.cx);
+    ptr = Math.hypot(dx, dy) > innerWidth * 0.34 ? sheets[sheets.length - 1] : null;
+  }, { passive: true });
+  addEventListener('pointerleave', () => { ptr = null; });
+
+  let rz;
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(draw, 140); });
+
+  draw();
+  document.fonts.ready.then(draw);
+  requestAnimationFrame((t) => { prev = t; requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>
