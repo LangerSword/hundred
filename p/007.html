@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>007 — Impression</title>
+<style>
+:root{
+  --acid:#C8FF00; --ink:#0A0A0A; --paper:#FFFDF5; --red:#FF2D00; --grey:#5E5E55;
+  --sys:"Arial Black","Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;
+  --mono:ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;
+  --slab:17vw; --rail:44px; --bedtop:67%;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--acid);color:var(--ink);font-family:var(--mono)}
+.stage{position:fixed;inset:0;overflow:hidden;touch-action:none}
+.grid{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(90deg,rgba(10,10,10,.16) 0 1px,transparent 1px),
+                   linear-gradient(0deg,rgba(10,10,10,.16) 0 1px,transparent 1px);
+  background-size:calc(100%/12) 100%,100% calc(100%/8);}
+
+.rail{position:absolute;left:0;right:0;top:0;height:var(--rail);z-index:9;background:var(--acid);
+  border-bottom:3px solid var(--ink);display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px;font-size:9px;font-weight:700;letter-spacing:.26em;text-transform:uppercase}
+
+/* left frame cheek */
+.slab{position:absolute;left:0;top:var(--rail);bottom:0;width:var(--slab);background:var(--ink);z-index:6;overflow:hidden}
+.slab-lbl{position:absolute;left:11px;top:16px;writing-mode:vertical-rl;transform:rotate(180deg);
+  font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--acid)}
+.slab-num{position:absolute;left:-1.2vw;bottom:3.4vh;font-family:var(--sys);font-weight:900;
+  font-size:11vw;line-height:.7;color:var(--acid);letter-spacing:-.07em}
+
+/* the forme: two locked lines, both cropped */
+.forme{position:absolute;left:calc(var(--slab) + 0.3vw);top:5.4vh;z-index:2;
+  font-family:var(--sys);font-weight:900;font-size:20vw;line-height:.78;letter-spacing:-.055em;color:var(--ink)}
+.forme .l{display:block;width:max-content;white-space:nowrap}
+.forme .l2{font-size:26.5vw;line-height:.78;letter-spacing:-.062em;margin-left:-27vw;margin-top:.06em}
+.forme span{display:inline-block;color:transparent;-webkit-text-stroke:3.2px var(--ink)}
+.forme .l2 span{-webkit-text-stroke:4.4px var(--ink)}
+.forme span.on{color:var(--ink)}
+.forme span.wet{color:var(--red);-webkit-text-stroke-color:var(--red)}
+
+/* carriage */
+.car{position:absolute;top:0;left:0;height:100%;width:8.2vw;z-index:7;will-change:transform}
+.car .body{position:absolute;left:0;right:0;top:var(--rail);bottom:calc(100% - var(--bedtop));background:var(--ink)}
+.car .edge{position:absolute;left:0;top:var(--rail);bottom:calc(100% - var(--bedtop));width:5px;background:var(--red)}
+.car .bedge{position:absolute;right:0;top:var(--rail);bottom:calc(100% - var(--bedtop));width:1px;background:var(--acid);opacity:.5}
+.car .lbl{position:absolute;left:50%;top:calc(var(--rail) + 2.4vh);transform:translateX(-50%);
+  writing-mode:vertical-rl;font-size:8.5px;letter-spacing:.34em;color:var(--acid);text-transform:uppercase}
+.car .readout{position:absolute;left:50%;bottom:calc(100% - var(--bedtop) + 4.8vw);transform:translateX(-50%);
+  writing-mode:vertical-rl;font-size:9px;font-weight:700;letter-spacing:.28em;color:var(--acid)}
+.car .wheel{position:absolute;left:50%;top:calc(var(--rail) - 1.6vw);width:11vw;height:11vw;transform:translateX(-50%)}
+.car .wheel.b{top:auto;bottom:calc(100% - var(--bedtop) - 4.6vw);width:9vw;height:9vw}
+.car .wheel svg{display:block;width:100%;height:100%}
+
+/* press bed */
+.bed{position:absolute;left:var(--slab);right:0;top:var(--bedtop);bottom:0;background:var(--ink);z-index:8;overflow:hidden}
+.bed .edge{position:absolute;left:0;right:0;top:0;height:3px;background:var(--acid)}
+.bed i.tk{position:absolute;top:3px;width:1px;height:7px;background:var(--acid)}
+.bed i.tk.lg{height:13px;width:2px}
+.tally{position:absolute;left:176px;top:26px;color:var(--paper);font-size:9px;letter-spacing:.26em;text-transform:uppercase}
+.tally b{font-weight:700;color:var(--grey)}
+.tally .marks{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.tally .row{display:flex;gap:4px}
+.tally .row i{display:block;width:3px;height:34px;background:var(--paper)}
+.tally .row i.d{width:3px;height:44px;background:var(--red);transform:rotate(38deg) translate(3px,0)}
+.count{position:absolute;left:170px;top:108px;font-family:var(--sys);font-weight:900;font-size:7.6vw;
+  line-height:.74;color:var(--acid);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.bed .note{position:absolute;left:176px;bottom:70px;color:var(--acid);font-size:9px;letter-spacing:.26em;text-transform:uppercase;line-height:1.9}
+.bed .note em{font-style:normal;color:#B8B8AC}
+.pull{position:absolute;left:176px;bottom:20px;font-family:var(--mono);font-size:13px;font-weight:700;
+  letter-spacing:.22em;padding:11px 16px;background:#EFEFE9;color:#0A0A0A;border:2px solid #000;
+  border-top-color:#fff;border-left-color:#fff;cursor:pointer;text-transform:uppercase;z-index:5}
+.pull:active{border-color:#767670 #fff #fff #767670;transform:translate(1px,1px)}
+
+/* the printed sheet lying on the bed */
+.sheet{position:absolute;left:37%;right:14px;top:17px;bottom:17px;background:var(--paper);z-index:2;
+  display:flex;flex-direction:column;padding:10px 12px;overflow:hidden}
+.sheet::before,.sheet::after{content:"";position:absolute;width:13px;height:13px;border:2px solid var(--red)}
+.sheet::before{left:5px;top:5px;border-right:0;border-bottom:0}
+.sheet::after{right:5px;bottom:5px;border-left:0;border-top:0}
+.sheet .no{font-size:8px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;
+  display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sheet .no em{font-style:normal;color:var(--grey);letter-spacing:.2em}
+.sheet .print{font-family:var(--sys);font-weight:900;font-size:9vw;letter-spacing:-.05em;line-height:.9;
+  white-space:nowrap;color:transparent;-webkit-text-stroke:1.4px var(--ink);margin-top:auto}
+.sheet .print span{display:inline-block}
+.sheet .print span.on{color:var(--ink)}
+.sheet .marks{display:flex;gap:4px;align-items:center;height:26px;border-top:2px solid var(--ink);
+  margin-top:6px;padding-top:5px}
+.sheet .marks i{display:block;width:14px;height:14px;background:var(--ink)}
+
+/* registrations */
+.crop{position:absolute;width:20px;height:20px;z-index:10;pointer-events:none}
+.crop::before,.crop::after{content:"";position:absolute;background:var(--ink)}
+.crop::before{width:100%;height:2px;top:0}.crop::after{width:2px;height:100%;left:0}
+.crop.tr{right:12px;top:calc(var(--rail) + 12px);transform:scaleX(-1)}
+.crop.bl{left:12px;bottom:12px}
+.crop.br{right:12px;bottom:12px;transform:scale(-1,-1)}
+.reg{position:absolute;z-index:10;width:24px;height:24px;pointer-events:none}
+.reg::before,.reg::after{content:"";position:absolute;background:var(--red)}
+.reg::before{left:0;right:0;top:11px;height:2px}
+.reg::after{top:0;bottom:0;left:11px;width:2px}
+.vdim{position:absolute;right:5px;top:var(--rail);height:calc(var(--bedtop) - var(--rail));width:10px;
+  border-right:2px solid var(--ink);z-index:3;pointer-events:none}
+.vdim span{position:absolute;right:7px;top:16%;writing-mode:vertical-rl;font-size:8px;
+  letter-spacing:.3em;color:var(--grey);white-space:nowrap}
+
+@media (max-width:760px){
+  :root{--slab:0px;--rail:32px;--bedtop:52%}
+  .rail{font-size:7px;letter-spacing:.18em;padding:0 8px}
+  .slab{width:100vw;height:60px;bottom:auto;border-bottom:3px solid var(--ink)}
+  .slab-lbl{display:none}
+  .slab-num{left:auto;right:4px;bottom:-10px;font-size:52px}
+  .forme{left:-4vw;top:calc(var(--rail) + 52px);font-size:30vw;line-height:.76}
+  .forme .l2{font-size:45vw;margin-left:-49vw;line-height:.78;margin-top:.02em}
+  .car{width:14vw}
+  .car .wheel{width:21vw;height:21vw;top:calc(var(--rail) - 4vw)}
+  .car .wheel.b{width:20vw;height:20vw;bottom:calc(100% - var(--bedtop) - 9.5vw)}
+  .car .lbl{top:calc(var(--rail) + 24vh);font-size:6.5px;letter-spacing:.24em}
+  .car .readout{bottom:calc(100% - var(--bedtop) + 11vw);font-size:6.5px}
+  .car .edge{width:4px}
+  .bed .edge{height:2px}
+  .bed i.tk{height:5px}
+  .bed i.tk.lg{height:10px}
+  .count{left:10px;top:auto;bottom:62px;font-size:15vw;letter-spacing:-.05em;line-height:.8}
+  .tally{left:0;right:0;bottom:0;height:56px;top:auto;display:flex;align-items:center;gap:8px;
+    padding:0 92px 0 9px;border-top:2px solid #2a2a24;font-size:7px}
+  .tally b{letter-spacing:.18em}
+  .tally .marks{flex-direction:row;margin-top:0;gap:3px}
+  .tally .row{flex-direction:row;gap:3px}
+  .tally .row i{height:20px;width:2px}
+  .tally .row i.d{height:26px;transform:rotate(38deg) translate(1px,0)}
+  .tally .note{display:block;position:static;margin-left:auto;color:var(--acid);font-size:6.5px;
+    letter-spacing:.18em;line-height:1.6;text-align:right}
+  .sheet{left:8px;right:8px;top:10px;bottom:auto;height:190px;padding:7px 9px}
+  .sheet::before,.sheet::after{width:9px;height:9px;border-width:2px}
+  .sheet .no{font-size:6px;letter-spacing:.2em}
+  .sheet .print{font-size:17vw;letter-spacing:-.055em}
+  .sheet .marks{height:11px;gap:3px}
+  .sheet .marks i{width:10px;height:10px}
+  .pull{left:auto;right:8px;bottom:8px;font-size:9px;padding:7px 10px;letter-spacing:.14em}
+  .bed .note{display:block;right:9px;left:auto;top:auto;bottom:66px;font-size:6.5px;line-height:1.5;
+    letter-spacing:.16em;text-align:right}
+  .vdim{display:none}
+  .crop.tr{top:calc(var(--rail) + 56px)}
+  .crop.bl,.crop.br{bottom:74px}
+  .reg{display:none}
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="grid"></div>
+
+  <header class="rail"><span>The Hundred</span><span>007 / 100</span></header>
+
+  <div class="slab">
+    <div class="slab-lbl">Impression Cylinder</div>
+    <div class="slab-num">07</div>
+  </div>
+
+  <div class="forme" id="forme" aria-label="Impression">
+    <span class="l l1"></span>
+    <span class="l l2"></span>
+  </div>
+
+  <div class="car" id="car">
+    <div class="body"></div>
+    <div class="edge"></div>
+    <div class="bedge"></div>
+    <div class="lbl">Cyl. 007</div>
+    <div class="readout" id="gval">380</div>
+    <div class="wheel" id="wheel">
+      <svg viewBox="-60 -60 120 120" aria-hidden="true">
+        <circle r="56" fill="#0A0A0A" stroke="#C8FF00" stroke-width="2"/>
+        <circle r="9" fill="#C8FF00"/><circle r="17" fill="none" stroke="#C8FF00" stroke-width="1.5"/>
+        <g class="ticks" stroke="#C8FF00" stroke-width="1.5"></g>
+        <path d="M-56 0 A56 56 0 0 1 0 -56 L0 -47 A47 47 0 0 0 -47 0 Z" fill="#FF2D00"/>
+      </svg>
+    </div>
+    <div class="wheel b" id="wheel2">
+      <svg viewBox="-60 -60 120 120" aria-hidden="true">
+        <circle r="56" fill="#0A0A0A" stroke="#C8FF00" stroke-width="2"/>
+        <circle r="10" fill="none" stroke="#C8FF00" stroke-width="2"/><circle r="3" fill="#FF2D00"/>
+        <g class="ticks" stroke="#C8FF00" stroke-width="2"></g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="vdim"><span>1208 mm</span></div>
+  <div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
+
+  <div class="bed" id="bed">
+    <div class="edge"></div>
+    <div class="tally"><b>Pulls</b><div class="marks" id="tally"></div></div>
+    <div class="count" id="count">000</div>
+    <div class="note">Forme 10<em> · no register</em></div>
+    <div class="sheet">
+      <div class="no"><span>Sheet 007</span><em>Proof</em></div>
+      <div class="print" id="print" aria-hidden="true"></div>
+      <div class="marks" id="marks"></div>
+    </div>
+    <button class="pull" id="pull" type="button">Pull</button>
+  </div>
+
+  <div class="reg" id="reg"></div>
+</div>
+
+<script>
+(function(){
+  const WORD = 'IMPRESSION';
+  const stage = document.getElementById('stage');
+  const forme = document.getElementById('forme');
+  const car   = document.getElementById('car');
+  const bed   = document.getElementById('bed');
+  const gval  = document.getElementById('gval');
+  const marks = document.getElementById('marks');
+  const tally = document.getElementById('tally');
+  const wheel = document.getElementById('wheel');
+  const wheel2 = document.getElementById('wheel2');
+  const pull  = document.getElementById('pull');
+  const reg   = document.getElementById('reg');
+  const countEl = document.getElementById('count');
+  const sheetPrint = document.getElementById('print');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const proof = [];
+  for (const ch of WORD) {
+    const s = document.createElement('span');
+    s.textContent = ch;
+    sheetPrint.appendChild(s);
+    proof.push(s);
+  }
+
+  const lines = [document.querySelector('.l1'), document.querySelector('.l2')];
+  const letters = [];
+  for (const line of lines) {
+    for (const ch of WORD) {
+      const s = document.createElement('span');
+      s.textContent = ch;
+      line.appendChild(s);
+      letters.push(s);
+    }
+  }
+
+  document.querySelectorAll('.ticks').forEach((g, k) => {
+    for (let i = 0; i < (k === 0 ? 28 : 28); i++) {
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      const a = (i / 28) * Math.PI * 2, r1 = 47, r2 = 56;
+      ln.setAttribute('x1', Math.cos(a) * r1); ln.setAttribute('y1', Math.sin(a) * r1);
+      ln.setAttribute('x2', Math.cos(a) * r2); ln.setAttribute('y2', Math.sin(a) * r2);
+      g.appendChild(ln);
+    }
+  });
+
+  let W = 0, startX = 0, endX = 0, carW = 0;
+  let target = 0.38, cur = 0, pulls = 0, done = false, busy = false;
+  let centres = [];
+
+  function measure(){
+    W = stage.clientWidth;
+    carW = car.offsetWidth;
+    const slabW = document.querySelector('.slab').getBoundingClientRect().width;
+    startX = (slabW > W * 0.5) ? -carW * 0.5 : slabW;
+    endX = W - carW * 0.4;
+    centres = letters.map(s => s.offsetLeft + s.offsetWidth * 0.5 + s.parentNode.offsetLeft + forme.offsetLeft);
+
+    bed.querySelectorAll('i.tk').forEach(n => n.remove());
+    for (let i = 0; i <= 36; i++) {
+      const t = document.createElement('i');
+      t.className = 'tk' + (i % 9 === 0 ? ' lg' : '');
+      t.style.left = (i * 2.7) + '%';
+      bed.appendChild(t);
+    }
+    reg.style.left = '34px';
+    reg.style.top = 'calc(var(--bedtop) + 96px)';
+  }
+
+  function xAt(p){ return startX + (endX - startX) * p; }
+
+  function paint(p){
+    const x = xAt(p);
+    car.style.transform = 'translateX(' + x + 'px)';
+    gval.textContent = String(Math.round(p * 999)).padStart(3, '0');
+    const rot = 'rotate(' + (p * 960) + 'deg)';
+    wheel.style.transform = 'translateX(-50%) ' + rot;
+    wheel2.style.transform = 'translateX(-50%) ' + rot;
+
+    const edge = x + carW * 0.22;
+    let last = -1, lastX = -1e9;
+    for (let i = 0; i < centres.length; i++) {
+      if (centres[i] < edge && centres[i] < W && centres[i] > lastX) { lastX = centres[i]; last = i; }
+    }
+    for (let i = 0; i < letters.length; i++) {
+      const on = centres[i] < edge;
+      letters[i].classList.toggle('on', on);
+      letters[i].classList.toggle('wet', i === last && p > 0.004);
+      proof[i % WORD.length].classList.toggle('on', on);
+    }
+    if (p > 0.985 && !done) { done = true; strike(); }
+    if (p < 0.5) done = false;
+  }
+
+  function strike(){
+    pulls++;
+    const m = document.createElement('i');
+    if (pulls % 5 === 0) m.style.background = 'var(--red)';
+    marks.appendChild(m);
+    if (marks.children.length > 12) marks.children[0].remove();
+    countEl.textContent = String(pulls % 1000).padStart(3, '0');
+    renderTally();
+  }
+
+  function renderTally(){
+    tally.innerHTML = '';
+    const rows = Math.max(1, Math.min(4, Math.ceil(pulls / 5)));
+    for (let r = 0; r < rows; r++) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const n = Math.min(5, Math.max(0, pulls - (rows - 1 - r) * 5));
+      if (pulls === 0) for (let i = 0; i < 5; i++) row.appendChild(document.createElement('i'));
+      else for (let i = 0; i < n; i++) {
+        const d = document.createElement('i');
+        if (i === 4) d.className = 'd';
+        row.appendChild(d);
+      }
+      tally.appendChild(row);
+    }
+  }
+
+  let running = false;
+  function loop(){
+    const k = reduce ? 1 : 0.14;
+    cur += (target - cur) * k;
+    if (Math.abs(target - cur) < 0.0006) cur = target;
+    paint(cur);
+    if (cur === target) { running = false; return; }
+    requestAnimationFrame(loop);
+  }
+  function kick(){ if (!running) { running = true; requestAnimationFrame(loop); } }
+
+  function toPointer(e){
+    const r = stage.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (e.clientX - r.left - carW * 0.5) / (endX - startX)));
+  }
+
+  stage.addEventListener('pointermove', (e) => { if (!busy) { target = toPointer(e); kick(); } });
+  stage.addEventListener('pointerdown', (e) => { if (!busy && !e.target.closest('.pull')) { target = toPointer(e); kick(); } });
+
+  pull.addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    target = 1;
+    kick();
+    const tick = setInterval(() => {
+      if (cur > 0.995) {
+        clearInterval(tick);
+        setTimeout(() => { target = 0; busy = false; kick(); }, reduce ? 60 : 420);
+      }
+    }, 50);
+  });
+
+  window.addEventListener('resize', () => { measure(); paint(cur); });
+  measure(); renderTally(); kick();
+  document.fonts.ready.then(() => { measure(); paint(cur); });
+})();
+</script>
+</body>
+</html>
