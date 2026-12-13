@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>075 — Bearer</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e4e2e9;
+    --ink:#252131;
+    --lime:#a1d317;
+    --indigo:#392277;
+    --hair:rgba(37,33,49,.24);
+    --soft:rgba(37,33,49,.62);
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper)}
+  body{font-family:"Instrument Sans",Helvetica,Arial,sans-serif;color:var(--ink);
+       -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .sheet{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ---- field: the title, repeated, cropped, worked as material ---- */
+  .weave{
+    position:absolute;inset:0;z-index:1;pointer-events:none;
+  }
+  .weave i{
+    position:absolute;left:-30vw;top:-14vw;width:200vw;height:132vw;display:block;
+    transform:rotate(-6deg);transform-origin:50% 50%;
+  }
+  .row{
+    position:absolute;left:0;top:calc(var(--y) * 1vw);
+    font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;
+    font-size:calc(var(--s) * 1vw);line-height:.74;letter-spacing:-.055em;white-space:nowrap;
+    transform:translateX(var(--x));
+  }
+  .row.solid{color:#252131}
+  .row.hair{color:transparent;-webkit-text-stroke:.09vw rgba(37,33,49,.6)}
+  .row.hair2{color:transparent;-webkit-text-stroke:.15vw rgba(37,33,49,.27)}
+  .row.ind{color:transparent;-webkit-text-stroke:.13vw rgba(57,34,119,.62)}
+  .row.lime{color:var(--lime)}
+  .row.mid{color:rgba(57,34,119,.34)}
+  .row.mid2{color:rgba(57,34,119,.5)}
+  .row.limeh{color:transparent;-webkit-text-stroke:.13vw rgba(161,211,23,.95)}
+
+  /* ---- light field ---- */
+  .disc{
+    position:absolute;z-index:2;border-radius:50%;background:var(--lime);
+    width:50vw;height:50vw;left:1vw;top:calc(54vh - 25vw);
+    box-shadow:0 0 0 1px var(--ink);
+  }
+  .disc::after{
+    content:"";position:absolute;inset:0;border-radius:50%;
+    background:repeating-conic-gradient(from 0deg,rgba(37,33,49,.62) 0deg .5deg,rgba(37,33,49,0) .5deg 1.8deg);
+    -webkit-mask:radial-gradient(circle,#000 0 47%,transparent 47.2%,transparent 62%,#000 62.2% 96%,transparent 96.2%);
+    mask:radial-gradient(circle,#000 0 47%,transparent 47.2%,transparent 62%,#000 62.2% 96%,transparent 96.2%);
+  }
+  .disc::before{
+    content:"";position:absolute;inset:0;border-radius:50%;
+    background:
+      radial-gradient(circle,rgba(37,33,49,0) 0 30.5%,rgba(37,33,49,.5) 30.7% 31.1%,rgba(37,33,49,0) 31.3%),
+      radial-gradient(circle,rgba(37,33,49,0) 0 47%,rgba(37,33,49,.5) 47.2% 47.55%,rgba(37,33,49,0) 47.75%),
+      radial-gradient(circle,rgba(37,33,49,0) 0 62%,rgba(37,33,49,.42) 62.2% 62.5%,rgba(37,33,49,0) 62.7%),
+      radial-gradient(circle,rgba(37,33,49,0) 0 96%,rgba(37,33,49,.5) 96.2% 96.6%,rgba(37,33,49,0) 96.8%);
+  }
+
+  /* ---- light ---- */
+  .bloom{
+    position:absolute;z-index:3;width:52vw;height:52vw;left:0;top:0;margin:-26vw 0 0 -26vw;
+    pointer-events:none;opacity:.55;
+    background:radial-gradient(circle at 50% 50%,rgba(161,211,23,.3),rgba(161,211,23,.09) 40%,rgba(161,211,23,0) 66%);
+  }
+
+  /* ---- the object ---- */
+  .lamp{position:absolute;z-index:6;top:-3vh;width:46vw;left:6vw;
+        transform-origin:50% 0%;will-change:transform}
+  .lamp svg{display:block;width:100%;height:auto;overflow:visible}
+
+  /* ---- edges ---- */
+  .top{position:absolute;left:0;right:0;top:0;height:46px;z-index:5;background:var(--paper);
+       border-bottom:1px solid var(--ink);display:flex;align-items:center;justify-content:space-between;
+       padding:0 3.2vw}
+  .mast{display:flex;align-items:baseline;gap:13px}
+  .no{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:23px;line-height:1;letter-spacing:-.045em}
+  .no em{font-style:normal;color:var(--soft);font-size:11px;letter-spacing:0}
+  .cap{font-size:8.6px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;line-height:1}
+  .cap.dim{color:var(--soft)}
+  .mov{display:flex;gap:18px;align-items:baseline;text-align:right}
+  .mov .cap:first-child{color:var(--indigo)}
+
+  .ticks{position:absolute;left:0;right:0;top:46px;height:14px;z-index:5}
+  .ticks i{position:absolute;top:0;width:1px;height:5px;background:rgba(37,33,49,.45)}
+  .ticks i.ten{height:11px;background:var(--ink);width:1.5px}
+  .ticks i.lit{height:14px;width:3px;background:var(--lime);box-shadow:0 0 0 1px var(--ink)}
+
+  .marks{position:absolute;inset:0;z-index:8;pointer-events:none}
+  .marks b{position:absolute;background:var(--ink)}
+  .marks b.v{width:1px;height:13px}
+  .marks b.h{width:13px;height:1px}
+  .marks .tl.v{left:20px;top:60px}.marks .tl.h{left:12px;top:68px}
+  .marks .tr.v{right:20px;top:60px}.marks .tr.h{right:12px;top:68px}
+  .marks .bl.v{left:20px;bottom:102px}.marks .bl.h{left:12px;bottom:110px}
+  .marks .br.v{right:20px;bottom:102px}.marks .br.h{right:12px;bottom:110px}
+
+
+  /* ---- credits ---- */
+  .credits{
+    position:absolute;left:0;right:0;bottom:6px;z-index:6;background:var(--paper);
+    border-top:1px solid var(--ink);display:grid;grid-template-columns:1.35fr 1fr .78fr;
+  }
+  .credits>div{padding:13px 3.2vw 14px;border-right:1px solid var(--hair);display:flex;flex-direction:column;justify-content:center}
+  .credits>div:last-child{border-right:0}
+  .lead{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(13px,1.3vw,19px);
+        letter-spacing:.005em;text-transform:uppercase;line-height:1.02}
+  .lead em{font-style:normal;color:var(--indigo)}
+  .sub{margin-top:6px}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px}
+  dt{font-size:8.4px;letter-spacing:.3em;text-transform:uppercase;color:var(--soft)}
+  dd{font-size:8.4px;letter-spacing:.24em;text-transform:uppercase;text-align:right;
+     border-bottom:1px dotted var(--hair);padding-bottom:2px}
+  .lit{display:flex;align-items:center;gap:9px;justify-content:flex-end}
+  .lit .dot{width:9px;height:9px;background:var(--lime);box-shadow:0 0 0 1px var(--ink);flex:none}
+  .lit .pct{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(11px,1.05vw,15px);letter-spacing:.05em}
+  .scale{margin-top:8px;height:7px;position:relative;border-bottom:1px solid var(--ink)}
+  .scale i{position:absolute;bottom:0;width:1px;height:4px;background:var(--ink)}
+  .scale i.maj{height:7px}
+  .foot{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--lime);border-top:1px solid var(--ink);z-index:7}
+
+  @media (max-width:760px){
+    .weave i{transform:rotate(-11deg)}
+    .row{font-size:48vw;top:calc(var(--y) * .82vh)}
+    .weave i span:last-child{color:var(--ink);-webkit-text-stroke:0}
+    .disc{width:96vw;height:96vw;left:-16vw;top:calc(44vh - 48vw)}
+    .lamp{width:94vw;left:5vw;top:9vh}
+    .bloom{width:150vw;height:150vw;margin:-75vw 0 0 -75vw;opacity:.5}
+    .top{height:40px;padding:0 5vw}
+    .no{font-size:18px}
+    .no em{font-size:9px}
+    .cap{font-size:7.2px;letter-spacing:.24em}
+    .ticks{top:40px}
+    .credits{grid-template-columns:1fr 1fr}
+    .credits>div{padding:10px 5vw 11px}
+    .credits>div:nth-child(3){display:none}
+    .lead{font-size:11.5px}
+    .sub{margin-top:4px}
+    .marks .tl.v{left:12px;top:50px}.marks .tl.h{left:8px;top:56px}
+    .marks .tr.v{right:12px;top:50px}.marks .tr.h{right:8px;top:56px}
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+  <h1 class="sr">Bearer — a lantern carried through a procession</h1>
+
+  <div class="disc" id="disc" aria-hidden="true"></div>
+
+
+
+  <div class="weave" aria-hidden="true"><i>
+    <span class="row ind" style="--s:4.4;--y:10;--x:-8vw">BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER</span>
+    <span class="row mid" style="--s:36;--y:22;--x:-86vw">BEARER BEARER BEARER</span>
+    <span class="row solid" style="--s:36;--y:46;--x:92vw">BEARER BEARER</span>
+    <span class="row hair2" style="--s:4.4;--y:58;--x:-34vw">BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER</span>
+    <span class="row hair2" style="--s:36;--y:69;--x:-18vw">BEARER BEARER BEARER</span>
+    <span class="row ind" style="--s:4.4;--y:83;--x:-56vw">BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER BEARER</span>
+    <span class="row hair" style="--s:36;--y:90;--x:-62vw">BEARER BEARER BEARER</span>
+  </i></div>
+
+  <div class="bloom" id="bloom" aria-hidden="true"></div>
+
+  <div class="lamp" id="lamp">
+    <svg viewBox="0 0 600 940" aria-hidden="true">
+      <defs>
+        <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse">
+          <circle cx="4.5" cy="4.5" r="1.35" fill="#252131" opacity=".22"/>
+        </pattern>
+        <radialGradient id="halo" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#f7fbe6" stop-opacity=".92"/>
+          <stop offset=".22" stop-color="#dcef9b" stop-opacity=".72"/>
+          <stop offset=".45" stop-color="#a1d317" stop-opacity=".5"/>
+          <stop offset=".64" stop-color="#a1d317" stop-opacity=".28"/>
+          <stop offset="1" stop-color="#a1d317" stop-opacity="0"/>
+        </radialGradient>
+        <clipPath id="paneClip">
+          <path d="M228 650V398Q300 352 372 398V650Z"/>
+        </clipPath>
+
+        <g id="sil">
+          <rect x="292" y="-40" width="16" height="112"/>
+          <path d="M280 52h40v14h-40zM268 66h64l-9 15h-46z"/>
+          <circle cx="300" cy="112" r="34"/>
+          <circle cx="300" cy="112" r="13"/>
+          <path d="M292 138h16v18h-16z"/>
+          <circle cx="300" cy="168" r="15"/>
+          <path d="M293 182h14v24h-14z"/>
+          <path d="M272 206h56v20h-56z"/>
+          <path d="M300 226 166 310 150 300 156 334H444l6-34-16 10z"/>
+          <path d="M282 336h36v20h-36z"/>
+          <path d="M202 356h196v344H202z"/>
+          <path d="M166 700h268l36 46H130z"/>
+          <path d="M148 746h304v26H148z"/>
+          <path d="M262 772h76l-10 34h-56z"/>
+          <path d="M244 806h112l-10 18h-92z"/>
+          <path d="M272 824h56l-8 24 28 30-48 54-48-54 28-30z"/>
+          <circle cx="300" cy="908" r="12"/>
+        </g>
+      </defs>
+
+      <use href="#sil" fill="#e4e2e9" stroke="#e4e2e9" stroke-width="13" stroke-linejoin="round"/>
+      <use href="#sil" fill="#392277" transform="translate(15,11)"/>
+
+      <g fill="#252131">
+        <rect x="292" y="-40" width="16" height="112"/>
+        <path d="M280 52h40v14h-40zM268 66h64l-9 15h-46z"/>
+        <path d="M292 138h16v18h-16z"/>
+        <circle cx="300" cy="168" r="15"/>
+        <path d="M293 182h14v24h-14z"/>
+        <path d="M272 206h56v20h-56z"/>
+        <path d="M300 226 166 310 150 300 156 334H444l6-34-16 10z"/>
+        <path d="M282 336h36v20h-36z"/>
+        <rect x="202" y="356" width="196" height="344"/>
+      </g>
+      <circle cx="300" cy="112" r="26" fill="none" stroke="#252131" stroke-width="9"/>
+
+      <g stroke="#e4e2e9" stroke-opacity=".5" stroke-width="2.1" fill="none">
+        <path d="M300 236 214 322M300 236 258 326M300 236 300 328M300 236 342 326M300 236 386 322"/>
+        <path d="M162 316h276" stroke-opacity=".7"/>
+      </g>
+
+      <!-- casing rules -->
+      <g stroke="#e4e2e9" stroke-opacity=".42" stroke-width="2">
+        <path d="M202 372h196M202 380h196"/>
+      </g>
+      <g fill="#e4e2e9">
+        <circle cx="210" cy="376" r="2.4"/><circle cx="390" cy="376" r="2.4"/>
+      </g>
+
+      <path d="M228 652V398Q300 352 372 398V652" fill="none" stroke="#e4e2e9" stroke-opacity=".5" stroke-width="4"/>
+      <g clip-path="url(#paneClip)">
+        <rect x="224" y="352" width="152" height="300" fill="#392277"/>
+        <rect x="224" y="352" width="152" height="300" fill="url(#dots)"/>
+        <ellipse id="halo" cx="300" cy="552" rx="114" ry="134" fill="url(#halo)" opacity=".9"/>
+        <path d="M287 602h26v50h-26z" fill="#252131" opacity=".7"/>
+        <path d="M287 602h26v5h-26z" fill="#e4e2e9" opacity=".9"/>
+        <path id="flame" fill="#a1d317" d="M-13 0C-22 -30 -10 -48 0 -90 10 -48 22 -30 13 0Z" transform="translate(300,604)"/>
+        <path id="core" fill="#fbfdf0" d="M-6 0C-9 -14 -5 -22 0 -40 5 -22 9 -14 6 0Z" transform="translate(300,604)"/>
+      </g>
+
+      <g fill="none" stroke="#252131">
+        <path d="M228 650V398Q300 352 372 398V650" stroke-width="9"/>
+        <path d="M232 408h136" stroke-width="5"/>
+      </g>
+      <g stroke="#a1d317" stroke-opacity=".65" stroke-width="1.6" fill="none">
+        <path d="M236 416v228M364 416v228"/>
+      </g>
+
+      <!-- base -->
+      <g fill="#252131">
+        <path d="M166 700h268l36 46H130z"/>
+        <path d="M148 746h304v26H148z"/>
+        <path d="M262 772h76l-10 34h-56z"/>
+        <path d="M244 806h112l-10 18h-92z"/>
+        <path d="M272 824h56l-8 24 28 30-48 54-48-54 28-30z"/>
+      </g>
+      <g stroke="#e4e2e9" stroke-opacity=".45" stroke-width="2" fill="none">
+        <path d="M184 716h232M170 728h260M158 760h284"/>
+      </g>
+      <g fill="#e4e2e9" opacity=".85" font-family="Space Grotesk,sans-serif" font-size="15" font-weight="700" letter-spacing="1">
+        <text x="300" y="740" text-anchor="middle">075</text>
+      </g>
+      <circle cx="300" cy="908" r="12" fill="none" stroke="#252131" stroke-width="7"/>
+    </svg>
+  </div>
+
+  <div class="top">
+    <div class="mast">
+      <span class="no">075<em>/100</em></span>
+      <span class="cap">The Hundred</span>
+      <span class="cap dim">Object study</span>
+    </div>
+    <div class="mov">
+      <span class="cap">Film Poster</span>
+    </div>
+  </div>
+
+  <div class="ticks" id="ticks" aria-hidden="true"></div>
+
+  <div class="credits">
+    <div>
+      <div class="lead">A procession<br>in four <em>beats</em></div>
+      <div class="sub cap dim">Lantern · reed · brass</div>
+    </div>
+    <div>
+      <dl>
+        <dt>Paper</dt><dd>Lilac</dd>
+        <dt>Light</dt><dd>Lime</dd>
+        <dt>Shadow</dt><dd>Indigo</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="lit"><span class="dot"></span><span class="pct" id="pct">1 086</span></div>
+      <div class="sub cap dim" style="text-align:right">candles</div>
+      <div class="scale" aria-hidden="true" id="scale"></div>
+    </div>
+  </div>
+
+  <div class="foot" aria-hidden="true"></div>
+
+  <div class="marks" aria-hidden="true">
+    <b class="tl v"></b><b class="tl h"></b>
+    <b class="tr v"></b><b class="tr h"></b>
+    <b class="bl v"></b><b class="bl h"></b>
+    <b class="br v"></b><b class="br h"></b>
+  </div>
+</main>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lamp = document.getElementById('lamp');
+  const bloom = document.getElementById('bloom');
+  const flame = document.getElementById('flame');
+  const core = document.getElementById('core');
+  const halo = document.getElementById('halo');
+  const pct = document.getElementById('pct');
+
+  let rail = '';
+  for (let i = 0; i < 100; i++) {
+    const cls = i + 1 === 75 ? 'lit' : (i + 1) % 10 === 0 ? 'ten' : '';
+    rail += `<i class="${cls}" style="left:calc(${((i + 0.5) / 100) * 100}% - .5px)"></i>`;
+  }
+  document.getElementById('ticks').innerHTML = rail;
+
+  let sc = '';
+  for (let i = 0; i <= 8; i++) {
+    sc += `<i class="${i % 4 === 0 ? 'maj' : ''}" style="left:${(i / 8) * 100}%"></i>`;
+  }
+  document.getElementById('scale').innerHTML = sc;
+
+  let px = 0, pxT = 0, lastMove = -1e9;
+  const t0 = performance.now();
+  addEventListener('pointermove', (e) => {
+    pxT = -((e.clientX / innerWidth) * 2 - 1) * 2.6;
+    lastMove = performance.now();
+  }, { passive: true });
+
+  const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009');
+
+  function frame(now) {
+    const t = (now - t0) / 1000;
+    const active = now - lastMove < 1500;
+
+    const gait = reduce ? 0.6 : Math.sin(t * 1.66) * 1.15 + Math.sin(t * 0.47) * 0.32;
+    px += ((active ? pxT : 0) - px) * (active ? 0.12 : 0.045);
+    const a = gait + px;
+
+    lamp.style.transform = `rotate(${a.toFixed(3)}deg)`;
+
+    const r = lamp.getBoundingClientRect();
+    bloom.style.left = (r.left + r.width * 0.5 + a * 6) + 'px';
+    bloom.style.top = (r.top + r.height * 0.52) + 'px';
+
+    const flick = reduce ? 1 : 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 13.9) * 0.03 + Math.sin(t * 3.3) * 0.035;
+    const sw = reduce ? 0 : Math.sin(t * 4.4) * 6 + Math.sin(t * 9.2) * 2.4;
+    const h = 84 * flick;
+    flame.setAttribute('d', `M-13 0C-22 -28 -10 -45 ${sw.toFixed(1)} -${h.toFixed(1)}C${(10 + sw * 0.5).toFixed(1)} -45 22 -28 13 0Z`);
+    core.setAttribute('d', `M-6 0C-9 -14 -5 -20 ${(sw * 0.6).toFixed(1)} -${(h * 0.44).toFixed(1)}C${(5 + sw * 0.3).toFixed(1)} -20 9 -14 6 0Z`);
+    halo.setAttribute('opacity', (0.72 + Math.sin(t * 5.3) * 0.1 + Math.sin(t * 11.1) * 0.05).toFixed(3));
+
+    if (!reduce) pct.textContent = num(1086 + Math.round(Math.sin(t * 2.1) * 3 + Math.sin(t * 6.7) * 2));
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
