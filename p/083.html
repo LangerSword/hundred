@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>083 — Hunting</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#ead7df;
+    --ink:#321943;
+    --p1:#7714b8;
+    --p2:#22a02f;
+    --hair:rgba(50,25,67,.56);
+    --faint:rgba(50,25,67,.24);
+    --micro:10px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;cursor:crosshair}
+  .sheet{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+  #field{position:absolute;inset:0;display:block;width:100%;height:100%}
+
+  .frame{position:absolute;inset:26px;border:1.3px solid var(--ink);z-index:4;pointer-events:none;
+    box-shadow:0 0 0 4px var(--bg),0 0 0 4.8px var(--faint)}
+  .frame::after{content:"";position:absolute;inset:5px;border:1px solid var(--faint)}
+
+  .ruler{
+    position:absolute;left:26px;right:26px;top:15px;height:6px;z-index:5;pointer-events:none;
+    background-image:
+      repeating-linear-gradient(90deg,var(--hair) 0 1px,transparent 1px 15px),
+      repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 75px);
+    background-size:100% 4px,100% 7px;background-position:0 2px,0 0;background-repeat:no-repeat;
+  }
+
+  /* corner scrollwork */
+  .c{position:absolute;width:186px;height:186px;z-index:5;pointer-events:none}
+  .c svg{width:100%;height:100%;display:block;overflow:visible}
+  .c path{fill:none;stroke:var(--ink);stroke-width:1;stroke-linecap:round}
+  .c .thin{stroke-width:.75;opacity:.5}
+  .c circle{fill:var(--ink)}
+  .c1{left:26px;top:50%;transform:translateY(-50%);width:132px;height:296px}
+  .c2{right:26px;top:50%;transform:translateY(-50%) scaleX(-1);width:132px;height:296px}
+
+  /* oculus */
+  .ocu{position:absolute;left:50%;top:50%;width:min(31vw,42vh);height:calc(min(31vw,42vh)*.84);transform:translate(-50%,-50%);z-index:6;pointer-events:none}
+  .ocu svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .ocu .ring{fill:none;stroke:var(--ink);stroke-width:1.4}
+  .ocu .ring2{fill:none;stroke:var(--ink);stroke-width:.7;opacity:.55}
+  .ocu .bead{fill:var(--ink)}
+  .ocu .lappet{fill:none;stroke:var(--ink);stroke-width:1.1}
+  .ocu .arms path{fill:none;stroke:var(--ink);stroke-width:1;opacity:.38}
+  .ocu .arms path.thin{stroke-width:.8;opacity:.28}
+  .ocu .arms circle{fill:var(--ink)}
+  .read{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em}
+  .rpm{font-family:"Instrument Serif",Georgia,serif;line-height:.84;font-size:calc(min(31vw,42vh)*.235);color:var(--p1);letter-spacing:-.012em}
+  .unit{font-size:9.5px;letter-spacing:.36em;text-transform:uppercase;opacity:.78;padding-left:.36em}
+
+  .micro{font-size:var(--micro);line-height:1.55;letter-spacing:.21em;text-transform:uppercase}
+  .t .rule{display:block;width:32px;height:1px;background:var(--ink);opacity:.55;margin-bottom:9px}
+  .tr .rule,.br .rule{margin-left:auto}
+  .dim{opacity:.7}
+  .t{position:absolute;z-index:8;pointer-events:none}
+  .tl{left:48px;top:48px}
+  .tr{right:48px;top:48px;text-align:right}
+  .bl{left:48px;bottom:44px}
+  .br{right:48px;bottom:46px;text-align:right}
+  .folio{font-family:"Instrument Serif",Georgia,serif;font-size:42px;line-height:1;display:flex;align-items:baseline;gap:.22em}
+  .folio sup{font-family:"Space Grotesk",sans-serif;font-size:9.5px;letter-spacing:.16em;opacity:.7}
+  .mov{color:var(--p1)}
+  .title{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:44px;line-height:1.1}
+
+  .scale{position:relative;width:196px;height:26px;margin-top:10px}
+  .scale .track{position:absolute;left:0;right:0;top:7px;height:9px;border-bottom:1px solid var(--hair)}
+  .scale .track::before{
+    content:"";position:absolute;left:0;right:0;top:0;height:5px;
+    background-image:repeating-linear-gradient(90deg,var(--faint) 0 1px,transparent 1px 10px);
+    background-size:100% 5px;background-repeat:no-repeat;
+  }
+  .scale .track::after{
+    content:"";position:absolute;left:0;right:0;top:0;height:9px;
+    background-image:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 49px);
+    background-size:100% 9px;background-repeat:no-repeat;
+  }
+  .scale .pin{position:absolute;top:-2px;width:1px;height:15px;background:var(--p2)}
+  .scale .pin::before{content:"";position:absolute;left:-3px;top:-4px;width:7px;height:7px;background:var(--p2)}
+  .scale .ends{position:absolute;left:0;right:0;top:19px;display:flex;justify-content:space-between}
+  .scale .ends span{font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;opacity:.62}
+
+  @media (max-width:700px){
+    :root{--micro:9px}
+    .frame{inset:16px}
+    .ruler{left:16px;right:16px;top:8px}
+    .c1{left:16px;width:62px;height:150px}
+    .c2{right:16px;width:62px;height:150px}
+    .ocu{width:min(56vw,26vh);height:calc(min(56vw,26vh)*.86)}
+    .rpm{font-size:calc(min(56vw,26vh)*.23)}
+    .tl{left:32px;top:30px}.tr{right:32px;top:30px}
+    .bl{left:32px;bottom:26px}.br{right:32px;bottom:28px}
+    .folio{font-size:24px}.title{font-size:24px}
+    .scale{width:150px;margin-top:7px}
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="ruler" aria-hidden="true"></div>
+
+  <div class="ocu" aria-hidden="true">
+    <svg viewBox="-200 -168 400 336" preserveAspectRatio="none">
+      <ellipse class="ring" cx="0" cy="0" rx="184" ry="152"/>
+      <ellipse class="ring2" cx="0" cy="0" rx="168" ry="136"/>
+      <g class="bead" id="beads"></g>
+      <g class="arms">
+        <path d="M0,-152 C-46,-142 -118,-96 -184,0"/>
+        <path d="M0,-152 C46,-142 118,-96 184,0"/>
+        <path d="M0,-152 L0,-58"/>
+        <circle cx="0" cy="-152" r="3.2"/>
+      </g>
+      <g class="lappet">
+        <path d="M0,-152 C-9,-160 -22,-168 -25,-179 C-27,-187 -15,-189 -13,-180 C-12,-174 -18,-172 -21,-176"/>
+        <path d="M0,-152 C9,-160 22,-168 25,-179 C27,-187 15,-189 13,-180 C12,-174 18,-172 21,-176"/>
+        <path d="M0,152 C-9,160 -22,168 -25,179 C-27,187 -15,189 -13,180 C-12,174 -18,172 -21,176"/>
+        <path d="M0,152 C9,160 22,168 25,179 C27,187 15,189 13,180 C12,174 18,172 21,176"/>
+        <path d="M-184,0 C-192,-9 -200,-22 -211,-25 C-219,-27 -221,-15 -212,-13 C-206,-12 -204,-18 -208,-21"/>
+        <path d="M-184,0 C-192,9 -200,22 -211,25 C-219,27 -221,15 -212,13 C-206,12 -204,18 -208,21"/>
+        <path d="M184,0 C192,-9 200,-22 211,-25 C219,-27 221,-15 212,-13 C206,-12 204,-18 208,-21"/>
+        <path d="M184,0 C192,9 200,22 211,25 C219,27 221,15 212,13 C206,12 204,18 208,21"/>
+      </g>
+    </svg>
+    <div class="read">
+      <div class="rpm" id="rpm">421</div>
+      <div class="unit">RPM</div>
+    </div>
+  </div>
+
+  <div class="frame" aria-hidden="true"></div>
+
+
+  <div class="c c1" aria-hidden="true"><svg viewBox="0 0 132 296">
+    <path d="M0,148 C40,148 66,120 84,84 C93,66 108,54 122,56 C130,57 133,66 128,72 C123,78 113,74 113,66"/>
+    <path class="thin" d="M0,148 C34,146 56,124 72,94"/>
+    <path d="M0,148 C40,148 66,176 84,212 C93,230 108,242 122,240 C130,239 133,230 128,224 C123,218 113,222 113,230"/>
+    <path class="thin" d="M0,148 C34,150 56,172 72,202"/>
+    <path class="thin" d="M0,148 L16,148"/>
+    <circle cx="113" cy="66" r="2"/>
+    <circle cx="113" cy="230" r="2"/>
+    <circle cx="3" cy="148" r="2.6"/>
+  </svg></div>
+  <div class="c c2" aria-hidden="true"><svg viewBox="0 0 132 296">
+    <path d="M0,148 C40,148 66,120 84,84 C93,66 108,54 122,56 C130,57 133,66 128,72 C123,78 113,74 113,66"/>
+    <path class="thin" d="M0,148 C34,146 56,124 72,94"/>
+    <path d="M0,148 C40,148 66,176 84,212 C93,230 108,242 122,240 C130,239 133,230 128,224 C123,218 113,222 113,230"/>
+    <path class="thin" d="M0,148 C34,150 56,172 72,202"/>
+    <path class="thin" d="M0,148 L16,148"/>
+    <circle cx="113" cy="66" r="2"/>
+    <circle cx="113" cy="230" r="2"/>
+    <circle cx="3" cy="148" r="2.6"/>
+  </svg></div>
+
+  <div class="t tl">
+    <i class="rule"></i>
+    <div class="folio">083<sup>/100</sup></div>
+    <div class="micro dim">The Hundred</div>
+  </div>
+  <div class="t tr">
+    <i class="rule"></i>
+    <div class="micro">Centrifugal governor</div>
+    <div class="micro mov">Baroque Ornament</div>
+  </div>
+  <div class="t bl">
+    <i class="rule"></i>
+    <div class="micro dim">Speed</div>
+    <div class="scale">
+      <div class="track"></div>
+      <div class="pin" id="pin"></div>
+      <div class="ends"><span>Low</span><span>High</span></div>
+    </div>
+  </div>
+  <div class="t br">
+    <i class="rule"></i>
+    <div class="title">Hunting</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const cv = document.getElementById('field');
+  const ctx = cv.getContext('2d');
+  const rpmEl = document.getElementById('rpm');
+  const pinEl = document.getElementById('pin');
+  const beads = document.getElementById('beads');
+  const ocuEl = document.querySelector('.ocu');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const INK = [50, 25, 67];
+  const PUR = [119, 20, 184];
+  const GRN = [34, 160, 47];
+
+
+  let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0, oRx = 0, oRy = 0;
+  let cells = [], live = 0.55, target = 0.55, t0 = performance.now();
+  let pointerActive = false, pAng = -Math.PI / 2, pDist = 0;
+  let ballAng = -Math.PI / 2, ballRad = 0.5;
+
+  const NS = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2;
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('class', 'bead');
+    c.setAttribute('cx', (Math.cos(a) * 158).toFixed(1));
+    c.setAttribute('cy', (Math.sin(a) * 128).toFixed(1));
+    c.setAttribute('r', i % 6 === 0 ? 1.9 : 0.9);
+    beads.appendChild(c);
+  }
+
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  function layout() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = W / 2; cy = H / 2;
+    const portrait = W / H < 0.85;
+    R = portrait ? W * 0.74 : Math.min(H * 0.62, W * 0.46);
+    const oD = portrait ? Math.min(W * 0.47, H * 0.21) : Math.min(W * 0.31, H * 0.42);
+    ocuEl.style.width = oD + 'px';
+    ocuEl.style.height = oD * 0.84 + 'px';
+    oRx = oD / 2; oRy = oD * 0.42;
+    build(); draw();
+  }
+
+  function build() {
+    cells = [];
+    const target = W / H < 0.85 ? 132 : 192;
+    const step = Math.sqrt(Math.PI * R * R / target);
+    const n = Math.ceil((R * 2) / step);
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const x = cx - R + step * (i + 0.5), y = cy - R + step * (j + 0.5);
+        if (Math.hypot(x - cx, y - cy) < R - 1) cells.push({ x, y, step });
+      }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 7);
+    ctx.clip();
+
+    for (const c of cells) {
+      const dx = c.x - cx, dy = c.y - cy;
+      const rr = Math.hypot(dx, dy);
+      const ox = dx / (oRx * 1.04), oy = dy / (oRy * 1.04);
+      if (ox * ox + oy * oy < 1) continue;
+
+      const t = Math.pow(Math.min(1, rr / R), 1.7);
+      const ty0 = ss(0.04, 1.0, c.y / H);
+      const ty = 1 - ty0;
+      const s = Math.max(0, Math.min(1, 0.14 + 0.74 * (0.84 * ty + 0.16 * t) + 0.20 * live));
+      const ang = Math.atan2(dy, dx) + Math.PI / 2;
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(ang);
+
+      const u = c.step * 0.52;
+      const La = u * (1.02 + 0.50 * s);
+      const phi = (12 + 74 * s) * Math.PI / 180;
+      const phi0 = (2.5 + 17 * s) * Math.PI / 180;
+      const py = -La * 0.50;
+
+      const lit = ss(0.62, 0.92, s);
+      const purple = ss(0.25, 0.95, s);
+      const col = [
+        Math.round(INK[0] + (PUR[0] - INK[0]) * purple),
+        Math.round(INK[1] + (PUR[1] - INK[1]) * purple),
+        Math.round(INK[2] + (PUR[2] - INK[2]) * purple)
+      ];
+      ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${(0.46 + 0.34 * s).toFixed(3)})`;
+      ctx.lineWidth = 0.9 + 0.45 * s;
+
+      // swept sector: the arc the balls travel through, filled
+      const sweep = 0.46 * ss(0.10, 0.96, s);
+      if (sweep > 0.02) {
+        const dk = ss(0.55, 1, s);
+        ctx.fillStyle = `rgba(${Math.round(PUR[0] + (INK[0] - PUR[0]) * dk * 0.5)},${Math.round(PUR[1] + (INK[1] - PUR[1]) * dk * 0.5)},${Math.round(PUR[2] + (INK[2] - PUR[2]) * dk * 0.5)},${sweep.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, py);
+        ctx.arc(0, py, La, Math.PI / 2 - phi, Math.PI / 2 + phi);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const k = Math.round(7 + 4 * s);
+      ctx.beginPath();
+      for (let i = 0; i < k; i++) {
+        const a = phi0 + (phi - phi0) * (k === 1 ? 1 : i / (k - 1));
+        const ax = Math.sin(a) * La, ay = py + Math.cos(a) * La;
+        ctx.moveTo(-ax * 0.16, py); ctx.lineTo(-ax, ay);
+        ctx.moveTo(ax * 0.16, py); ctx.lineTo(ax, ay);
+      }
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, py - La * 0.12); ctx.lineTo(0, py + La * 1.06);
+      ctx.stroke();
+
+      const bx = Math.sin(phi) * La, by = py + Math.cos(phi) * La;
+      const rad2 = (0.7 + 2.4 * s) * Math.min(1, c.step / 56);
+      ctx.fillStyle = lit > 0.4 ? 'rgba(234,215,223,1)' : `rgb(${col[0]},${col[1]},${col[2]})`;
+      ctx.beginPath(); ctx.arc(-bx, by, rad2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx, by, rad2, 0, 7); ctx.fill();
+
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // live index: the ball's present position
+    const nA = ballAng;
+    const cA = Math.cos(nA), sA = Math.sin(nA);
+    const rE = (oRx * oRy) / Math.hypot(oRy * cA, oRx * sA);
+    const nR = rE + 52 + (R - rE - 84) * ballRad;
+    ctx.save();
+    ctx.strokeStyle = `rgba(${GRN[0]},${GRN[1]},${GRN[2]},0.9)`;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(cx + cA * (rE + 10), cy + sA * (rE + 10));
+    ctx.lineTo(cx + cA * nR, cy + sA * nR);
+    ctx.stroke();
+    const bx = cx + cA * nR, byy = cy + sA * nR;
+    ctx.fillStyle = `rgb(${GRN[0]},${GRN[1]},${GRN[2]})`;
+    ctx.beginPath(); ctx.arc(bx, byy, 6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ead7df';
+    ctx.beginPath(); ctx.arc(bx, byy, 2.1, 0, 7); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(${INK[0]},${INK[1]},${INK[2]},0.95)`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+    ctx.strokeStyle = `rgba(${INK[0]},${INK[1]},${INK[2]},0.5)`;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.arc(cx, cy, R - 11, 0, 7); ctx.stroke();
+    ctx.beginPath();
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 90) {
+      const major = Math.abs((a / (Math.PI / 6)) % 1) < 0.01;
+      const r0 = R - 11, r1 = R - (major ? 22 : 16);
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function ui() {
+    rpmEl.textContent = Math.round(120 + live * 760);
+    pinEl.style.left = (4 + live * 92).toFixed(1) + '%';
+  }
+
+  let last = 0;
+  function frame(now) {
+    const k = reduce ? 1 : 0.07;
+    live += (target - live) * k;
+    ballAng += (pAng - ballAng) * 0.14;
+    ballRad += (pDist - ballRad) * 0.10;
+    if (now - last > 26) { draw(); ui(); last = now; }
+  }
+
+  function idle(now) {
+    if (reduce || pointerActive) return;
+    target = 0.5 + 0.22 * Math.sin((now - t0) / 3200);
+    pAng = -Math.PI / 2 + 0.5 * Math.sin((now - t0) / 5200);
+    pDist = 0.5 + 0.24 * Math.sin((now - t0) / 3200);
+  }
+
+  addEventListener('pointermove', (e) => {
+    pointerActive = true;
+    const dx = e.clientX - cx, dy = e.clientY - cy;
+    pDist = Math.min(1, Math.hypot(dx, dy) / (R * 0.95));
+    pAng = Math.atan2(dy, dx);
+    target = Math.max(0.04, pDist);
+  });
+  addEventListener('pointerleave', () => { pointerActive = false; });
+  addEventListener('resize', layout);
+
+  layout(); ui();
+  if (reduce) draw();
+  else { const loop = (now) => { idle(now); frame(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+})();
+</script>
+</body>
+</html>
