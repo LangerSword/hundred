@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>028 — Departure Field</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e1dee3;
+    --ink:#242027;
+    --vio:#af6ce5;
+    --brass:#cf9a59;
+    --micro:9.4px;
+    --strip:68px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .plate{position:fixed;inset:0;overflow:hidden}
+  #field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+  .inst{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .micro{font-size:var(--micro);line-height:1.3;letter-spacing:.2em;text-transform:uppercase;font-weight:500}
+
+  /* ---------- header ---------- */
+  .hd{position:absolute;left:24px;top:18px;z-index:6;display:flex;align-items:flex-start;gap:9px;
+      text-shadow:0 0 5px var(--paper),0 0 5px var(--paper),0 0 9px var(--paper)}
+  .hd .no{font-size:29px;font-weight:700;letter-spacing:-.05em;line-height:.84}
+  .hd .suf{font-size:9px;letter-spacing:.12em;font-weight:500;padding-top:2px;opacity:.78}
+  .hd .who{font-size:9px;letter-spacing:.3em;text-transform:uppercase;font-weight:500;opacity:.75;padding-top:3px}
+
+  /* ---------- caption block ---------- */
+  .cap{position:absolute;left:52.4vw;top:64px;z-index:6;width:212px;text-align:left;
+       text-shadow:0 0 5px var(--paper),0 0 5px var(--paper),0 0 9px var(--paper),0 0 14px var(--paper)}
+  .cap .rule{height:2px;background:var(--ink);margin-bottom:9px}
+  .cap h2{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+          font-size:23px;line-height:1;letter-spacing:.004em}
+  .cap .d{margin-top:8px;font-size:9px;line-height:1.7;letter-spacing:.175em;text-transform:uppercase}
+  .cap .fig{margin-top:9px;font-size:8.4px;letter-spacing:.3em;text-transform:uppercase;opacity:.8}
+  .cap .med{margin-top:3px;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:11.5px;opacity:.85}
+
+  /* ---------- numbered callouts ---------- */
+  .co{position:absolute;z-index:5;width:24px;height:24px;display:grid;place-items:center;
+      background:var(--ink);color:var(--brass);border:1px solid var(--brass);
+      font-size:10.5px;font-weight:500}
+
+  /* ---------- plate cartouche ---------- */
+  .cart{position:absolute;right:30px;bottom:calc(var(--strip) + 24px);z-index:6;text-align:right}
+  .cart .r{height:1px;background:var(--ink);opacity:.7;margin-bottom:10px}
+  .cart b{font-size:8.2vw;font-weight:700;letter-spacing:-.06em;line-height:.76;display:block}
+  .cart span{display:block;margin-top:6px;font-size:9px;letter-spacing:.34em;text-transform:uppercase;opacity:.85}
+
+  /* ---------- scale strip ---------- */
+  .strip{position:absolute;left:0;right:0;bottom:0;height:var(--strip);background:var(--ink);z-index:5;color:var(--brass)}
+  .hours{position:absolute;left:0;top:0;width:100%;height:40px}
+  .scalebar{position:absolute;left:24px;bottom:11px;display:flex;align-items:center;gap:8px}
+  .scalebar .blocks{display:flex;height:9px;border:1px solid var(--brass)}
+  .scalebar .blocks i{width:15px;height:100%}
+  .scalebar .blocks i:nth-child(odd){background:var(--brass)}
+  .scalebar .u{font-size:8.4px;letter-spacing:.24em;text-transform:uppercase}
+  .readout{position:absolute;right:22px;bottom:7px;display:flex;align-items:flex-end;gap:7px}
+  .readout .t{font-size:33px;line-height:.8;font-weight:500;letter-spacing:-.035em}
+  .readout .u{font-size:8.4px;letter-spacing:.24em;text-transform:uppercase;padding-bottom:3px;opacity:.85}
+
+  @media (max-width:760px){
+    :root{--micro:8.8px;--strip:58px}
+    .hd{left:0;top:0;padding:12px 22px 10px 15px;background:var(--paper)}
+    .hd .no{font-size:25px}
+    .cap{left:16px;right:auto;top:auto;bottom:calc(var(--strip) + 104px);width:184px}
+    .cap h2{font-size:19px}
+    .cap .d{font-size:8.6px;line-height:1.62;margin-top:6px}
+    .cap .fig{font-size:7.8px;margin-top:7px}
+    .cap .med{font-size:10px}
+    .co{width:21px;height:21px;font-size:9.5px}
+    .scalebar{left:15px;bottom:8px}
+    .scalebar .blocks i{width:11px}
+    .cart{right:16px;bottom:calc(var(--strip) + 80px)}
+    .cart b{font-size:13vw}
+    .readout{right:13px;bottom:5px}
+    .readout .t{font-size:24px}
+  }
+</style>
+</head>
+<body>
+<main class="plate" id="plate">
+  <h1 class="sr">Departure field: a timetabled day, carved.</h1>
+  <canvas id="field" aria-hidden="true"></canvas>
+  <svg class="inst" id="inst" aria-hidden="true"></svg>
+
+  <div class="hd">
+    <div class="no">028</div>
+    <div class="suf">/ 100</div>
+    <span class="who">The Hundred</span>
+  </div>
+
+  <div class="cap">
+    <div class="rule"></div>
+    <h2>Departure field</h2>
+    <div class="d">Services per hour<br>six platforms<br>05:00 &#8212; 24:00</div>
+    <div class="fig">Fig. 1</div>
+    <div class="med">Woodcut, two blocks</div>
+  </div>
+
+  <div class="cart" aria-hidden="true">
+    <div class="r"></div>
+    <b>XXVIII</b>
+    <span>Pl.</span>
+  </div>
+
+  <div class="strip" aria-hidden="true">
+    <svg class="hours" id="hours"></svg>
+    <div class="scalebar">
+      <span class="u">0</span>
+      <span class="blocks" id="blocks"></span>
+      <span class="u">60 min</span>
+    </div>
+    <div class="readout"><span class="t" id="rt">07:12</span><span class="u">hr</span></div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const PAPER = '#e1dee3', INK = '#242027', VIO = '#af6ce5', BRASS = '#cf9a59';
+  const TAU = Math.PI * 2;
+  const cv = document.getElementById('field');
+  const ctx = cv.getContext('2d');
+  const inst = document.getElementById('inst');
+  const hoursEl = document.getElementById('hours');
+  const rt = document.getElementById('rt');
+  const plateEl = document.getElementById('plate');
+
+  const stripH = () => (innerWidth <= 760 ? 58 : 68);
+  let W = 0, H = 0, FH = 0, dpr = 1, mobile = false;
+
+  /* ---------- the day, as a surface ---------- */
+  const PEAKS_D = [
+    [0.075, 0.720, 1.16, 0.150, 0.300],
+    [0.300, 0.960, 0.58, 0.090, 0.180],
+    [0.430, 0.560, 0.40, 0.070, 0.150],
+    [0.790, 0.400, 0.56, 0.070, 0.150],
+    [0.930, 0.270, 0.24, 0.052, 0.080]
+  ];
+  const HOLES_D = [[0.540, 0.860, -0.22, 0.035, 0.075]];
+  const PEAKS_M = [
+    [0.350, 0.165, 1.05, 0.235, 0.075],
+    [0.790, 0.255, 0.40, 0.100, 0.040],
+    [0.285, 0.350, 0.44, 0.140, 0.058],
+    [0.700, 0.445, 0.36, 0.120, 0.050],
+    [0.360, 0.600, 0.32, 0.135, 0.050]
+  ];
+  const HOLES_M = [[0.640, 0.345, -0.16, 0.040, 0.024]];
+
+  let peaks = PEAKS_D, holes = HOLES_D;
+
+  function f(u, v) {
+    let d = 0;
+    for (let i = 0; i < peaks.length; i++) {
+      const p = peaks[i], du = u - p[0], dv = v - p[1];
+      d += p[2] * Math.exp(-(du * du / (2 * p[3] * p[3]) + dv * dv / (2 * p[4] * p[4])));
+    }
+    for (let i = 0; i < holes.length; i++) {
+      const p = holes[i], du = u - p[0], dv = v - p[1];
+      d += p[2] * Math.exp(-(du * du / (2 * p[3] * p[3]) + dv * dv / (2 * p[4] * p[4])));
+    }
+    if (d < 0) d = 0;
+    d *= 1 + 0.05 * Math.sin(v * 9.4 + u * 6.2) + 0.024 * Math.sin(u * 47 + v * 21);
+    return d;
+  }
+
+  const T = [0.16, 0.46, 0.74];   // hachure field / hatched band / solid core
+
+  function toneAt(u, v) {
+    const d = f(u, v);
+    return d >= T[2] ? 3 : d >= T[1] ? 2 : d >= T[0] ? 1 : 0;
+  }
+
+  /* ---------- grid + contours ---------- */
+  const NX = 380, NY = 210;
+  let grid = null;
+  function buildGrid() {
+    grid = new Float32Array((NX + 1) * (NY + 1));
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) grid[j * (NX + 1) + i] = f(i / NX, j / NY);
+  }
+
+  const EDGE_PAIRS = [[], [3, 2], [2, 1], [3, 1], [0, 1], [0, 1, 3, 2], [0, 2], [0, 3],
+                      [0, 3], [0, 2], [0, 1, 3, 2], [0, 1], [3, 1], [2, 1], [3, 2], []];
+  function contour(t) {
+    const p = new Path2D();
+    const ix = W / NX, iy = FH / NY;
+    const val = (i, j) => grid[j * (NX + 1) + i];
+    const ex = [0, 0, 0, 0], ey = [0, 0, 0, 0];
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const a = val(i, j), b = val(i + 1, j), c = val(i + 1, j + 1), d = val(i, j + 1);
+      let idx = 0;
+      if (a > t) idx |= 8; if (b > t) idx |= 4; if (c > t) idx |= 2; if (d > t) idx |= 1;
+      const pair = EDGE_PAIRS[idx];
+      if (!pair.length) continue;
+      const x0 = i * ix, y0 = j * iy, x1 = x0 + ix, y1 = y0 + iy;
+      ex[0] = x0 + ix * (t - a) / (b - a); ey[0] = y0;
+      ex[1] = x1; ey[1] = y0 + iy * (t - b) / (c - b);
+      ex[2] = x0 + ix * (t - d) / (c - d); ey[2] = y1;
+      ex[3] = x0; ey[3] = y0 + iy * (t - a) / (d - a);
+      for (let k = 0; k < pair.length; k += 2) {
+        p.moveTo(ex[pair[k]], ey[pair[k]]);
+        p.lineTo(ex[pair[k + 1]], ey[pair[k + 1]]);
+      }
+    }
+    return p;
+  }
+
+  /* ---------- draw the plate ---------- */
+  const LEVELS = mobile ? 22 : 28;
+
+  function rowCrossings(yPx, t) {
+    const fy = (yPx / FH) * NY;
+    let j = Math.floor(fy); if (j > NY - 1) j = NY - 1;
+    const ty = fy - j, r0 = j * (NX + 1), r1 = (j + 1) * (NX + 1);
+    const out = [];
+    if ((grid[r0] + (grid[r1] - grid[r0]) * ty) > t) out.push(0);
+    for (let i = 0; i < NX; i++) {
+      const a = grid[r0 + i] + (grid[r1 + i] - grid[r0 + i]) * ty;
+      const b = grid[r0 + i + 1] + (grid[r1 + i + 1] - grid[r0 + i + 1]) * ty;
+      if ((a < t) !== (b < t)) out.push((i + (t - a) / (b - a)) / NX * W);
+    }
+    if ((grid[r0 + NX] + (grid[r1 + NX] - grid[r0 + NX]) * ty) > t) out.push(W);
+    return out;
+  }
+
+  function spanPath(t) {
+    const p = new Path2D();
+    for (let y = 0; y < FH; y++) {
+      const xs = rowCrossings(y, t);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const a = Math.max(0, xs[k]), b = Math.min(W, xs[k + 1]);
+        if (b > a) p.rect(a, y, b - a, 1);
+      }
+    }
+    return p;
+  }
+
+  function drawField() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    for (let i = 0; i < (mobile ? 1800 : 4200); i++) {
+      ctx.globalAlpha = 0.05 + Math.random() * 0.09;
+      ctx.fillStyle = Math.random() < 0.5 ? INK : '#ffffff';
+      ctx.fillRect(Math.random() * W, Math.random() * FH, 1, Math.random() < 0.2 ? 3 : 1);
+    }
+    ctx.restore();
+
+    buildGrid();
+
+    // register ticks along the head and foot of the plate
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    for (let m = 0; m <= 19 * 60; m += 15) {
+      const x = Math.round((m / (19 * 60)) * W) + .5;
+      const big = m % 60 === 0;
+      ctx.moveTo(x, 0); ctx.lineTo(x, big ? 9 : 4);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // ruled measurement field
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let h = 0; h <= 19; h++) {
+      const x = Math.round((h / 19) * W) + .5;
+      ctx.moveTo(x, 0); ctx.lineTo(x, FH);
+    }
+    for (let r = 0; r < 6; r++) {
+      const y = Math.round((0.10 + r * 0.163) * FH) + .5;
+      ctx.moveTo(0, y); ctx.lineTo(W, y);
+    }
+    ctx.globalAlpha = 0.20;
+    ctx.stroke();
+    ctx.globalAlpha = 0.42;
+    ctx.beginPath();
+    for (let h = 0; h <= 19; h += 3) {
+      const x = Math.round((h / 19) * W) + .5;
+      ctx.moveTo(x, 0); ctx.lineTo(x, FH);
+    }
+    ctx.lineWidth = 1.7;
+    ctx.stroke();
+    ctx.restore();
+
+    const step = 1.06 / (LEVELS + 1);
+    ctx.lineCap = 'round';
+    for (let i = 1; i <= LEVELS; i++) {
+      const heavy = i % 5 === 0;
+      ctx.strokeStyle = INK;
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = heavy ? (mobile ? 2.4 : 3) : (mobile ? 1.15 : 1.45);
+      ctx.stroke(contour(i * step));
+    }
+
+    // violet: the second block prints the middle interval, out of register
+    const mid = spanPath(T[1]);
+    ctx.save();
+    ctx.translate(mobile ? 6 : 9, mobile ? 5 : 7);
+    ctx.fillStyle = VIO;
+    ctx.globalAlpha = 0.92;
+    ctx.fill(mid);
+    ctx.restore();
+
+    // hatched band
+    ctx.save();
+    ctx.clip(mid);
+    const diag = Math.hypot(W, FH) * 1.1;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    for (let k = -diag; k < diag; k += 5.2 * (0.9 + Math.random() * 0.2)) {
+      const ox = W / 2 + Math.cos(-Math.PI / 4) * k, oy = FH / 2 + Math.sin(-Math.PI / 4) * k;
+      const ex = Math.sin(Math.PI / 4) * diag, ey = Math.cos(Math.PI / 4) * diag;
+      ctx.beginPath();
+      ctx.moveTo(ox - ex, oy - ey);
+      ctx.quadraticCurveTo(ox + (Math.random() - 0.5) * 2, oy + (Math.random() - 0.5) * 2, ox + ex, oy + ey);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // solid core
+    const core = spanPath(T[2]);
+    ctx.save();
+    ctx.fillStyle = INK;
+    ctx.fill(core);
+    ctx.restore();
+
+    ctx.save();
+    ctx.clip(core);
+    ctx.strokeStyle = PAPER;
+    let yy = 0;
+    while (yy < FH) {
+      yy += 18 + Math.random() * 46;
+      ctx.globalAlpha = 0.03 + Math.random() * 0.05;
+      ctx.lineWidth = 1 + Math.random() * 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-10, yy);
+      for (let x = 0; x <= W + 40; x += 60) ctx.lineTo(x, yy + Math.sin(x * 0.004 + yy * 0.05) * 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // the services themselves, carved out of the core on a five-minute rhythm
+    ctx.save();
+    ctx.clip(core);
+    ctx.fillStyle = PAPER;
+    const rhythm = mobile ? 12 : 10;
+    for (let m = 0; m <= 19 * 60; m += rhythm) {
+      const x = (m / (19 * 60)) * W;
+      for (let r = 0; r < 6; r++) {
+        const vy = 0.10 + r * 0.163;
+        if (f(x / W, vy) < T[2]) continue;
+        ctx.globalAlpha = 0.72;
+        ctx.fillRect(x, vy * FH - FH * 0.028, 1.6, FH * 0.056);
+        if (f(x / W, vy + 0.055) >= T[2]) {
+          ctx.globalAlpha = 0.42;
+          ctx.fillRect(x, vy * FH + FH * 0.052, 1.4, FH * 0.03);
+        }
+      }
+    }
+    ctx.restore();
+
+    // grain in the ink
+    ctx.save();
+    ctx.clip(core);
+    ctx.fillStyle = PAPER;
+    for (let i = 0; i < (mobile ? 700 : 1600); i++) {
+      ctx.globalAlpha = 0.1 + Math.random() * 0.14;
+      ctx.fillRect(Math.random() * W, Math.random() * FH, 1, 1);
+    }
+    ctx.restore();
+  }
+
+  /* ---------- apparatus ---------- */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let probeU = 0.62, targetU = 0.62, probeActive = false;
+
+  let leaders = [];
+  const summit = { u: 0.1, v: 0.64 };
+  const summit2 = { u: 0.79, v: 0.40 };
+
+  function buildCallouts() {
+    plateEl.querySelectorAll('.co').forEach(e => e.remove());
+    leaders = [];
+    const items = mobile
+      ? [{ n: 1, u: summit.u - 0.075, v: summit.v - 0.175, tx: summit.u, ty: summit.v, dot: true },
+         { n: 3, u: summit2.u + 0.070, v: summit2.v + 0.150, tx: summit2.u, ty: summit2.v, dot: true }]
+      : [{ n: 1, u: 0.062, v: 0.275, tx: summit.u, ty: summit.v, dot: true },
+         { n: 2, u: 0.470, v: 0.745, tx: 0.452, ty: 0.700, dot: false },
+         { n: 3, u: summit2.u + 0.062, v: summit2.v + 0.155, tx: summit2.u, ty: summit2.v, dot: true }];
+    for (const c of items) {
+      const el = document.createElement('div');
+      el.className = 'co';
+      el.innerHTML = '<span>' + c.n + '</span>';
+      const px = c.u * W, py = c.v * FH;
+      el.style.left = Math.round(px - 12) + 'px';
+      el.style.top = Math.round(py - 12) + 'px';
+      plateEl.appendChild(el);
+      leaders.push({ el, tx: c.tx * W, ty: c.ty * FH, dot: c.dot });
+    }
+  }
+
+  function svgEl(name, attrs) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function drawAxis() {
+    hoursEl.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    let dMinor = '', dMajor = '';
+    const totalMin = 19 * 60;
+    for (let m = 0; m <= totalMin; m += 10) {
+      const x = (m / totalMin) * W;
+      if (m % 60 === 0) dMajor += `M${x.toFixed(1)} 26 v20 `;
+      else dMinor += `M${x.toFixed(1)} 38 v8 `;
+    }
+    frag.appendChild(svgEl('path', { stroke: BRASS, 'stroke-width': 1, d: dMinor }));
+    frag.appendChild(svgEl('path', { stroke: BRASS, 'stroke-width': 1, d: dMajor }));
+    hoursEl.appendChild(frag);
+    const labels = mobile ? [5, 12, 19, 24] : [5, 8, 11, 14, 17, 20, 24];
+    for (const h of labels) {
+      const x = ((h - 5) / 19) * W;
+      const t = svgEl('text', {
+        x: h === 24 ? x - 3 : x, y: 19,
+        'text-anchor': h === 5 ? 'start' : (h === 24 ? 'end' : 'middle'),
+        fill: BRASS, 'font-size': mobile ? 8.5 : 11, 'letter-spacing': '0.12em',
+        'font-family': 'Space Grotesk, sans-serif', 'font-weight': 500
+      });
+      t.textContent = String(h).padStart(2, '0');
+      hoursEl.appendChild(t);
+    }
+  }
+
+  function drawInst() {
+    inst.innerHTML = '';
+    const sx = Math.round(probeU * W) + .5;
+
+    // leader lines
+    for (const l of leaders) {
+      const r = l.el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const dx = l.tx - cx, dy = l.ty - cy, len = Math.hypot(dx, dy) || 1;
+      const x0 = cx + dx / len * 14, y0 = cy + dy / len * 14;
+      const kx = x0 + dx * 0.6;
+      inst.appendChild(svgEl('path', {
+        d: `M${x0} ${y0} L${kx} ${y0} L${l.tx} ${l.ty}`,
+        fill: 'none', stroke: BRASS, 'stroke-width': 1
+      }));
+      if (!l.dot) inst.appendChild(svgEl('circle', { cx: l.tx, cy: l.ty, r: 6.5, fill: 'none', stroke: BRASS, 'stroke-width': .9 }));
+      inst.appendChild(svgEl('circle', { cx: l.tx, cy: l.ty, r: 1.8, fill: BRASS }));
+    }
+
+    // surveyed points on the two summits
+    for (const st of [summit, summit2]) {
+      const tx = st.u * W, ty = st.v * FH;
+      inst.appendChild(svgEl('path', { d: `M${tx - 13} ${ty} h26 M${tx} ${ty - 13} v26`, stroke: BRASS, 'stroke-width': .9, 'stroke-opacity': .9 }));
+      inst.appendChild(svgEl('circle', { cx: tx, cy: ty, r: 7, fill: 'none', stroke: BRASS, 'stroke-width': 1.1 }));
+      inst.appendChild(svgEl('circle', { cx: tx, cy: ty, r: 1.5, fill: BRASS }));
+    }
+
+    // the calliper: a plumb line dropped through the plate
+    inst.appendChild(svgEl('path', {
+      d: `M${sx} -1 V${FH + 1}`, stroke: BRASS, 'stroke-width': 1, 'stroke-opacity': .95
+    }));
+    inst.appendChild(svgEl('path', { d: `M${sx - 4} 0 h8 l-4 7 z`, fill: BRASS }));
+
+    // where it cuts the index lines, it marks them
+    const u = probeU, step = 1.02 / (LEVELS + 1);
+    let prev = f(u, 0);
+    for (let k = 1; k <= 300; k++) {
+      const v = k / 300, cur = f(u, v);
+      for (let i = 1; i <= LEVELS; i++) {
+        if (i % 5) continue;
+        const t = i * step;
+        if ((prev < t) !== (cur < t)) {
+          const vv = v - (cur - t) / (cur - prev) / 300;
+          const y = vv * FH;
+          inst.appendChild(svgEl('path', {
+            d: `M${sx} ${y - 3.8} l3.6 3.8 l-3.6 3.8 l-3.6 -3.8 z`, fill: BRASS
+          }));
+        }
+      }
+      prev = cur;
+    }
+
+    const mins = Math.round((5 + u * 19) * 12) * 5;
+    const hh = Math.floor(mins / 60) % 24, mm = mins % 60;
+    rt.textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  }
+
+  function layout() {
+    mobile = innerWidth <= 760;
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight; FH = H - stripH();
+    peaks = mobile ? PEAKS_M : PEAKS_D;
+    holes = mobile ? HOLES_M : HOLES_D;
+    document.documentElement.style.setProperty('--strip', stripH() + 'px');
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    drawField();
+    const findMax = (u0, u1, v0, v1) => {
+      let bd = -1, bu = 0, bv = 0;
+      for (let i = 0; i <= 96; i++) for (let j = 0; j <= 64; j++) {
+        const uu = u0 + (u1 - u0) * i / 96, vv = v0 + (v1 - v0) * j / 64, dd = f(uu, vv);
+        if (dd > bd) { bd = dd; bu = uu; bv = vv; }
+      }
+      return { u: bu, v: bv };
+    };
+    const s1 = findMax(0.02, 0.36, 0.35, 0.98);
+    const s2 = findMax(0.66, 0.94, 0.16, 0.62);
+    summit.u = s1.u; summit.v = s1.v;
+    summit2.u = s2.u; summit2.v = s2.v;
+    buildCallouts();
+    drawAxis();
+    drawInst();
+  }
+
+  document.getElementById('blocks').innerHTML = Array.from({ length: 6 }, () => '<i></i>').join('');
+
+  let t0 = performance.now(), lastMove = -1e9;
+  function frame(now) {
+    if (!reduce) {
+      if (now - lastMove > 2800 && !probeActive) {
+        targetU = 0.10 + 0.82 * (0.5 - 0.5 * Math.cos((now - t0) / 12000 * TAU));
+      }
+      const d = targetU - probeU;
+      if (Math.abs(d) > 0.0002) { probeU += d * 0.09; drawInst(); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', (e) => {
+    targetU = Math.max(0.004, Math.min(0.996, e.clientX / W));
+    probeActive = true; lastMove = performance.now();
+    if (Math.abs(targetU - probeU) > 0.0004) { probeU += (targetU - probeU) * 0.4; drawInst(); }
+  }, { passive: true });
+  addEventListener('pointerdown', () => { probeActive = true; lastMove = performance.now(); }, { passive: true });
+  addEventListener('pointerup', () => { probeActive = false; }, { passive: true });
+
+  let rTo;
+  addEventListener('resize', () => { clearTimeout(rTo); rTo = setTimeout(layout, 130); });
+  document.fonts.ready.then(() => { layout(); t0 = performance.now(); });
+  layout();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
