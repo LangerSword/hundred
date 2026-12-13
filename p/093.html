@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>093 — Squall Line</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#e2e5e9;
+    --ink:#212831;
+    --amber:#d37917;
+    --steel:#224b77;
+    --micro:9px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .lab{position:absolute;z-index:5;font-size:var(--micro);line-height:1;letter-spacing:.24em;text-transform:uppercase;font-weight:500;white-space:nowrap}
+  .folio{display:flex;align-items:baseline;gap:7px}
+  .folio b{font-size:30px;letter-spacing:-.02em;font-weight:700}
+  .folio span{letter-spacing:.1em;color:var(--steel)}
+  .folio em{font-style:normal;margin-right:4px;letter-spacing:.24em}
+
+  .slot{position:absolute;left:0;right:0;top:50.5vh;height:8.3vh;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 26px;pointer-events:none}
+  .slot .lab{position:static}
+  .slot .lead{display:flex;flex-direction:column;gap:9px}
+  .block{left:26px;bottom:34px;display:flex;flex-direction:column;align-items:flex-start}
+  .ttl{font-size:19px;letter-spacing:.30em;font-weight:500}
+  .mov{font-size:8.5px;letter-spacing:.32em;color:var(--steel)}
+
+
+  .key{display:flex;align-items:flex-end;gap:9px;letter-spacing:.2em}
+  .key .ramp{display:flex;align-items:flex-end;gap:5px;height:16px}
+  .key .ramp u{display:block;background:var(--ink);text-decoration:none;transform:rotate(45deg)}
+  .key .chip{display:flex;align-items:center;gap:6px;margin-left:9px}
+  .key .chip u{display:block;width:9px;height:9px;background:var(--amber);transform:rotate(45deg);text-decoration:none}
+  .key small{font-size:8px;letter-spacing:.2em;color:var(--steel)}
+
+  .scale{right:26px;bottom:38px}
+  .scalewrap{display:flex;align-items:flex-end;gap:10px}
+  .scalewrap span{font-size:8px;letter-spacing:.22em;color:var(--steel)}
+  .scalewrap .bar{width:96px;height:5px;border-left:1px solid var(--ink);border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;align-items:flex-end}
+  .scalewrap .bar i{display:block;width:1px;height:5px;background:var(--ink)}
+
+
+  .cm{position:absolute;width:15px;height:15px;z-index:6;pointer-events:none}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--ink)}
+  .cm::before{width:15px;height:1.5px}.cm::after{width:1.5px;height:15px}
+  .cm.tl{left:12px;top:12px}.cm.tr{right:12px;top:12px}
+  .cm.bl{left:12px;bottom:12px}.cm.br{right:12px;bottom:12px}
+  .cm.tl::before,.cm.tl::after{left:0;top:0}
+  .cm.tr::before,.cm.tr::after{right:0;top:0}
+  .cm.bl::before,.cm.bl::after{left:0;bottom:0}
+  .cm.br::before,.cm.br::after{right:0;bottom:0}
+
+  @media (max-width:720px){
+    :root{--micro:8.5px}
+
+    .folio b{font-size:22px}
+    .block{left:16px;bottom:20px}
+.slot{padding:0 16px}
+    .slot .lead{gap:6px}
+    .ttl{font-size:12px;letter-spacing:.24em}
+    .mov{font-size:7.5px;letter-spacing:.24em}
+
+    .key .ramp{gap:4px}
+    .key .chip u{width:8px;height:8px}
+    .scale{display:none}
+    .cm{width:11px;height:11px}.cm::before{width:11px}.cm::after{height:11px}
+  }
+</style>
+</head>
+<body>
+<main class="page" aria-label="Squall line — a screened radar plate of one bowing line">
+  <h1 class="sr">Squall line: a screened radar plate of a bowing line and its gust front</h1>
+  <canvas id="f" aria-hidden="true"></canvas>
+
+  <div class="slot">
+    <div class="lab lead"><div class="ttl">Squall Line</div><div class="mov">Data Graphic</div></div>
+    <div class="lab folio"><em>The Hundred</em><b>093</b><span>/ 100</span></div>
+  </div>
+
+  <div class="lab block">
+    <div class="key">
+      <span class="ramp" id="ramp"></span>
+      <small>12</small><small>48</small><small>dBZ</small>
+      <span class="chip"><u></u><small>Gust</small></span>
+    </div>
+  </div>
+
+  <div class="lab scale">
+    <div class="scalewrap"><span>40 km</span><div class="bar"><i></i><i></i><i></i><i></i></div></div>
+  </div>
+
+  <div class="cm tl"></div><div class="cm tr"></div><div class="cm bl"></div><div class="cm br"></div>
+</main>
+
+<script>
+(() => {
+  const BG = '#e2e5e9', INK = '#212831', AMBER = '#d37917', STEEL = '#224b77';
+  const cv = document.getElementById('f');
+  const ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 0, H = 0, DPR = 1, cols = 0, rows = 0, cw = 0, ch = 0;
+  let RX = 0, RY = 0;
+  let t0 = performance.now();
+  const ptr = { x: -1e5, y: -1e5, amp: 0, has: false };
+
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const hash = (i, j) => { const s = Math.sin(i * 127.13 + j * 311.71) * 43758.5453; return s - Math.floor(s); };
+
+  /* the line: a wall of echo whose base bows forward across the page */
+  const baseY = (u) => 0.215 + 0.205 * u + 0.175 * Math.sin(Math.PI * clamp(u * 1.02, 0, 1))
+    + 0.020 * Math.sin(u * 13.0 + 0.7);
+  const SLOT_A = 0.505, SLOT_B = 0.588;
+
+  const reflect = (x, y, t) => {
+    const u = x / W;
+    const b = baseY(u) * H;
+    const lump = 0.90 + 0.14 * Math.sin(x * 0.0105 + Math.sin(y * 0.008) * 1.9)
+      + 0.09 * Math.sin(y * 0.017 - x * 0.0035) + 0.05 * Math.sin((x + y) * 0.031);
+    let z = 49 * smooth(b + H * 0.010, b - H * 0.030, y) * lump;
+    /* light echo drifting ahead of the gust front */
+    if (y > b) z = Math.max(z, 22 * Math.exp(-(y - b) / (H * 0.19)) * (0.80 + 0.20 * Math.sin(x * 0.0095 - 0.4)));
+    return z;
+  };
+
+  const layout = () => {
+    W = innerWidth; H = innerHeight;
+    DPR = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    const p = clamp(Math.min(W, H) / 9.2, 38, 76);
+    cols = Math.max(5, Math.round(W / p));
+    rows = Math.max(5, Math.round(H / p));
+    while (cols * rows > 200) { if (cols > rows) cols--; else rows--; }
+    cw = W / cols; ch = H / rows;
+    RX = W * 0.045; RY = H * 1.16;
+  };
+
+  const draw = (now) => {
+    const t = (now - t0) / 1000;
+    ptr.amp = ptr.has ? (reduce ? 0.9 : 0.7 + 0.3 * Math.sin(t * 1.2)) : 0;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, W, H);
+
+    /* the cell grid: 198 frames, legible only where the field is calm */
+    ctx.strokeStyle = 'rgba(33,40,49,.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 1; i < cols; i++) { ctx.moveTo(i * cw + 0.5, 0); ctx.lineTo(i * cw + 0.5, H); }
+    for (let j = 1; j < rows; j++) { ctx.moveTo(0, j * ch + 0.5); ctx.lineTo(W, j * ch + 0.5); }
+    ctx.stroke();
+
+    /* one screen: a slash per mark, its length is the reflectivity */
+    const step = Math.max(9, Math.round(Math.min(cw, ch) / 6));
+    const ink = new Path2D(), grey = new Path2D(), rain = new Path2D();
+    const amber = [];
+    const ang = -1.02;
+
+    for (let y = step * 0.5; y < H + step; y += step) {
+      for (let x = step * 0.5; x < W + step; x += step) {
+        const b = baseY(x / W) * H;
+        let c = 0;
+        if (y < b) {
+          c = clamp((reflect(x, y, t) - 10) / 42, 0, 1);
+        } else {
+          c = 0;
+        }
+        const env = smooth(0.0, 0.30, x / W) * smooth(1.0, 0.82, x / W);
+        const rr = y > b + step * 0.4 ? Math.exp(-(y - b - step * 0.4) / (H * 0.16)) * env : 0;
+        const inSlot = y > H * SLOT_A && y < H * SLOT_B;
+
+        if (inSlot) continue;
+
+        if (rr > 0.035) {
+          const L = step * (0.45 + 1.9 * rr) * (0.35 + 0.95 * hash(Math.round(x), Math.round(y + (rr > 0.5 ? 7 : 3)))) * clamp(rr * 2.4, 0, 1);
+          const jx = (hash(Math.round(x / step), Math.round(y / step)) - 0.5) * step * 0.55;
+          rain.moveTo(x + jx, y - L * 0.5);
+          rain.lineTo(x + jx, y + L * 0.5);
+          continue;
+        }
+        if (c < 0.05) continue;
+        const L = step * (0.22 + 1.72 * Math.pow(c, 1.45));
+        const a = ang - 0.26 * (y / H) + 0.20 * (x / W);
+        const ux = Math.cos(a) * L, uy = Math.sin(a) * L;
+        (c > 0.45 ? ink : grey).moveTo(x - ux, y - uy), (c > 0.45 ? ink : grey).lineTo(x + ux, y + uy);
+
+      }
+    }
+
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(33,40,49,.62)';
+    ctx.stroke(grey);
+    ctx.lineWidth = 2.3;
+    ctx.strokeStyle = INK;
+    ctx.stroke(ink);
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = STEEL;
+    ctx.globalAlpha = 0.9;
+    ctx.stroke(rain);
+    ctx.globalAlpha = 1;
+
+    /* radar plate: range rings and a bearing spoke, knocked out of the ink */
+    ctx.strokeStyle = 'rgba(33,40,49,.22)';
+    ctx.lineWidth = 0.9;
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    for (let k = 1; k <= 4; k++) {
+      const r = H * (0.24 + k * 0.30);
+      ctx.moveTo(RX + r, RY);
+      ctx.arc(RX, RY, r, -Math.PI / 2, 0.10);
+    }
+    for (const a of [-1.30, -1.12, -0.92]) {
+      ctx.moveTo(RX + Math.cos(a) * H * 0.30, RY + Math.sin(a) * H * 0.30);
+      ctx.lineTo(RX + Math.cos(a) * H * 2.1, RY + Math.sin(a) * H * 2.1);
+    }
+    ctx.stroke();
+    /* ticks riding one ring */
+    ctx.beginPath();
+    for (let a = -1.45; a < 0.02; a += 0.035) {
+      const r = H * 1.44;
+      const cx = RX + Math.cos(a) * r, cy = RY + Math.sin(a) * r;
+      ctx.moveTo(cx - 2.4, cy - 2.4); ctx.lineTo(cx + 2.4, cy + 2.4);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    /* gust front: the advancing edge of the line, one warm ink */
+    ctx.strokeStyle = 'rgba(33,40,49,.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let px = 0; px <= W; px += 6) {
+      const py = baseY(px / W) * H + step * 0.28;
+      if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    /* the slot: clear air cut through the echo, bounded by two rules */
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, H * SLOT_A, W, H * (SLOT_B - SLOT_A));
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, H * SLOT_A + 0.5); ctx.lineTo(W, H * SLOT_A + 0.5);
+    ctx.moveTo(0, H * SLOT_B - 0.5); ctx.lineTo(W, H * SLOT_B - 0.5);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(34,75,119,.9)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 8; x < W; x += 24) {
+      const yb = H * SLOT_B - 1;
+      const long = Math.round((x - 8) / 24) % 5 === 0;
+      ctx.moveTo(x + 0.5, yb); ctx.lineTo(x + 0.5, yb - (long ? 7 : 3.5));
+    }
+    ctx.stroke();
+
+    /* measuring corner: a plate rule closing the open quarter */
+    ctx.strokeStyle = 'rgba(33,40,49,.55)';
+    ctx.lineWidth = 1;
+    const FR = 26, FY = H - FR;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.62, FY + 0.5); ctx.lineTo(W - FR + 0.5, FY + 0.5);
+    ctx.moveTo(W - FR + 0.5, FY); ctx.lineTo(W - FR + 0.5, H * SLOT_B);
+    for (let x = W - FR - 12; x > W * 0.62; x -= 24) {
+      const l = Math.round((W - FR - x) / 24) % 5 === 0 ? 7 : 3.5;
+      ctx.moveTo(x + 0.5, FY); ctx.lineTo(x + 0.5, FY - l);
+    }
+    for (let y = FY - 12; y > H * SLOT_B + 10; y -= 24) {
+      const l = Math.round((FY - y) / 24) % 5 === 0 ? 7 : 3.5;
+      ctx.moveTo(W - FR, y + 0.5); ctx.lineTo(W - FR + l, y + 0.5);
+    }
+    ctx.stroke();
+
+    const marks = [];
+    for (let i = 0; i < cols; i++) {
+      const x = (i + 0.5) * cw;
+      const b = baseY(x / W) * H;
+      if (reflect(x, b - ch * 0.55, t) < 26) continue;
+      const y = b + step * 0.28;
+      if (y > H * SLOT_A - step * 0.5 && y < H * SLOT_B + step * 0.5) continue;
+      marks.push([x, y]);
+    }
+    ctx.fillStyle = AMBER;
+    ctx.beginPath();
+    for (const [x, y] of marks) {
+      const d = step * 0.50 * (1 + (reduce ? 0 : 0.12 * Math.sin(t * 2.2 + x * 0.02)));
+      ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y);
+      ctx.closePath();
+    }
+    ctx.fill();
+
+    if (!reduce) requestAnimationFrame(draw);
+  };
+
+  const ramp = document.getElementById('ramp');
+  [[4, '#5b7291'], [6, '#5b7291'], [9, 'rgba(33,40,49,.62)'], [13, INK], [16, INK]].forEach(([s, bg]) => {
+    const u = document.createElement('u');
+    u.style.width = u.style.height = s + 'px';
+    u.style.background = bg;
+    ramp.appendChild(u);
+  });
+
+  addEventListener('resize', () => { layout(); if (reduce) draw(performance.now()); });
+  addEventListener('pointermove', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.has = true; if (reduce) draw(performance.now()); });
+  addEventListener('pointerleave', () => { ptr.has = false; ptr.x = ptr.y = -1e5; if (reduce) draw(performance.now()); });
+  addEventListener('pointerdown', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.has = true; if (reduce) draw(performance.now()); });
+
+  layout();
+  draw(performance.now());
+})();
+</script>
+</body>
+</html>
