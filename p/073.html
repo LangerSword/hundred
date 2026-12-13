@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>073 — Stook</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#f6f4f4;
+    --ink:#28151b;
+    --crim:#b81e4f;
+    --rust:#8b4723;
+    --micro:9.5px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+    color:var(--ink);-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .sheet{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  .lab{
+    position:absolute;z-index:6;font-size:var(--micro);font-weight:500;
+    letter-spacing:.26em;text-transform:uppercase;line-height:1.1;white-space:nowrap;
+  }
+  .tl{left:2.2vw;top:2.1vh;display:flex;align-items:baseline;gap:14px;z-index:7}
+  .tl .n{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:13px;letter-spacing:.04em}
+  .tl .n i{font-style:normal;font-size:8.5px;letter-spacing:.14em;color:rgba(40,21,27,.42);margin-left:3px}
+  .tl .h{letter-spacing:.30em;color:rgba(40,21,27,.72)}
+  .tl em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:16px;
+    letter-spacing:0;text-transform:none;color:var(--ink)}
+
+  .tr{right:2.2vw;top:2.1vh;display:flex;align-items:center;gap:8px}
+  .tr .dot{width:7px;height:7px;background:var(--crim);display:block;flex:none}
+  .tr .dot::after{content:"";display:block;width:7px;height:7px;border:1px solid var(--crim);
+    transform:translate(3px,-3px);opacity:.45}
+
+  .br{right:2.2vw;bottom:4.2vh;color:rgba(246,244,244,.86)}
+
+  .sm{color:rgba(246,244,244,.72);font-size:9px;letter-spacing:.34em;transform-origin:0 50%;z-index:7}
+
+  .plate{
+    position:absolute;z-index:6;left:2.2vw;bottom:4.6vh;width:190px;
+    background:var(--ink);color:var(--paper);padding:17px 17px 15px;
+  }
+  .plate .k{display:block;font-size:9px;letter-spacing:.30em;text-transform:uppercase;
+    color:rgba(246,244,244,.60);margin-bottom:7px}
+  .plate .row{display:flex;align-items:baseline;gap:5px}
+  .plate b{font-family:"Space Grotesk",sans-serif;font-size:56px;font-weight:700;
+    line-height:.82;letter-spacing:-.04em}
+  .plate .of{font-size:9.5px;letter-spacing:.14em;color:rgba(246,244,244,.52)}
+  .plate .track{position:relative;display:block;height:2px;margin:11px 0 13px;
+    background:rgba(246,244,244,.20)}
+  .plate .track i{position:absolute;left:0;top:0;bottom:0;width:40%;background:var(--crim)}
+  .gates{display:grid;grid-template-columns:repeat(5,16px);gap:10px 11px}
+  .gate{position:relative;height:12px;width:16px}
+  .gate s{position:absolute;bottom:0;width:1.2px;height:12px;background:var(--paper);
+    opacity:.16;display:block}
+  .gate s:nth-child(1){left:0}
+  .gate s:nth-child(2){left:4px}
+  .gate s:nth-child(3){left:8px}
+  .gate s:nth-child(4){left:12px}
+  .gate s:nth-child(5){left:0;bottom:5px;width:16px;height:1.2px;
+    transform:rotate(-21deg);transform-origin:0 50%}
+  .gate s.on{opacity:.9}
+
+  .sway{transform-box:fill-box;transform-origin:50% 100%;
+    animation:sway var(--t,4.4s) ease-in-out infinite alternate;
+    animation-delay:var(--d,0s)}
+  @keyframes sway{
+    from{transform:rotate(-.7deg)}
+    to{transform:rotate(1.5deg)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .sway{animation:none}
+  }
+
+  @media (max-width:760px){
+    :root{--micro:9px}
+    .tl{left:4.4vw;top:2.4vh;gap:10px}
+    .tl .h{display:none}
+    .tr{right:4.4vw;top:2.4vh}
+    .br{right:4.4vw;bottom:3.4vh;font-size:8.5px}
+    .plate{left:4.4vw;bottom:3.4vh;width:158px;padding:12px 13px 11px}
+    .plate b{font-size:34px}
+    .gates{gap:6px 6px}
+    .sm{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+  <h1 class="sr">Stook — a harvest field of one hundred and fifty sheaves, reaped by a travelling front</h1>
+
+  <div class="lab tl">
+    <span class="n">073<i>/100</i></span>
+    <span class="h">The Hundred</span>
+    <em>stook</em>
+  </div>
+
+  <div class="lab tr"><i class="dot"></i>standing crop</div>
+
+  <div class="plate">
+    <span class="k">Sheaves</span>
+    <div class="row"><b id="cn">000</b><span class="of">/150</span></div>
+    <i class="track"><i id="fill"></i></i>
+    <div class="gates" id="gates"></div>
+  </div>
+
+  <div class="lab br">Harvest rite</div>
+  <div class="lab sm" id="sm">swathe</div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const INK = '#28151b', PAPER = '#f6f4f4', CRIM = '#b81e4f', RUST = '#8b4723';
+  const svg = document.getElementById('stage');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const el = (n, a, p) => {
+    const e = document.createElementNS(NS, n);
+    if (a) for (const k in a) e.setAttribute(k, a[k]);
+    if (p) p.appendChild(e);
+    return e;
+  };
+  const hash = (i, j, k) => {
+    const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+
+  let W = 0, H = 0, mob = false, C = 15, R = 10, cw = 0, ch = 0, MH0 = 0, ch2 = 0;
+  let cells = [], marks = [], total = 0, cutShown = -1;
+  let baseY = 0, tBase = 0, ph = 0, tPh = 0;
+  let ptrX = null, ptrY = null, ptrT = -1e9;
+  let prev = performance.now();
+
+  let gGhost, gGhostCut, GG2, pSwathe2, gSwathe, gChaff, gCells, gSeam, gTicks, clipStand, clipSwathe;
+  let pStand, pSwathe, gSm, tickEls = [];
+
+  const $ = (id) => document.getElementById(id);
+
+  const seamAt = (x) => {
+    const u = x / W;
+    return baseY
+      + (u - 0.5) * H * (mob ? 0.24 : 0.31)
+      + Math.sin(u * 2.10 + ph) * H * (mob ? 0.055 : 0.072)
+      + Math.sin(u * 5.40 - ph * 1.40) * H * 0.020;
+  };
+
+  /* ---------- build ---------- */
+
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    mob = W <= 760;
+    C = mob ? 9 : 15;
+    R = mob ? 14 : 10;
+    cw = W / C; ch = H / R;
+    MH0 = mob ? 50 : 48; ch2 = (H - MH0) / R;
+    baseY = tBase = H * 0.66;
+    ph = tPh = -0.4;
+
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.textContent = '';
+
+    const defs = el('defs', {}, svg);
+    clipStand = el('clipPath', { id: 'cs' }, defs);
+    clipSwathe = el('clipPath', { id: 'cw' }, defs);
+    pStand = el('path', {}, clipStand);
+    pSwathe = el('path', {}, clipSwathe);
+    pSwathe2 = el('path', {}, el('clipPath', { id: 'cw2' }, defs));
+
+    el('rect', { x: 0, y: 0, width: W, height: H, fill: PAPER }, svg);
+
+    gGhost = el('g', { 'clip-path': 'url(#cs)' }, svg);
+    const size = H * 0.42, gx = W * 0.335, gy = H * 0.855;
+    if (!mob) {
+      const num = el('text', {
+        x: gx, y: gy, 'font-family': '"Space Grotesk",sans-serif', 'font-weight': 700,
+        'font-size': size, 'letter-spacing': '-0.045em',
+        fill: 'none', stroke: RUST, 'stroke-width': 1.8, 'stroke-opacity': 0.62
+      }, gGhost);
+      num.textContent = '073';
+    }
+    GG2 = [gx, gy, size];
+
+    /* the swathe */
+    gSwathe = el('g', {}, svg);
+    el('path', { id: 'sw', fill: RUST }, gSwathe);
+    gGhostCut = el('g', { 'clip-path': 'url(#cw2)' }, svg);
+    if (!mob) {
+      const num2 = el('text', {
+        x: GG2[0], y: GG2[1], 'font-family': '"Space Grotesk",sans-serif', 'font-weight': 700,
+        'font-size': GG2[2], 'letter-spacing': '-0.045em',
+        fill: 'none', stroke: PAPER, 'stroke-width': 1.2, 'stroke-opacity': 0.22
+      }, gGhostCut);
+      num2.textContent = '073';
+    }
+    gChaff = el('g', { 'clip-path': 'url(#cw)' }, svg);
+    for (let j = 0; j < R * 2; j++) {
+      const y = H * 0.36 + j * ch * 0.5;
+      el('line', { x1: 0, y1: y, x2: W, y2: y, stroke: PAPER, 'stroke-width': 1, 'stroke-opacity': 0.055 }, gChaff);
+    }
+    for (let i = 1; i < C; i++) {
+      el('line', { x1: i * cw, y1: 0, x2: i * cw, y2: H, stroke: PAPER, 'stroke-width': 1,
+        'stroke-opacity': 0.055 }, gChaff);
+    }
+    for (let j = 0; j < R; j++) {
+      for (let s2 = 0; s2 < 3; s2++) {
+        for (let i = 0; i < C; i++) {
+          for (let m = 0; m < 3; m++) {
+            const h1 = hash(i * 3 + m, j * 3 + s2, 7);
+            if (h1 > 0.80) continue;
+            const x = (i + 0.16 + 0.34 * m + 0.12 * hash(i, j * 7 + m, 11)) * cw;
+            const y = MH0 + (j + (s2 + 0.28 + 0.42 * hash(i, s2 * 5 + m, 13)) / 3) * ch2;
+            const len = ch2 * (0.045 + 0.075 * hash(i * 5 + m, j, 17));
+            el('line', {
+              x1: x.toFixed(1), y1: y.toFixed(1),
+              x2: (x + (hash(i, j + m, 19) - 0.5) * 5).toFixed(1), y2: (y - len).toFixed(1),
+              stroke: PAPER, 'stroke-width': 1,
+              'stroke-opacity': (0.26 + 0.26 * hash(i + m, j + s2, 23)).toFixed(2)
+            }, gChaff);
+          }
+        }
+      }
+    }
+    for (let k = 0; k < 170; k++) {
+      const x = hash(k, 1, 2) * W, y = H * 0.30 + hash(k, 3, 4) * H * 0.70;
+      el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (0.6 + hash(k, 5, 6) * 1.2).toFixed(2),
+        fill: PAPER, 'fill-opacity': (0.10 + hash(k, 7, 8) * 0.22).toFixed(2) }, gChaff);
+    }
+
+    /* the field */
+    gCells = el('g', {}, svg);
+    cells = [];
+    total = C * R;
+    for (let i = 0; i < C; i++) for (let j = 0; j < R; j++) makeCell(i, j);
+
+    /* seam */
+    gTicks = el('g', {}, svg);
+    for (let k = 0; k < 22; k++)
+      tickEls.push(el('line', { stroke: CRIM, 'stroke-width': 0.9, 'stroke-opacity': 0.8,
+        'stroke-linecap': 'butt' }, gTicks));
+    gSeam = el('g', { 'clip-path': 'url(#cw)' }, svg);
+    el('path', { id: 'cutband', fill: PAPER, 'fill-opacity': 0.10 }, gSeam);
+    gSeam = el('g', {}, svg);
+    el('path', { id: 'sl2', fill: 'none', stroke: CRIM, 'stroke-width': 1, 'stroke-opacity': 0.55 }, gSeam);
+    el('path', { id: 'sl', fill: 'none', stroke: INK, 'stroke-width': 1.35 }, gSeam);
+
+    /* masthead band masks the crop */
+    const MH = MH0;
+    el('rect', { x: 0, y: 0, width: W, height: MH, fill: PAPER }, svg);
+    el('line', { x1: 0, y1: MH - 0.5, x2: W, y2: MH - 0.5, stroke: INK, 'stroke-width': 1,
+      'stroke-opacity': 0.26 }, svg);
+
+    /* the planting grid + top rule */
+    const grid = el('g', { 'clip-path': 'url(#cs)' }, svg);
+    for (let i = 1; i < C; i++) {
+      el('line', { x1: i * cw, y1: 0, x2: i * cw, y2: H,
+        stroke: INK, 'stroke-width': 1, 'stroke-opacity': i % 5 === 0 ? 0.11 : 0.045 }, grid);
+    }
+    for (let i = 0; i <= C; i++) {
+      const big = i % 5 === 0;
+      el('line', { x1: i * cw, y1: MH, x2: i * cw, y2: MH + (big ? 10 : 5),
+        stroke: INK, 'stroke-width': 1, 'stroke-opacity': 0.42 }, svg);
+      if (big && i > 0 && i < C) {
+        const t = el('text', { x: i * cw + 4, y: MH - 9, 'font-family': '"Space Grotesk",sans-serif',
+          'font-size': 7.5, 'letter-spacing': 1.1, fill: INK, 'fill-opacity': 0.42 }, svg);
+        t.textContent = String(i).padStart(2, '0');
+      }
+    }
+
+    /* folio edge rule */
+    el('line', { x1: W - 0.5, y1: 0, x2: W - 0.5, y2: H, stroke: INK, 'stroke-width': 1,
+      'stroke-opacity': 0.14 }, svg);
+
+    gSm = document.getElementById('sm');
+    document.querySelector('.plate .of').textContent = '/' + total;
+    buildGates();
+    seed();
+  }
+
+  function makeCell(i, j) {
+    const x = (i + 0.5) * cw;
+    const base = MH0 + (j + 1) * ch2 - ch2 * 0.12;
+    const g = el('g', { transform: `translate(${x.toFixed(1)} ${base.toFixed(1)})` }, gCells);
+
+    const fall = el('g', {}, g);
+    const sway = el('g', { class: 'sway' }, fall);
+    sway.style.setProperty('--d', (-hash(i, j, 9) * 7).toFixed(2) + 's');
+    sway.style.setProperty('--t', (3.6 + hash(i, j, 10) * 2.8).toFixed(2) + 's');
+
+    const wind = Math.sin(i * 0.42 + j * 0.26) * 0.9 + Math.sin(i * 0.11 - j * 0.34) * 0.6;
+    const n = 4 + (hash(i, j, 2) > 0.5 ? 1 : 0);
+    const H0 = ch * (0.52 + 0.16 * hash(i, j, 1));
+    for (let k = 0; k < n; k++) {
+      const off = (k - (n - 1) / 2) * cw * 0.072 + (hash(i, j, 20 + k) - 0.5) * cw * 0.026;
+      const hh = H0 * (0.84 + 0.30 * hash(i, j, 30 + k));
+      const lean = (hash(i, j, 40 + k) - 0.5) * cw * 0.07 + cw * 0.020 + wind * cw * 0.045;
+      el('path', {
+        d: `M${off.toFixed(1)} 0C${(off + lean * 0.25).toFixed(1)} ${(-hh * 0.38).toFixed(1)} ` +
+           `${(off + lean * 0.72).toFixed(1)} ${(-hh * 0.72).toFixed(1)} ${(off + lean).toFixed(1)} ${(-hh).toFixed(1)}`,
+        fill: 'none', stroke: INK, 'stroke-width': mob ? 0.85 : 1.05, 'stroke-opacity': 0.84
+      }, sway);
+      const tx = off + lean, ty = -hh;
+      const ripe = hash(i, j, 50 + k) < 0.50;
+      const ang = Math.atan2(lean, hh) * 180 / Math.PI + (14 + hash(i, j, 60 + k) * 16) + wind * 5;
+      const ry = ch * 0.078 + 1.2, rx = cw * 0.0125 + 0.9;
+      el('ellipse', {
+        cx: tx.toFixed(1), cy: ty.toFixed(1),
+        rx: rx.toFixed(2), ry: ry.toFixed(2),
+        fill: ripe ? CRIM : INK,
+        transform: `rotate(${ang.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})`
+      }, sway);
+      const ar = ang * Math.PI / 180, sx = Math.sin(ar), cy2 = Math.cos(ar);
+      el('line', {
+        x1: (tx + sx * ry * 0.95).toFixed(1), y1: (ty - cy2 * ry * 0.95).toFixed(1),
+        x2: (tx + sx * ry * 2.05).toFixed(1), y2: (ty - cy2 * ry * 2.05).toFixed(1),
+        stroke: INK, 'stroke-width': 0.8, 'stroke-opacity': 0.55
+      }, sway);
+    }
+
+    /* the cut form */
+    const laid = el('g', { opacity: 0 }, g);
+    const straw = el('g', {}, laid);
+    const bound = hash(i, j, 120) < 0.20;
+    if (bound) {
+      for (let k = 0; k < 4; k++) {
+        const ly = -ch * (0.12 + 0.16 * k);
+        el('path', {
+          d: `M${(cw * 0.02).toFixed(1)} ${(ly + 1).toFixed(1)}C${(cw * 0.24).toFixed(1)} ${(ly - 2).toFixed(1)} ` +
+             `${(cw * 0.42).toFixed(1)} ${(ly + 2).toFixed(1)} ${(cw * 0.56).toFixed(1)} ${ly.toFixed(1)}`,
+          fill: 'none', stroke: PAPER, 'stroke-width': 0.95, 'stroke-opacity': 0.34
+        }, straw);
+      }
+      el('line', { x1: (cw * 0.10).toFixed(1), y1: (-ch * 0.075).toFixed(1),
+        x2: (cw * 0.10).toFixed(1), y2: (ch * 0.005).toFixed(1),
+        stroke: PAPER, 'stroke-width': 2.6, 'stroke-opacity': 0.42 }, straw);
+      el('line', { x1: (cw * 0.10).toFixed(1), y1: (-ch * 0.075).toFixed(1),
+        x2: (cw * 0.10).toFixed(1), y2: (ch * 0.005).toFixed(1),
+        stroke: INK, 'stroke-width': 0.9, 'stroke-opacity': 0.35 }, straw);
+    }
+    const fallen = hash(i, j, 121) < 0.34;
+    if (!bound && fallen) {
+      for (let k = 0; k < 2; k++) {
+        const ly = -ch * (0.10 + 0.34 * hash(i, j, 70 + k));
+        el('path', {
+          d: `M${(cw * 0.02).toFixed(1)} ${(ly + 1).toFixed(1)}C${(cw * 0.25).toFixed(1)} ${(ly - 3).toFixed(1)} ` +
+             `${(cw * 0.44).toFixed(1)} ${(ly + 3).toFixed(1)} ${(cw * (0.52 + 0.26 * hash(i, j, 82))).toFixed(1)} ${ly.toFixed(1)}`,
+          fill: 'none', stroke: PAPER, 'stroke-width': 0.95,
+          'stroke-opacity': (0.34 + 0.16 * hash(i, j, 90 + k)).toFixed(2)
+        }, straw);
+      }
+      el('ellipse', {
+        cx: (cw * 0.60).toFixed(1), cy: (-ch * 0.24).toFixed(1),
+        rx: (ch * 0.022).toFixed(1), ry: (cw * 0.011 + 0.8).toFixed(1),
+        fill: PAPER, 'fill-opacity': 0.45,
+        transform: `rotate(${(hash(i, j, 95) * 30 - 15).toFixed(0)} ${(cw * 0.60).toFixed(1)} ${(-ch * 0.24).toFixed(1)})`
+      }, straw);
+    }
+    for (let k = 0; k < 2; k++) {
+      el('circle', {
+        cx: ((hash(i, j, 100 + k) - 0.5) * cw * 0.7).toFixed(1),
+        cy: (-ch * (0.02 + 0.04 * hash(i, j, 102 + k))).toFixed(1),
+        r: 1.15, fill: PAPER, 'fill-opacity': 0.55
+      }, straw);
+    }
+
+    const stubs = el('g', { opacity: 0 }, laid);
+    for (let k = 0; k < 2; k++) {
+      el('line', {
+        x1: ((k - 0.5) * cw * 0.17).toFixed(1), y1: 0,
+        x2: ((k - 0.5) * cw * 0.17 + (hash(i, j, 110 + k) - 0.5) * 3).toFixed(1),
+        y2: (-ch * (0.07 + 0.03 * hash(i, j, 112 + k))).toFixed(1),
+        stroke: PAPER, 'stroke-width': 1.1, 'stroke-opacity': 0.34
+      }, stubs);
+    }
+
+    cells.push({ i, j, x, base, fall, laid, stubs, t: 0, target: -1 });
+  }
+
+  function buildGates() {
+    const box = $('gates');
+    box.textContent = '';
+    const gates = Math.ceil(total / 5);
+    marks = [];
+    for (let g = 0; g < gates; g++) {
+      const gate = document.createElement('span');
+      gate.className = 'gate';
+      for (let m = 0; m < 5; m++) {
+        const s = document.createElement('s');
+        gate.appendChild(s);
+        marks.push(s);
+      }
+      box.appendChild(gate);
+    }
+  }
+
+  /* ---------- paint ---------- */
+
+  function seed() {
+    for (const c of cells) {
+      c.target = c.base > seamAt(c.x) ? 1 : 0;
+      c.t = c.target;
+      apply(c);
+    }
+    paintSeam();
+    count(true);
+  }
+
+  function apply(c) {
+    const t = c.t;
+    c.fall.setAttribute('transform', `rotate(${(t * 76).toFixed(1)} 0 0)`);
+    c.fall.setAttribute('opacity', Math.max(0, 1 - t * 1.65).toFixed(2));
+    c.laid.setAttribute('opacity', Math.min(1, Math.max(0, (t - 0.18) / 0.55)).toFixed(2));
+    c.stubs.setAttribute('opacity', Math.min(1, t * 1.4).toFixed(2));
+  }
+
+  function seamPath() {
+    const N = 60;
+    let d = `M0 ${seamAt(0).toFixed(1)}`;
+    for (let s = 1; s <= N; s++) {
+      const x = W * s / N;
+      d += `L${x.toFixed(1)} ${seamAt(x).toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function paintSeam() {
+    const d = seamPath();
+    pStand.setAttribute('d', d + `L${W} 0L0 0Z`);
+    pSwathe.setAttribute('d', d + `L${W} ${H}L0 ${H}Z`);
+    pSwathe2.setAttribute('d', d + `L${W} ${H}L0 ${H}Z`);
+    document.getElementById('sw').setAttribute('d', d + `L${W} ${H}L0 ${H}Z`);
+    document.getElementById('sl').setAttribute('d', d);
+    const band = `M0 ${(seamAt(0) + 1).toFixed(1)}` +
+      (() => { let s2 = ''; for (let k = 1; k <= 60; k++) { const x = W * k / 60; s2 += `L${x.toFixed(1)} ${(seamAt(x) + 1).toFixed(1)}`; } return s2; })() +
+      (() => { let s2 = ''; for (let k = 60; k >= 0; k--) { const x = W * k / 60; s2 += `L${x.toFixed(1)} ${(seamAt(x) + 26).toFixed(1)}`; } return s2; })() + 'Z';
+    document.getElementById('cutband').setAttribute('d', band);
+    document.getElementById('sl2').setAttribute('d', `M0 ${(seamAt(0) + 4).toFixed(1)}` +
+      (() => { let s = ''; for (let k = 1; k <= 60; k++) { const x = W * k / 60; s += `L${x.toFixed(1)} ${(seamAt(x) + 4).toFixed(1)}`; } return s; })());
+
+    for (let k = 0; k < tickEls.length; k++) {
+      const x = W * (k + 0.5) / tickEls.length;
+      const y = seamAt(x);
+      const a = Math.atan2(seamAt(x + 6) - seamAt(x - 6), 12);
+      const L = 9;
+      const nx = Math.sin(a) * L, ny = -Math.cos(a) * L;
+      const t = tickEls[k];
+      t.setAttribute('x1', (x - nx * 0.2).toFixed(1));
+      t.setAttribute('y1', (y - ny * 0.2 - 2).toFixed(1));
+      t.setAttribute('x2', (x + nx).toFixed(1));
+      t.setAttribute('y2', (y + ny - 2).toFixed(1));
+    }
+
+    if (gSm) {
+      const lx = W * (mob ? 0.55 : 0.80);
+      const ly = seamAt(lx) + (mob ? 15 : 17);
+      const a = Math.atan2(seamAt(lx + 10) - seamAt(lx - 10), 20) * 180 / Math.PI;
+      gSm.style.transform = `translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px) rotate(${Math.max(-16, Math.min(16, a)).toFixed(1)}deg)`;
+    }
+  }
+
+  function count(force) {
+    let n = 0;
+    for (const c of cells) if (c.t > 0.5) n++;
+    if (n === cutShown && !force) return;
+    cutShown = n;
+    $('cn').textContent = String(n).padStart(3, '0');
+    $('fill').style.width = (n / total * 100).toFixed(1) + '%';
+    for (let k = 0; k < marks.length; k++) {
+      const on = k < n;
+      if (marks[k].classList.contains('on') !== on) marks[k].classList.toggle('on', on);
+    }
+  }
+
+  /* ---------- loop ---------- */
+
+  function loop(now) {
+    const dt = Math.min(48, now - prev); prev = now;
+    const k = 1 - Math.exp(-dt / 210);
+
+    if (ptrY !== null && now - ptrT < 2600) {
+      tBase = H * (0.44 + ptrY * 0.40);
+      tPh = -1.4 + ptrX * 2.0;
+    } else if (!reduce.matches) {
+      const s = now * 0.00017;
+      tBase = H * (0.66 + Math.sin(s) * 0.030);
+      tPh = -0.4 + Math.sin(s * 0.72) * 0.46;
+    }
+
+    baseY += (tBase - baseY) * k;
+    ph += (tPh - ph) * k;
+
+    let moved = false;
+    for (const c of cells) {
+      const target = c.base > seamAt(c.x) ? 1 : 0;
+      if (target !== c.target) { c.target = target; moved = true; }
+      if (Math.abs(c.t - c.target) > 0.003) {
+        c.t += (c.target - c.t) * Math.min(1, dt * 0.0072);
+        apply(c);
+        moved = true;
+      }
+    }
+    paintSeam();
+    if (moved) count(false);
+    requestAnimationFrame(loop);
+  }
+
+  addEventListener('pointermove', (e) => {
+    ptrX = e.clientX / innerWidth;
+    ptrY = e.clientY / innerHeight;
+    ptrT = performance.now();
+  }, { passive: true });
+
+  let rz = 0;
+  addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => { tickEls = []; layout(); }, 120);
+  });
+
+  layout();
+  requestAnimationFrame((t) => { prev = t; loop(t); });
+})();
+</script>
+</body>
+</html>
