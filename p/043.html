@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>043 — Flyball</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#f4f6f6;
+    --ink:#152827;
+    --teal:#1eb8ae;
+    --blue:#234d8b;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+  #c{position:absolute;inset:0;display:block;z-index:1}
+
+  .ttl{position:absolute;z-index:4;pointer-events:none;text-align:right}
+  .ttl .k{display:block;font-size:9.5px;font-weight:500;letter-spacing:.27em;
+    text-transform:uppercase;line-height:1.2}
+  .ttl .k .thin{font-weight:400;opacity:.58;letter-spacing:.2em}
+  .ttl h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:.8;
+    letter-spacing:-.038em;margin:10px 0 12px}
+  .ttl .r{display:block;height:1px;background:var(--ink);opacity:.55;margin:0 0 9px auto}
+  .ttl .folio{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;letter-spacing:.16em}
+  .ttl .folio b{font-size:26px;font-weight:500;letter-spacing:-.02em;line-height:1}
+  .ttl .folio i{font-style:normal;font-size:9px;opacity:.6;letter-spacing:.12em}
+  .ttl .folio em{font-style:normal;font-size:9px;opacity:.58;margin-left:6px}
+
+  .rd{position:absolute;z-index:4;pointer-events:none;background:var(--ink);color:var(--paper)}
+  .rd .v{font-size:15px;font-weight:500;letter-spacing:.1em;display:block}
+  .rd .u{font-size:8px;letter-spacing:.28em;text-transform:uppercase;opacity:.62;display:block;margin-top:5px}
+  .rd .scale{display:block;margin-top:10px;height:3px;background:rgba(244,246,246,.24);position:relative;width:100%}
+  .rd .scale i{position:absolute;left:0;top:0;height:3px;background:var(--teal);width:0}
+
+  .th{position:absolute;z-index:4;font-size:9px;font-weight:500;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--ink);opacity:.62;pointer-events:none;white-space:nowrap}
+
+  @media (max-width:760px){
+    .ttl .k{font-size:8px;letter-spacing:.2em}
+    .rd .v{font-size:10px}.rd .u{font-size:6px;letter-spacing:.18em}
+    .th{font-size:7.5px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <canvas id="c"></canvas>
+
+  <div class="ttl" id="ttl">
+    <span class="k">Concrete Art</span>
+    <h1>Flyball</h1>
+    <span class="r" id="ttlRule"></span>
+    <span class="k folio"><b>043</b> <i>/ 100</i><em>The Hundred</em></span>
+  </div>
+
+  <div class="rd" id="rd">
+    <span class="v" id="rdv">N 0&#183;42</span>
+    <span class="u">rad / s</span>
+    <span class="scale"><i id="bar"></i></span>
+  </div>
+
+  <div class="th" id="theta">&#952; 42&#176;</div>
+</main>
+
+<script>
+(() => {
+  const INK = '#152827', TEAL = '#1eb8ae', BLUE = '#234d8b', PAPER = '#f4f6f6';
+  const cvs = document.getElementById('c');
+  const ctx = cvs.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const elTtl = document.getElementById('ttl');
+  const elRule = document.getElementById('ttlRule');
+  const elRd = document.getElementById('rd');
+  const elRdv = document.getElementById('rdv');
+  const elBar = document.getElementById('bar');
+  const elTh = document.getElementById('theta');
+
+  const S = { theta: 42, target: 42 };
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const rad = (d) => d * Math.PI / 180;
+
+  function layout() {
+    const W = S.W = innerWidth, H = S.H = innerHeight;
+    S.dpr = Math.min(2, devicePixelRatio || 1);
+    cvs.width = Math.round(W * S.dpr);
+    cvs.height = Math.round(H * S.dpr);
+    cvs.style.width = W + 'px';
+    cvs.style.height = H + 'px';
+
+    const M = S.M = W < 760;
+    S.C = M ? 6 : 12;
+    S.cw = W / S.C;
+    S.R = M ? 12 : 7;
+    S.ch = H / S.R;
+
+    S.HX = W * (M ? 0.03 : 0.055);
+    S.HY = H * (M ? 0.93 : 1.03);
+    S.L = (M ? H * 0.50 : H * 0.90);
+
+    const tc = 3;
+    elTtl.style.left = (W - tc * S.cw) + 'px';
+    elTtl.style.top = (S.ch * 0.16) + 'px';
+    elTtl.style.width = (tc * S.cw) + 'px';
+    elTtl.style.padding = (S.ch * 0.16) + 'px ' + (S.cw * 0.16) + 'px';
+    const h1 = elTtl.querySelector('h1');
+    h1.style.fontSize = (M ? Math.min(W * 0.128, 50) : Math.min(W * 0.058, 84)) + 'px';
+
+    elRd.style.left = (W - 2 * S.cw) + 'px';
+    elRd.style.top = (H - S.ch) + 'px';
+    elRd.style.width = (2 * S.cw) + 'px';
+    elRd.style.height = S.ch + 'px';
+    elRd.style.padding = (S.ch * 0.15) + 'px ' + (S.cw * 0.12) + 'px';
+    elRd.style.boxSizing = 'border-box';
+
+    S.BLK = { c0: S.C - 3, r1: 2 };
+    S.RD = { c0: S.C - 2, r0: S.R - 1 };
+    draw();
+  }
+
+  function segDist(x, y, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    const l2 = dx * dx + dy * dy || 1;
+    const t = clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1);
+    return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+  }
+
+  function plate(x, y, size, a, col, alpha) {
+    const p = y - size * 0.16;
+    const sn = Math.sin(a), cs = Math.cos(a);
+    const reach = size * 0.46;
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = Math.max(1, size * 0.032);
+    ctx.beginPath();
+    ctx.moveTo(x, p - size * 0.22);
+    ctx.lineTo(x, y + size * 0.34);
+    ctx.moveTo(x, p);
+    ctx.lineTo(x + sn * reach, p + cs * reach);
+    ctx.moveTo(x, p);
+    ctx.lineTo(x - sn * reach, p + cs * reach);
+    ctx.moveTo(x - size * 0.1, p + size * 0.26);
+    ctx.lineTo(x + size * 0.1, p + size * 0.26);
+    ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(x + sn * reach, p + cs * reach, size * 0.05, 0, TAU);
+    ctx.arc(x - sn * reach, p + cs * reach, size * 0.05, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  function draw() {
+    const { W, H, cw, ch, C, R } = S;
+    ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const cell = Math.min(cw, ch);
+    const th = S.theta;
+    const px = S.HX, py = S.HY, L = S.L;
+    const sn = Math.sin(rad(th)), cs = Math.cos(rad(th));
+    const tipR = { x: px + sn * L, y: py - cs * L };
+    const REST = 20;
+    const rs = Math.sin(rad(REST)), rc = Math.cos(rad(REST));
+    const restP = { x: px + rs * L, y: py - rc * L };
+    const barW = cell * (S.M ? 0.62 : 0.55);
+
+    /* ---------- the plate ---------- */
+    for (let j = 0; j < R; j++) {
+      for (let i = 0; i < C; i++) {
+        const x = (i + 0.5) * cw, y = (j + 0.5) * ch;
+        const dx = x - px, dy = py - y;
+        const r = Math.hypot(dx, dy);
+        const am = Math.atan2(Math.abs(dx), Math.max(1e-3, dy)) * 180 / Math.PI;
+        const a = rad(7 + 51 * (am / 96));
+
+        const inSweep = r < L && am > 20 && am < th;
+        if (inSweep) {
+          ctx.fillStyle = INK;
+          ctx.globalAlpha = 0.075;
+          ctx.fillRect(i * cw + 0.5, j * ch + 0.5, cw - 1, ch - 1);
+          ctx.globalAlpha = 1;
+        }
+
+        const major = i % 3 === 0 || j % 3 === 0;
+        ctx.strokeStyle = INK;
+        ctx.globalAlpha = major ? 0.3 : 0.14;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(i * cw + 0.5, j * ch + 0.5, cw - 1, ch - 1);
+        ctx.globalAlpha = 1;
+
+        if (i >= S.BLK.c0 && j < S.BLK.r1) continue;
+        if (i >= S.RD.c0 && j >= S.RD.r0) continue;
+
+        ctx.fillStyle = INK;
+        ctx.globalAlpha = 0.4;
+        ctx.font = '500 ' + Math.max(6, cell * 0.075) + 'px "Space Grotesk", sans-serif';
+        ctx.fillText(String(j * C + i + 1).padStart(2, '0'), i * cw + cell * 0.1, j * ch + cell * 0.19);
+        ctx.globalAlpha = 1;
+
+        plate(x, y + ch * 0.05, cell * (0.56 + 0.13 * (am / 90)), a, INK, 0.86 + 0.14 * (am / 90));
+      }
+    }
+
+    /* ---------- the arm ---------- */
+    const nx = Math.cos(rad(th)), ny = Math.sin(rad(th));
+    const barPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(px + nx * barW, py + ny * barW);
+      ctx.lineTo(tipR.x + nx * barW, tipR.y + ny * barW);
+      ctx.lineTo(tipR.x - nx * barW, tipR.y - ny * barW);
+      ctx.lineTo(px - nx * barW, py - ny * barW);
+      ctx.closePath();
+    };
+    ctx.fillStyle = INK;
+    barPath();
+    ctx.fill();
+
+    ctx.strokeStyle = PAPER;
+    ctx.globalAlpha = 0.16;
+    ctx.lineWidth = 1;
+    const inset = barW - 9;
+    for (const sgn of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(px + nx * inset * sgn, py + ny * inset * sgn);
+      ctx.lineTo(tipR.x + nx * inset * sgn, tipR.y + ny * inset * sgn);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.save();
+    barPath();
+    ctx.clip();
+    for (let j = 0; j < R; j++) {
+      for (let i = 0; i < C; i++) {
+        if (i >= S.BLK.c0 && j < S.BLK.r1) continue;
+        if (i >= S.RD.c0 && j >= S.RD.r0) continue;
+        const x = (i + 0.5) * cw, y = (j + 0.5) * ch;
+        const dx = x - px, dy = py - y;
+        const am = Math.atan2(Math.abs(dx), Math.max(1e-3, dy)) * 180 / Math.PI;
+        const a = rad(7 + 51 * (am / 96));
+        ctx.fillStyle = PAPER;
+        ctx.globalAlpha = 0.55;
+        ctx.font = '500 ' + Math.max(6, cell * 0.075) + 'px "Space Grotesk", sans-serif';
+        ctx.fillText(String(j * C + i + 1).padStart(2, '0'), i * cw + cell * 0.1, j * ch + cell * 0.19);
+        ctx.globalAlpha = 1;
+        plate(x, y + ch * 0.05, cell * (0.56 + 0.13 * (am / 90)), a, PAPER, 0.9);
+      }
+    }
+    ctx.restore();
+
+    /* ---------- the arm at rest ---------- */
+    ctx.strokeStyle = BLUE;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([7, 7]);
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(px, py); ctx.lineTo(restP.x, restP.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    const bs = cell * 0.135;
+    ctx.fillStyle = BLUE;
+    ctx.fillRect(restP.x - bs, restP.y - bs, bs * 2, bs * 2);
+
+    /* ---------- the throw, measured ---------- */
+    const tr = L + 74;
+    for (let d = 20; d <= 62; d += 1.2) {
+      const aa = -Math.PI / 2 + rad(d);
+      const long = Math.abs((d - 20) % 8) < 0.6;
+      const live = d <= th;
+      ctx.strokeStyle = live ? TEAL : INK;
+      ctx.globalAlpha = live ? 0.85 : 0.3;
+      ctx.lineWidth = live ? 1.4 : 1;
+      ctx.beginPath();
+      ctx.moveTo(px + Math.cos(aa) * tr, py + Math.sin(aa) * tr);
+      ctx.lineTo(px + Math.cos(aa) * (tr + (long ? 20 : 11)), py + Math.sin(aa) * (tr + (long ? 20 : 11)));
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath();
+    ctx.arc(px, py, tr, -Math.PI / 2 + rad(20), -Math.PI / 2 + rad(62));
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    /* ---------- the measured weight ---------- */
+    ctx.strokeStyle = TEAL;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(px, py); ctx.lineTo(tipR.x, tipR.y);
+    ctx.stroke();
+
+    const wr = barW * 0.86;
+    ctx.fillStyle = TEAL;
+    ctx.beginPath(); ctx.arc(tipR.x, tipR.y, wr, 0, TAU); ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(tipR.x, tipR.y, wr * 0.16, 0, TAU); ctx.fill();
+
+    /* ---------- marks ---------- */
+    const k = clamp((th - 30) / 22, 0, 1);
+    elRdv.textContent = 'N ' + (0.18 + k * 0.62).toFixed(2).replace('.', '\u00b7');
+    elBar.style.width = (k * 100).toFixed(1) + '%';
+    elTh.textContent = '\u03b8 ' + Math.round(th) + '\u00b0';
+    const ta = -Math.PI / 2 + rad(th);
+    const tx0 = px + Math.cos(ta) * (tr + 34);
+    elTh.style.left = Math.min(tx0, W - 52) + 'px';
+    elTh.style.top = (py + Math.sin(ta) * (tr + 34) - 6) + 'px';
+  }
+
+  let pt = null, lastMove = -1e9;
+  addEventListener('pointermove', (e) => {
+    pt = clamp(e.clientX / innerWidth, 0, 1);
+    lastMove = performance.now();
+  }, { passive: true });
+
+  let lastTh = -99;
+  function frame(now) {
+    const held = pt !== null && now - lastMove < 2600;
+    S.target = held
+      ? (S.M ? 34 + pt * 12 : 30 + pt * 22)
+      : (reduce.matches ? 42 : (S.M ? 38 : 42) + Math.sin(now / 1250) * 5.5);
+    S.theta += (S.target - S.theta) * 0.07;
+    if (Math.abs(S.theta - lastTh) > 0.015) { lastTh = S.theta; draw(); }
+    requestAnimationFrame(frame);
+  }
+
+  let rz;
+  addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => { layout(); draw(); }, 90);
+  });
+
+  layout();
+  document.fonts.ready.then(layout);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
