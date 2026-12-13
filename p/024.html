@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>024 — Meander</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{ --field:#353c2a; --bone:#ecefe7; --mint:#49f3e0; --clay:#da976c; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--field)}
+  body{font-family:"Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--bone)}
+  .plate{position:fixed;inset:0;overflow:hidden}
+  svg#ink{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #thread{fill:none;stroke:var(--bone);stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round}
+  #trace{fill:none;stroke:var(--mint);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  #headRing{fill:none;stroke:var(--mint);stroke-width:1.25}
+  #headCross{stroke:var(--mint);stroke-width:1.1;fill:none}
+
+  .entry{position:absolute;color:var(--clay);transform-origin:0 0;will-change:transform}
+  .entry .hw{font-family:"Instrument Serif",Georgia,serif;line-height:.98;color:var(--bone);letter-spacing:.004em}
+  .entry .hw i{font-style:italic;color:var(--clay);letter-spacing:.01em;margin-left:.3em;vertical-align:.28em}
+  .entry .ph{margin-top:.95em;letter-spacing:.15em;color:var(--clay)}
+  .entry .df{margin-top:.6em;line-height:1.45;color:var(--clay)}
+  .entry .df em{font-family:"Instrument Serif",serif;font-style:italic;font-size:1.1em}
+  .entry .rule{height:1px;background:var(--bone);opacity:.75;margin-top:1.5em}
+  .entry .imp{margin-top:.9em;letter-spacing:.22em;text-transform:uppercase;color:var(--clay);opacity:.92}
+  .entry .imp b{font-weight:500;color:var(--bone);letter-spacing:.06em;font-size:1.18em}
+</style>
+</head>
+<body>
+<main class="plate">
+  <svg id="ink" aria-hidden="true">
+    <path id="thread"/>
+    <path id="trace"/>
+    <g id="head"><circle id="headRing" r="3.6"/><path id="headCross"/></g>
+  </svg>
+
+  <div class="entry" id="entry">
+    <div class="hw">meander<i>n.</i></div>
+    <div class="ph">/mɪˈandə/</div>
+    <div class="df">one thread, turning<br><em>back</em> upon itself</div>
+    <div class="rule"></div>
+    <div class="imp"><b>024</b> / 100</div>
+    <div class="imp" style="margin-top:.45em">The Hundred · Art Deco</div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const RO = Math.PI / 180;
+  const rot2 = (v, a) => ({ x: v.x*Math.cos(a) - v.y*Math.sin(a), y: v.x*Math.sin(a) + v.y*Math.cos(a) });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 0, H = 0, mobile = false, pts = [], cum = [], total = 0;
+  let hero = { x: 0, y: 0, r: 0 };
+
+  function spec() {
+    return mobile
+      ? { rTop: 11, rBot: 33, grade: 1.35, gapA: 1.65, gapB: 2.5, q: 0.58, rot: -3.4, rowK: 1.42,
+          taper: 0.10, hx: 0.44, hy: 0.515, eye: 0.19 }
+      : { rTop: 20, rBot: 94, grade: 1.75, gapA: 1.72, gapB: 2.75, q: 0.6, rot: -3.4, rowK: 1.28,
+          taper: 0.14, hx: 0.285, hy: 0.545, eye: 0.198 };
+  }
+
+  /* ---------- one continuous line ---------- */
+  function volute(cx, cy, radii, a0, hd, spread) {
+    const g = [];
+    const n = radii.length - 1;
+    let p = { x: cx + radii[0]*Math.cos(a0), y: cy + radii[0]*Math.sin(a0) };
+    let T = { x: -Math.sin(a0)*hd, y: Math.cos(a0)*hd };
+    g.push(p);
+    const arc = (rr, sweep) => {
+      const s = Math.sign(sweep);
+      const c = { x: p.x + rr*s*(-T.y), y: p.y + rr*s*T.x };
+      const st = Math.max(5, Math.min(24, Math.round(Math.abs(sweep)/180*(5 + rr*0.14))));
+      const ph0 = Math.atan2(p.y-c.y, p.x-c.x), da = sweep*RO;
+      for (let i = 1; i <= st; i++) {
+        const ph = ph0 + da*(i/st);
+        g.push({ x: c.x + rr*Math.cos(ph), y: c.y + rr*Math.sin(ph) });
+      }
+      p = { x: c.x + rr*Math.cos(ph0+da), y: c.y + rr*Math.sin(ph0+da) };
+      T = rot2(T, da);
+    };
+    for (let i = 0; i < n; i++) arc(radii[i], 180*hd);
+    for (let j = n; j >= 0; j--) arc(radii[j]*spread, 180*hd);
+    return { pts: g, end: p, tan: T };
+  }
+
+  function buildField() {
+    const P = spec();
+    const a = P.rot * RO;
+    const cx0 = W/2, cy0 = H/2;
+    const toPage = (x, y) => {
+      const dx = x-cx0, dy = y-cy0;
+      return { x: cx0 + dx*Math.cos(a) - dy*Math.sin(a), y: cy0 + dx*Math.sin(a) + dy*Math.cos(a) };
+    };
+
+    const Rrow = (f) => P.rTop + (P.rBot-P.rTop)*Math.pow(Math.max(0, Math.min(1, f)), P.grade);
+    const radiiFor = (R) => {
+      const r = [R];
+      while (r[r.length-1] > Math.max(P.rTop*0.52, 4) && r.length < 5) r.push(r[r.length-1]*P.q);
+      return r;
+    };
+
+    hero = { x: W*P.hx, y: H*P.hy, r: mobile ? Math.min(W*0.425, H*P.eye) : H*P.eye };
+
+    const raw = [];
+    const y0 = -H*0.34, y1 = H*1.12;
+    let y = y0, dir = 1, guard = 0, k = 0;
+
+    while (y < y1 && guard++ < 90) {
+      const f = (y - y0)/(y1 - y0);
+      const R = Rrow(f);
+      const gap = P.gapA + (P.gapB-P.gapA)*f;
+      const adv = R*gap*0.62;
+      const stag = (k % 2) ? -adv*0.5 : 0;
+      let xx = (dir > 0 ? -W*0.20 : W*1.20) + stag;
+      let yy = y;
+      let n = 0;
+
+      while (n++ < 140) {
+        const cx = xx + dir*adv, cy = yy;
+        const edge = dir > 0 ? W*(1.04 - (P.taper||0)*Math.pow(f, 0.8)) : -W*0.30;
+        if (cx < -W*0.30 || (dir > 0 && cx > edge) || cx > W*1.30) break;
+        const a0 = Math.atan2(yy-cy, xx-cx);
+        const v = volute(cx, cy, radiiFor(R), a0, dir, Math.sqrt(P.q));
+        v.pts.forEach((q) => raw.push(q));
+        const nx = cx + dir*adv;
+        const dist = Math.hypot(nx-v.end.x, cy-v.end.y);
+        const kk = Math.max(6, dist*0.42);
+        const p1 = { x: v.end.x + v.tan.x*kk, y: v.end.y + v.tan.y*kk };
+        const p2 = { x: nx - dir*kk, y: cy };
+        const steps = Math.max(3, Math.round(dist/7));
+        for (let i = 1; i <= steps; i++) {
+          const t = i/steps, u = 1-t;
+          raw.push({
+            x: u*u*u*v.end.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*nx,
+            y: u*u*u*v.end.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*cy,
+          });
+        }
+        xx = nx; yy = cy;
+      }
+      y += Math.max(mobile ? 20 : 30, R*(P.rowK + 0.52*f));
+      dir *= -1; k++;
+    }
+
+    /* the thread turns aside for the window, and traces its rim once */
+    const hx = hero.x, hy = hero.y, clear = hero.r*1.19;
+    const inside = (q) => Math.hypot(q.x-hx, q.y-hy) < clear;
+    const routed = [];
+    let rimmed = false, i = 0;
+    while (i < raw.length) {
+      if (!inside(raw[i])) { routed.push(raw[i]); i++; continue; }
+      let j = i;
+      while (j < raw.length && inside(raw[j])) j++;
+      const A = raw[i-1], B = raw[j];
+      if (!A || !B) { i = j; continue; }
+      const thA = Math.atan2(A.y-hy, A.x-hx), thB = Math.atan2(B.y-hy, B.x-hx);
+      let sw = thB - thA;
+      while (sw > Math.PI) sw -= 2*Math.PI;
+      while (sw < -Math.PI) sw += 2*Math.PI;
+      const full = !rimmed;
+      const sweep = full ? sw + (sw > 0 ? 2*Math.PI : -2*Math.PI) : sw;
+      const rings = full ? [clear*1.055, clear] : [clear];
+      for (let ri = 0; ri < rings.length; ri++) {
+        const rr = rings[ri];
+        const st = Math.max(14, Math.round(Math.abs(sweep)*rr/3.0));
+        for (let t = 1; t <= st; t++) {
+          const th = thA + sweep*(t/st);
+          routed.push({ x: hx + rr*Math.cos(th), y: hy + rr*Math.sin(th) });
+        }
+      }
+      if (full) rimmed = true;
+      i = j;
+    }
+    pts = routed.map((q) => toPage(q.x, q.y));
+  }
+
+  function buildPath() {
+    let d = '', c = 0;
+    cum = new Float64Array(pts.length);
+    for (let i = 0; i < pts.length; i++) {
+      if (i) c += Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y);
+      cum[i] = c;
+      d += (i ? 'L' : 'M') + pts[i].x.toFixed(1) + ' ' + pts[i].y.toFixed(1);
+    }
+    total = c;
+    $('thread').setAttribute('d', d);
+    $('ink').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  }
+
+  function inkAt(s) {
+    if (s <= 0) return pts[0];
+    if (s >= total) return pts[pts.length-1];
+    let lo = 0, hi = cum.length-1;
+    while (lo < hi-1) { const m = (lo+hi)>>1; if (cum[m] < s) lo = m; else hi = m; }
+    const f = (s-cum[lo])/Math.max(1e-6, cum[hi]-cum[lo]);
+    return { x: pts[lo].x + (pts[hi].x-pts[lo].x)*f, y: pts[lo].y + (pts[hi].y-pts[lo].y)*f };
+  }
+
+  /* ---------- the pen ---------- */
+  let tail = 560, sCur = 0, sTgt = 0, follow = false, lastMove = -1e9;
+
+  function drawTrace() {
+    const a = Math.max(0, sCur - tail), b = Math.max(0, sCur);
+    const p0 = inkAt(a), p1 = inkAt(b);
+    let d = `M${p0.x.toFixed(1)} ${p0.y.toFixed(1)}`;
+    let i = 0;
+    while (i < cum.length && cum[i] < a) i++;
+    for (; i < cum.length && cum[i] <= b; i++) d += `L${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}`;
+    d += `L${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+    $('trace').setAttribute('d', d);
+    const hr = $('headRing');
+    hr.setAttribute('cx', p1.x.toFixed(1)); hr.setAttribute('cy', p1.y.toFixed(1));
+    $('headCross').setAttribute('d',
+      `M${(p1.x-6.5).toFixed(1)} ${p1.y.toFixed(1)}h13M${p1.x.toFixed(1)} ${(p1.y-6.5).toFixed(1)}v13`);
+  }
+
+  function nearestS(x, y) {
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < pts.length; i += 3) {
+      const d = (pts[i].x-x)**2 + (pts[i].y-y)**2;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return cum[bi];
+  }
+
+  /* ---------- the entry, set inside the window ---------- */
+  function placeEntry() {
+    const e = $('entry');
+    const r = hero.r;
+    if (mobile) {
+      const w = r*1.32;
+      e.style.width = w + 'px';
+      e.style.left = (hero.x - w/2 + r*0.05) + 'px';
+      e.style.transform = 'rotate(-3.4deg)';
+      e.querySelector('.hw').style.fontSize = '41px';
+      e.querySelector('.hw i').style.fontSize = '12px';
+      e.querySelector('.ph').style.fontSize = '8.6px';
+      e.querySelector('.df').style.fontSize = '11.2px';
+      e.querySelectorAll('.imp').forEach((n) => { n.style.fontSize = '6.8px'; });
+      e.querySelector('.rule').style.width = (w*0.40) + 'px';
+    } else {
+      const w = r*1.44;
+      e.style.width = w + 'px';
+      e.style.left = (hero.x - w/2) + 'px';
+      e.style.transform = 'rotate(-3.4deg)';
+      e.querySelector('.hw').style.fontSize = (r*0.40) + 'px';
+      e.querySelector('.hw i').style.fontSize = (r*0.125) + 'px';
+      e.querySelector('.ph').style.fontSize = (r*0.078) + 'px';
+      e.querySelector('.df').style.fontSize = (r*0.098) + 'px';
+      e.querySelectorAll('.imp').forEach((n) => { n.style.fontSize = (r*0.060) + 'px'; });
+      e.querySelector('.rule').style.width = (w*0.40) + 'px';
+    }
+    const h = e.offsetHeight;
+    e.style.top = (hero.y - h/2) + 'px';
+  }
+
+  function build() {
+    W = innerWidth; H = innerHeight;
+    mobile = W < 640;
+    tail = mobile ? 300 : 900;
+    $('thread').style.strokeWidth = mobile ? 1 : 1.15;
+    buildField();
+    buildPath();
+    placeEntry();
+    sCur = sTgt = nearestS(W*0.62, H*0.30);
+    drawTrace();
+  }
+
+  build();
+  addEventListener('resize', () => { build(); });
+  document.fonts && document.fonts.ready.then(placeEntry);
+
+  addEventListener('pointermove', (e) => {
+    sTgt = nearestS(e.clientX, e.clientY);
+    follow = true;
+    lastMove = performance.now();
+  }, { passive: true });
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(64, now - prev); prev = now;
+    if (follow && now - lastMove > 1600) follow = false;
+    if (!follow && !reduce) sTgt = (sTgt + dt*(total/240000)) % total;
+    let d = sTgt - sCur;
+    if (d > total/2) d -= total;
+    if (d < -total/2) d += total;
+    sCur = (sCur + d*(follow ? 0.20 : 0.018) + total) % total;
+    drawTrace();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
