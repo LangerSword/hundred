@@ -1,5 +1,20 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { plan } from './assignments.mjs';
+import { card } from './cards.mjs';
+
+function dna(n) {
+  const pl = plan(n), c = card(n);
+  return [
+    'PAGE ' + String(n).padStart(3, '0') + ' — ' + pl.movement.name,
+    'Subject: ' + pl.subject + ' (' + pl.kind + ')',
+    'Composition: ' + c.composition.rule,
+    'Hero: ' + c.hero,
+    'Palette: ' + c.palette.join(' · '),
+    'Forbidden: ' + c.forbidden.join('; '),
+    'Constraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.',
+  ].join('\n');
+}
 const ROOT = path.resolve(import.meta.dirname, '..');
 const P = (...p) => path.join(ROOT, ...p);
 
@@ -12,17 +27,28 @@ metas.sort((a, b) => a.n - b.n);
 const have = new Set(metas.map((m) => m.n));
 
 const cells = [];
+const PROMPTS = {};
 for (let n = 1; n <= 100; n++) {
   const m = metas.find((x) => x.n === n);
+  PROMPTS[n] = dna(n);
   if (!m) { cells.push(`<div class="cell empty"><span>${String(n).padStart(3, '0')}</span></div>`); continue; }
   const sw = (m.palette || ['#111', '#eee']).slice(0, 5).map((c) => `<i style="background:${c}"></i>`).join('');
-  cells.push(`<a class="cell" href="p/${m.file || String(n).padStart(3, '0') + '.html'}">
+  const file = m.file || String(n).padStart(3, '0') + '.html';
+  cells.push(`<article class="cell" data-n="${n}" data-file="p/${file}">
+    <a class="cell__art" href="p/${file}" aria-label="${esc(m.title || '')}">
+      <img src="thumbs/${String(n).padStart(3, '0')}.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">${String(n).padStart(3, '0')}</span><span class="mov">${esc(m.movement)}</span></div>
-    <h2>${esc(m.title || '')}</h2>
+    <h2><a href="p/${file}">${esc(m.title || '')}</a></h2>
     <p>${esc(m.subject || '')}</p>
-    <div class="sw">${sw}</div>
-    <span class="tech">${esc(m.tech || '')}</span>
-  </a>`);
+    <div class="cell__foot">
+      <div class="sw">${sw}</div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article>`);
 }
 
 function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -47,13 +73,35 @@ h1 em{font-style:italic;color:var(--acc)}
 .lede{max-width:58ch;margin-top:18px;color:var(--mid);font-size:clamp(13px,1.05vw,15.5px);line-height:1.65}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--rule);
   border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
-.cell{background:var(--bg);padding:16px 16px 14px;display:flex;flex-direction:column;gap:7px;min-height:150px;
+.cell{background:var(--bg);padding:16px 16px 14px;display:flex;flex-direction:column;gap:7px;min-height:150px;overflow:hidden;
   transition:background .4s cubic-bezier(.22,1,.36,1)}
 a.cell:hover{background:#121418}
 .cell.empty{opacity:.25}
 .cell__top{display:flex;justify-content:space-between;gap:10px;font-family:"JetBrains Mono",monospace;font-size:8.5px;
   letter-spacing:.16em;text-transform:uppercase;color:var(--mid)}
 .cell .n{color:var(--acc)}
+.cell__art{display:block;margin:-16px -16px 12px;background:#000;border-bottom:1px solid var(--rule);overflow:hidden;aspect-ratio:16/10}
+.cell__art img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.96);transition:transform 1s cubic-bezier(.22,1,.36,1)}
+.cell:hover .cell__art img{transform:scale(1.03)}
+.cell__foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+.cell__acts{display:flex;gap:6px}
+.act{font-family:"JetBrains Mono",monospace;font-size:8px;letter-spacing:.18em;text-transform:uppercase;
+  background:none;border:1px solid var(--rule);color:var(--mid);padding:4px 7px;border-radius:2px;cursor:pointer;
+  transition:color .3s,border-color .3s,background .3s}
+.act:hover{color:var(--ink);border-color:rgba(240,237,230,.44);background:rgba(240,237,230,.05)}
+.act.done{color:#8BE08B;border-color:#4E8F4E}
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:24px;background:rgba(5,6,8,.86);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.modal.on{display:grid}
+.modal__box{width:min(1400px,100%);height:min(86vh,900px);display:flex;flex-direction:column;background:#0B0C0E;border:1px solid var(--rule)}
+.modal__bar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 12px;border-bottom:1px solid var(--rule);
+  font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid)}
+.modal__bar a{color:var(--acc)}
+.modal iframe{flex:1;border:0;width:100%;background:#fff}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);z-index:60;opacity:0;pointer-events:none;
+  background:#EDEAE3;color:#0A0B0C;font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;padding:9px 14px;border-radius:3px;transition:opacity .4s,transform .4s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 .cell h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:17px;line-height:1.1;letter-spacing:-.01em}
 .cell p{font-size:11.5px;color:var(--mid);line-height:1.4}
 .sw{display:flex;gap:3px;margin-top:auto}
@@ -71,6 +119,42 @@ footer{padding:24px clamp(16px,3.4vw,44px) 44px;display:flex;justify-content:spa
 </header>
 <main class="grid">${cells.join('')}</main>
 <footer><span>the hundred</span><span>${metas.length} / 100 built</span></footer>
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal__box">
+    <div class="modal__bar"><span id="modalTitle">preview</span><a id="modalOpen" href="#" target="_blank" rel="noopener">open full page ↗</a><button class="act" id="modalClose">close</button></div>
+    <iframe id="modalFrame" title="page preview" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+</div>
+<div class="toast" id="toast">prompt copied</div>
+<script>
+const PROMPTS = ${JSON.stringify(PROMPTS)};
+const modal = document.getElementById('modal'), frame = document.getElementById('modalFrame');
+const toast = document.getElementById('toast');
+function say(t) { toast.textContent = t; toast.classList.add('on'); clearTimeout(say._t); say._t = setTimeout(() => toast.classList.remove('on'), 1800); }
+document.querySelectorAll('.cell').forEach((cell) => {
+  const n = Number(cell.dataset.n), file = cell.dataset.file;
+  cell.querySelectorAll('.act').forEach((b) => b.addEventListener('click', async (ev) => {
+    ev.preventDefault();
+    if (b.dataset.act === 'preview') {
+      document.getElementById('modalTitle').textContent = String(n).padStart(3, '0') + ' · ' + cell.querySelector('h2').textContent;
+      document.getElementById('modalOpen').href = file;
+      frame.src = file;
+      modal.classList.add('on');
+    } else {
+      try { await navigator.clipboard.writeText(PROMPTS[n]); say('prompt copied · ' + String(n).padStart(3, '0')); }
+      catch (e) {
+        const ta = document.createElement('textarea'); ta.value = PROMPTS[n]; document.body.appendChild(ta);
+        ta.select(); document.execCommand('copy'); ta.remove(); say('prompt copied · ' + String(n).padStart(3, '0'));
+      }
+      b.classList.add('done'); b.textContent = 'copied'; setTimeout(() => { b.classList.remove('done'); b.textContent = 'dna'; }, 1600);
+    }
+  }));
+});
+const close = () => { modal.classList.remove('on'); frame.src = 'about:blank'; };
+document.getElementById('modalClose').addEventListener('click', close);
+modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+</script>
 </body></html>`);
 
 console.log(`index written — ${metas.length} / 100 pages present`);

@@ -18,13 +18,35 @@ h1 em{font-style:italic;color:var(--acc)}
 .lede{max-width:58ch;margin-top:18px;color:var(--mid);font-size:clamp(13px,1.05vw,15.5px);line-height:1.65}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--rule);
   border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
-.cell{background:var(--bg);padding:16px 16px 14px;display:flex;flex-direction:column;gap:7px;min-height:150px;
+.cell{background:var(--bg);padding:16px 16px 14px;display:flex;flex-direction:column;gap:7px;min-height:150px;overflow:hidden;
   transition:background .4s cubic-bezier(.22,1,.36,1)}
 a.cell:hover{background:#121418}
 .cell.empty{opacity:.25}
 .cell__top{display:flex;justify-content:space-between;gap:10px;font-family:"JetBrains Mono",monospace;font-size:8.5px;
   letter-spacing:.16em;text-transform:uppercase;color:var(--mid)}
 .cell .n{color:var(--acc)}
+.cell__art{display:block;margin:-16px -16px 12px;background:#000;border-bottom:1px solid var(--rule);overflow:hidden;aspect-ratio:16/10}
+.cell__art img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.96);transition:transform 1s cubic-bezier(.22,1,.36,1)}
+.cell:hover .cell__art img{transform:scale(1.03)}
+.cell__foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+.cell__acts{display:flex;gap:6px}
+.act{font-family:"JetBrains Mono",monospace;font-size:8px;letter-spacing:.18em;text-transform:uppercase;
+  background:none;border:1px solid var(--rule);color:var(--mid);padding:4px 7px;border-radius:2px;cursor:pointer;
+  transition:color .3s,border-color .3s,background .3s}
+.act:hover{color:var(--ink);border-color:rgba(240,237,230,.44);background:rgba(240,237,230,.05)}
+.act.done{color:#8BE08B;border-color:#4E8F4E}
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:24px;background:rgba(5,6,8,.86);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.modal.on{display:grid}
+.modal__box{width:min(1400px,100%);height:min(86vh,900px);display:flex;flex-direction:column;background:#0B0C0E;border:1px solid var(--rule)}
+.modal__bar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 12px;border-bottom:1px solid var(--rule);
+  font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--mid)}
+.modal__bar a{color:var(--acc)}
+.modal iframe{flex:1;border:0;width:100%;background:#fff}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);z-index:60;opacity:0;pointer-events:none;
+  background:#EDEAE3;color:#0A0B0C;font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;padding:9px 14px;border-radius:3px;transition:opacity .4s,transform .4s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 .cell h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:17px;line-height:1.1;letter-spacing:-.01em}
 .cell p{font-size:11.5px;color:var(--mid);line-height:1.4}
 .sw{display:flex;gap:3px;margin-top:auto}
@@ -40,246 +62,602 @@ footer{padding:24px clamp(16px,3.4vw,44px) 44px;display:flex;justify-content:spa
   blueprint, riso, terminal, specimen, darkroom. No shared layout, no shared components. The only thing
   in common is that someone designed it on purpose.</p>
 </header>
-<main class="grid"><a class="cell" href="p/001.html">
+<main class="grid"><article class="cell" data-n="1" data-file="p/001.html">
+    <a class="cell__art" href="p/001.html" aria-label="One Beat">
+      <img src="thumbs/001.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">001</span><span class="mov">International Typographic Style</span></div>
-    <h2>One Beat</h2>
+    <h2><a href="p/001.html">One Beat</a></h2>
     <p>an escapement</p>
-    <div class="sw"><i style="background:#EFEBE0"></i><i style="background:#12151A"></i><i style="background:#D92B1A"></i><i style="background:#5F6367"></i><i style="background:#989286"></i></div>
-    <span class="tech">svg + js</span>
-  </a><a class="cell" href="p/002.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#EFEBE0"></i><i style="background:#12151A"></i><i style="background:#D92B1A"></i><i style="background:#5F6367"></i><i style="background:#989286"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="2" data-file="p/002.html">
+    <a class="cell__art" href="p/002.html" aria-label="Shed">
+      <img src="thumbs/002.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">002</span><span class="mov">International Typographic Style</span></div>
-    <h2>Shed</h2>
+    <h2><a href="p/002.html">Shed</a></h2>
     <p>a jacquard loom</p>
-    <div class="sw"><i style="background:#F1EFE7"></i><i style="background:#131517"></i><i style="background:#B02A1B"></i><i style="background:#4A4D4B"></i></div>
-    <span class="tech">canvas</span>
-  </a><a class="cell" href="p/003.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#F1EFE7"></i><i style="background:#131517"></i><i style="background:#B02A1B"></i><i style="background:#4A4D4B"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="3" data-file="p/003.html">
+    <a class="cell__art" href="p/003.html" aria-label="Governor">
+      <img src="thumbs/003.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">003</span><span class="mov">International Typographic Style</span></div>
-    <h2>Governor</h2>
+    <h2><a href="p/003.html">Governor</a></h2>
     <p>a centrifugal governor</p>
-    <div class="sw"><i style="background:#EDEBE3"></i><i style="background:#12120F"></i><i style="background:#C8300F"></i><i style="background:#9E2206"></i><i style="background:#635F56"></i></div>
-    <span class="tech">svg + dom</span>
-  </a><a class="cell" href="p/004.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#EDEBE3"></i><i style="background:#12120F"></i><i style="background:#C8300F"></i><i style="background:#9E2206"></i><i style="background:#635F56"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="4" data-file="p/004.html">
+    <a class="cell__art" href="p/004.html" aria-label="Volute">
+      <img src="thumbs/004.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">004</span><span class="mov">International Typographic Style</span></div>
-    <h2>Volute</h2>
+    <h2><a href="p/004.html">Volute</a></h2>
     <p>a nautilus pump</p>
-    <div class="sw"><i style="background:#E8E4D9"></i><i style="background:#141412"></i><i style="background:#C9281B"></i><i style="background:#8E897C"></i><i style="background:#D6D1C2"></i></div>
-    <span class="tech">svg</span>
-  </a><a class="cell" href="p/005.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#E8E4D9"></i><i style="background:#141412"></i><i style="background:#C9281B"></i><i style="background:#8E897C"></i><i style="background:#D6D1C2"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="5" data-file="p/005.html">
+    <a class="cell__art" href="p/005.html" aria-label="Six Blades">
+      <img src="thumbs/005.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">005</span><span class="mov">Digital Brutalism</span></div>
-    <h2>Six Blades</h2>
+    <h2><a href="p/005.html">Six Blades</a></h2>
     <p>a camera iris</p>
-    <div class="sw"><i style="background:#0A0A0A"></i><i style="background:#F5F4EE"></i><i style="background:#D9FF00"></i><i style="background:#161617"></i><i style="background:#8F8F8A"></i></div>
-    <span class="tech">svg + js</span>
-  </a><a class="cell" href="p/006.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#0A0A0A"></i><i style="background:#F5F4EE"></i><i style="background:#D9FF00"></i><i style="background:#161617"></i><i style="background:#8F8F8A"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="6" data-file="p/006.html">
+    <a class="cell__art" href="p/006.html" aria-label="Wrought">
+      <img src="thumbs/006.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">006</span><span class="mov">Digital Brutalism</span></div>
-    <h2>Wrought</h2>
+    <h2><a href="p/006.html">Wrought</a></h2>
     <p>a telegraph key</p>
-    <div class="sw"><i style="background:#C7F226"></i><i style="background:#0A0A0A"></i><i style="background:#0A1CFF"></i><i style="background:#6C7DFF"></i></div>
-    <span class="tech">css + pointer timing</span>
-  </a><a class="cell" href="p/007.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#C7F226"></i><i style="background:#0A0A0A"></i><i style="background:#0A1CFF"></i><i style="background:#6C7DFF"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="7" data-file="p/007.html">
+    <a class="cell__art" href="p/007.html" aria-label="Impression">
+      <img src="thumbs/007.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">007</span><span class="mov">Digital Brutalism</span></div>
-    <h2>Impression</h2>
+    <h2><a href="p/007.html">Impression</a></h2>
     <p>a printing press</p>
-    <div class="sw"><i style="background:#C8FF00"></i><i style="background:#0A0A0A"></i><i style="background:#FFFDF5"></i><i style="background:#FF2D00"></i><i style="background:#5E5E55"></i></div>
-    <span class="tech">css grid, system type, pointer-driven transform</span>
-  </a><a class="cell" href="p/008.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#C8FF00"></i><i style="background:#0A0A0A"></i><i style="background:#FFFDF5"></i><i style="background:#FF2D00"></i><i style="background:#5E5E55"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="8" data-file="p/008.html">
+    <a class="cell__art" href="p/008.html" aria-label="Precession">
+      <img src="thumbs/008.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">008</span><span class="mov">Digital Brutalism</span></div>
-    <h2>Precession</h2>
+    <h2><a href="p/008.html">Precession</a></h2>
     <p>a gyroscope</p>
-    <div class="sw"><i style="background:#D8FF00"></i><i style="background:#0A0A0A"></i><i style="background:#FFFFFF"></i><i style="background:#FF2D00"></i><i style="background:#57574C"></i></div>
-    <span class="tech">css 3d + dom</span>
-  </a><a class="cell" href="p/009.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#D8FF00"></i><i style="background:#0A0A0A"></i><i style="background:#FFFFFF"></i><i style="background:#FF2D00"></i><i style="background:#57574C"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="9" data-file="p/009.html">
+    <a class="cell__art" href="p/009.html" aria-label="Rack">
+      <img src="thumbs/009.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">009</span><span class="mov">Constructivism</span></div>
-    <h2>Rack</h2>
+    <h2><a href="p/009.html">Rack</a></h2>
     <p>a clock train</p>
-    <div class="sw"><i style="background:#e2e9e9"></i><i style="background:#213131"></i><i style="background:#d31917"></i><i style="background:#227677"></i></div>
-    <span class="tech">svg racks + pointer-driven drive</span>
-  </a><a class="cell" href="p/010.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#e2e9e9"></i><i style="background:#213131"></i><i style="background:#d31917"></i><i style="background:#227677"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="10" data-file="p/010.html">
+    <a class="cell__art" href="p/010.html" aria-label="Windchest">
+      <img src="thumbs/010.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">010</span><span class="mov">Constructivism</span></div>
-    <h2>Windchest</h2>
+    <h2><a href="p/010.html">Windchest</a></h2>
     <p>a pipe organ action</p>
-    <div class="sw"><i style="background:#272025"></i><i style="background:#e3dee1"></i><i style="background:#e56cc0"></i><i style="background:#abcf59"></i></div>
-    <span class="tech">svg + halftone canvas, pointer-driven wind</span>
-  </a><a class="cell" href="p/011.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#272025"></i><i style="background:#e3dee1"></i><i style="background:#e56cc0"></i><i style="background:#abcf59"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="11" data-file="p/011.html">
+    <a class="cell__art" href="p/011.html" aria-label="Waterline">
+      <img src="thumbs/011.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">011</span><span class="mov">Constructivism</span></div>
-    <h2>Waterline</h2>
+    <h2><a href="p/011.html">Waterline</a></h2>
     <p>the tide</p>
-    <div class="sw"><i style="background:#d7eae2"></i><i style="background:#2a4319"></i><i style="background:#57b814"></i><i style="background:#a02294"></i></div>
-    <span class="tech">canvas + dom, cut-paper planes</span>
-  </a><a class="cell" href="p/012.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#d7eae2"></i><i style="background:#2a4319"></i><i style="background:#57b814"></i><i style="background:#a02294"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="12" data-file="p/012.html">
+    <a class="cell__art" href="p/012.html" aria-label="Tangent">
+      <img src="thumbs/012.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">012</span><span class="mov">Constructivism</span></div>
-    <h2>Tangent</h2>
+    <h2><a href="p/012.html">Tangent</a></h2>
     <p>a sunset</p>
-    <div class="sw"><i style="background:#2a2c3c"></i><i style="background:#e7e7ef"></i><i style="background:#f349b2"></i><i style="background:#6cdace"></i></div>
-    <span class="tech">canvas halftone + svg construction</span>
-  </a><a class="cell" href="p/013.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#2a2c3c"></i><i style="background:#e7e7ef"></i><i style="background:#f349b2"></i><i style="background:#6cdace"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="13" data-file="p/013.html">
+    <a class="cell__art" href="p/013.html" aria-label="Squall Line">
+      <img src="thumbs/013.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">013</span><span class="mov">De Stijl</span></div>
-    <h2>Squall Line</h2>
+    <h2><a href="p/013.html">Squall Line</a></h2>
     <p>a storm front</p>
-    <div class="sw"><i style="background:#f6f4f4"></i><i style="background:#281915"></i><i style="background:#b8391e"></i><i style="background:#8b7a23"></i></div>
-    <span class="tech">dom field + svg, pointer-driven</span>
-  </a><a class="cell" href="p/014.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#f6f4f4"></i><i style="background:#281915"></i><i style="background:#b8391e"></i><i style="background:#8b7a23"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="14" data-file="p/014.html">
+    <a class="cell__art" href="p/014.html" aria-label="Curtain">
+      <img src="thumbs/014.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">014</span><span class="mov">De Stijl</span></div>
-    <h2>Curtain</h2>
+    <h2><a href="p/014.html">Curtain</a></h2>
     <p>an aurora</p>
-    <div class="sw"><i style="background:#0f1a14"></i><i style="background:#eef2f0"></i><i style="background:#39ef8e"></i><i style="background:#cc3384"></i></div>
-    <span class="tech">svg hairline curtain, stepped baseline, pointer</span>
-  </a><a class="cell" href="p/015.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#0f1a14"></i><i style="background:#eef2f0"></i><i style="background:#39ef8e"></i><i style="background:#cc3384"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="15" data-file="p/015.html">
+    <a class="cell__art" href="p/015.html" aria-label="Standpipe">
+      <img src="thumbs/015.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">015</span><span class="mov">De Stijl</span></div>
-    <h2>Standpipe</h2>
+    <h2><a href="p/015.html">Standpipe</a></h2>
     <p>a drought</p>
-    <div class="sw"><i style="background:#e7e2e9"></i><i style="background:#2d2131"></i><i style="background:#44d317"></i><i style="background:#622277"></i></div>
-    <span class="tech">dom + css, pointer-driven water table</span>
-  </a><a class="cell" href="p/016.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#e7e2e9"></i><i style="background:#2d2131"></i><i style="background:#44d317"></i><i style="background:#622277"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="16" data-file="p/016.html">
+    <a class="cell__art" href="p/016.html" aria-label="Accumulation">
+      <img src="thumbs/016.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">016</span><span class="mov">De Stijl</span></div>
-    <h2>Accumulation</h2>
+    <h2><a href="p/016.html">Accumulation</a></h2>
     <p>a snowfall</p>
-    <div class="sw"><i style="background:#272720"></i><i style="background:#e3e3de"></i><i style="background:#dfe56c"></i><i style="background:#59c9cf"></i></div>
-    <span class="tech">canvas section + lattice</span>
-  </a><a class="cell" href="p/017.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#272720"></i><i style="background:#e3e3de"></i><i style="background:#dfe56c"></i><i style="background:#59c9cf"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="17" data-file="p/017.html">
+    <a class="cell__art" href="p/017.html" aria-label="Altitude">
+      <img src="thumbs/017.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">017</span><span class="mov">Bauhaus</span></div>
-    <h2>Altitude</h2>
+    <h2><a href="p/017.html">Altitude</a></h2>
     <p>the moonrise</p>
-    <div class="sw"><i style="background:#ded7ea"></i><i style="background:#193443"></i><i style="background:#147fb8"></i><i style="background:#a08c22"></i></div>
-    <span class="tech">svg type tower + live altitude instrument</span>
-  </a><a class="cell" href="p/018.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#ded7ea"></i><i style="background:#193443"></i><i style="background:#147fb8"></i><i style="background:#a08c22"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="18" data-file="p/018.html">
+    <a class="cell__art" href="p/018.html" aria-label="Stage">
+      <img src="thumbs/018.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">018</span><span class="mov">Bauhaus</span></div>
-    <h2>Stage</h2>
+    <h2><a href="p/018.html">Stage</a></h2>
     <p>a flood</p>
-    <div class="sw"><i style="background:#3c2a31"></i><i style="background:#efe7e9"></i><i style="background:#dcf349"></i><i style="background:#b26cda"></i></div>
-    <span class="tech">canvas contour field + dom, live stage</span>
-  </a><a class="cell" href="p/019.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#3c2a31"></i><i style="background:#efe7e9"></i><i style="background:#dcf349"></i><i style="background:#b26cda"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="19" data-file="p/019.html">
+    <a class="cell__art" href="p/019.html" aria-label="Isotherm">
+      <img src="thumbs/019.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">019</span><span class="mov">Op Art</span></div>
-    <h2>Isotherm</h2>
+    <h2><a href="p/019.html">Isotherm</a></h2>
     <p>a heatwave</p>
-    <div class="sw"><i style="background:#f4f6f4"></i><i style="background:#172815"></i><i style="background:#29b81e"></i><i style="background:#238b61"></i></div>
-    <span class="tech">canvas comb + pointer-driven thermal front</span>
-  </a><a class="cell" href="p/020.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#f4f6f4"></i><i style="background:#172815"></i><i style="background:#29b81e"></i><i style="background:#238b61"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="20" data-file="p/020.html">
+    <a class="cell__art" href="p/020.html" aria-label="Cloud Base">
+      <img src="thumbs/020.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">020</span><span class="mov">Minimalism</span></div>
-    <h2>Cloud Base</h2>
+    <h2><a href="p/020.html">Cloud Base</a></h2>
     <p>a fog bank</p>
-    <div class="sw"><i style="background:#110f1a"></i><i style="background:#efeef2"></i><i style="background:#6139ef"></i><i style="background:#aacc33"></i></div>
-    <span class="tech">canvas fog strata + live dimension bracket</span>
-  </a><a class="cell" href="p/021.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#110f1a"></i><i style="background:#efeef2"></i><i style="background:#6139ef"></i><i style="background:#aacc33"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="21" data-file="p/021.html">
+    <a class="cell__art" href="p/021.html" aria-label="Sort">
+      <img src="thumbs/021.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">021</span><span class="mov">Art Nouveau</span></div>
-    <h2>Sort</h2>
+    <h2><a href="p/021.html">Sort</a></h2>
     <p>an alphabet</p>
-    <div class="sw"><i style="background:#e9e6e2"></i><i style="background:#312921"></i><i style="background:#1773d3"></i><i style="background:#774d22"></i></div>
-    <span class="tech">svg masks + js, cut-paper sheets, misregistration</span>
-  </a><a class="cell" href="p/022.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#e9e6e2"></i><i style="background:#312921"></i><i style="background:#1773d3"></i><i style="background:#774d22"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="22" data-file="p/022.html">
+    <a class="cell__art" href="p/022.html" aria-label="Vow">
+      <img src="thumbs/022.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">022</span><span class="mov">Neoclassicism</span></div>
-    <h2>Vow</h2>
+    <h2><a href="p/022.html">Vow</a></h2>
     <p>a poem</p>
-    <div class="sw"><i style="background:#202726"></i><i style="background:#dee3e2"></i><i style="background:#6ce5cd"></i><i style="background:#b859cf"></i></div>
-    <span class="tech">svg, glyph-void fitting, pointer-driven reading</span>
-  </a><a class="cell" href="p/023.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#202726"></i><i style="background:#dee3e2"></i><i style="background:#6ce5cd"></i><i style="background:#b859cf"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="23" data-file="p/023.html">
+    <a class="cell__art" href="p/023.html" aria-label="Proof">
+      <img src="thumbs/023.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">023</span><span class="mov">Bauhaus</span></div>
-    <h2>Proof</h2>
+    <h2><a href="p/023.html">Proof</a></h2>
     <p>a newspaper front page</p>
-    <div class="sw"><i style="background:#ead9d7"></i><i style="background:#43193f"></i><i style="background:#b814a8"></i><i style="background:#22a06d"></i></div>
-    <span class="tech">canvas type field + live tear</span>
-  </a><a class="cell" href="p/024.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#ead9d7"></i><i style="background:#43193f"></i><i style="background:#b814a8"></i><i style="background:#22a06d"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="24" data-file="p/024.html">
+    <a class="cell__art" href="p/024.html" aria-label="Meander">
+      <img src="thumbs/024.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">024</span><span class="mov">Art Deco</span></div>
-    <h2>Meander</h2>
+    <h2><a href="p/024.html">Meander</a></h2>
     <p>a dictionary entry</p>
-    <div class="sw"><i style="background:#353c2a"></i><i style="background:#ecefe7"></i><i style="background:#49f3e0"></i><i style="background:#da976c"></i></div>
-    <span class="tech">one continuous svg line, pointer-driven pen</span>
-  </a><a class="cell" href="p/025.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#353c2a"></i><i style="background:#ecefe7"></i><i style="background:#49f3e0"></i><i style="background:#da976c"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="25" data-file="p/025.html">
+    <a class="cell__art" href="p/025.html" aria-label="Sort">
+      <img src="thumbs/025.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">025</span><span class="mov">Woodcut / Folk Print</span></div>
-    <h2>Sort</h2>
+    <h2><a href="p/025.html">Sort</a></h2>
     <p>a letter</p>
-    <div class="sw"><i style="background:#f4f5f6"></i><i style="background:#151b28"></i><i style="background:#1e50b8"></i><i style="background:#47238b"></i></div>
-    <span class="tech">svg type bands + solid letterform, pointer misregistration</span>
-  </a><a class="cell" href="p/026.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#f4f5f6"></i><i style="background:#151b28"></i><i style="background:#1e50b8"></i><i style="background:#47238b"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="26" data-file="p/026.html">
+    <a class="cell__art" href="p/026.html" aria-label="Tenet">
+      <img src="thumbs/026.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">026</span><span class="mov">Woodcut / Folk Print</span></div>
-    <h2>Tenet</h2>
+    <h2><a href="p/026.html">Tenet</a></h2>
     <p>a manifesto</p>
-    <div class="sw"><i style="background:#1a0f0f"></i><i style="background:#f2eeee"></i><i style="background:#ef393e"></i><i style="background:#33ccc7"></i></div>
-    <span class="tech">svg section drawing, procedurally carved strokes, pointer-driven cut</span>
-  </a><a class="cell" href="p/027.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#1a0f0f"></i><i style="background:#f2eeee"></i><i style="background:#ef393e"></i><i style="background:#33ccc7"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="27" data-file="p/027.html">
+    <a class="cell__art" href="p/027.html" aria-label="Register">
+      <img src="thumbs/027.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">027</span><span class="mov">Woodcut / Folk Print</span></div>
-    <h2>Register</h2>
+    <h2><a href="p/027.html">Register</a></h2>
     <p>a map legend</p>
-    <div class="sw"><i style="background:#e2e9e4"></i><i style="background:#213125"></i><i style="background:#d317a2"></i><i style="background:#227738"></i></div>
-    <span class="tech">svg plates, two-ink misregistration</span>
-  </a><a class="cell" href="p/028.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#e2e9e4"></i><i style="background:#213125"></i><i style="background:#d317a2"></i><i style="background:#227738"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="28" data-file="p/028.html">
+    <a class="cell__art" href="p/028.html" aria-label="Departure Field">
+      <img src="thumbs/028.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">028</span><span class="mov">Woodcut / Folk Print</span></div>
-    <h2>Departure Field</h2>
+    <h2><a href="p/028.html">Departure Field</a></h2>
     <p>a timetable</p>
-    <div class="sw"><i style="background:#242027"></i><i style="background:#e1dee3"></i><i style="background:#af6ce5"></i><i style="background:#cf9a59"></i></div>
-    <span class="tech">canvas contour hachures + misregistered second ink + pointer calliper</span>
-  </a><a class="cell" href="p/029.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#242027"></i><i style="background:#e1dee3"></i><i style="background:#af6ce5"></i><i style="background:#cf9a59"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="29" data-file="p/029.html">
+    <a class="cell__art" href="p/029.html" aria-label="Concordance">
+      <img src="thumbs/029.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">029</span><span class="mov">Victorian Type Specimen</span></div>
-    <h2>Concordance</h2>
+    <h2><a href="p/029.html">Concordance</a></h2>
     <p>an index</p>
-    <div class="sw"><i style="background:#daead7"></i><i style="background:#433c19"></i><i style="background:#b89e14"></i><i style="background:#4d22a0"></i></div>
-    <span class="tech">canvas</span>
-  </a><a class="cell" href="p/030.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#daead7"></i><i style="background:#433c19"></i><i style="background:#b89e14"></i><i style="background:#4d22a0"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="30" data-file="p/030.html">
+    <a class="cell__art" href="p/030.html" aria-label="Signature">
+      <img src="thumbs/030.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">030</span><span class="mov">Minimalism</span></div>
-    <h2>Signature</h2>
+    <h2><a href="p/030.html">Signature</a></h2>
     <p>a signature</p>
-    <div class="sw"><i style="background:#2a3a3c"></i><i style="background:#e7eeef"></i><i style="background:#b649f3"></i><i style="background:#6cda7b"></i></div>
-    <span class="tech">svg drafting arm + plotted autograph</span>
-  </a><a class="cell" href="p/031.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#2a3a3c"></i><i style="background:#e7eeef"></i><i style="background:#b649f3"></i><i style="background:#6cda7b"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="31" data-file="p/031.html">
+    <a class="cell__art" href="p/031.html" aria-label="Lowering">
+      <img src="thumbs/031.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">031</span><span class="mov">Metabolism</span></div>
-    <h2>Lowering</h2>
+    <h2><a href="p/031.html">Lowering</a></h2>
     <p>a funeral</p>
-    <div class="sw"><i style="background:#f6f4f5"></i><i style="background:#281520"></i><i style="background:#b81e76"></i><i style="background:#8b2d23"></i></div>
-    <span class="tech">svg cut-paper section + pointer scrub</span>
-  </a><a class="cell" href="p/032.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#f6f4f5"></i><i style="background:#281520"></i><i style="background:#b81e76"></i><i style="background:#8b2d23"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="32" data-file="p/032.html">
+    <a class="cell__art" href="p/032.html" aria-label="Troth">
+      <img src="thumbs/032.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">032</span><span class="mov">Neo-Classicism</span></div>
-    <h2>Troth</h2>
+    <h2><a href="p/032.html">Troth</a></h2>
     <p>a wedding</p>
-    <div class="sw"><i style="background:#121a0f"></i><i style="background:#eff2ee"></i><i style="background:#6cef39"></i><i style="background:#a133cc"></i></div>
-    <span class="tech">svg type, two-ink registration + braided cord</span>
-  </a><a class="cell" href="p/033.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#121a0f"></i><i style="background:#eff2ee"></i><i style="background:#6cef39"></i><i style="background:#a133cc"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="33" data-file="p/033.html">
+    <a class="cell__art" href="p/033.html" aria-label="Thresh">
+      <img src="thumbs/033.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">033</span><span class="mov">Concrete Art</span></div>
-    <h2>Thresh</h2>
+    <h2><a href="p/033.html">Thresh</a></h2>
     <p>a harvest</p>
-    <div class="sw"><i style="background:#e2e2e9"></i><i style="background:#212131"></i><i style="background:#d1d317"></i><i style="background:#232277"></i></div>
-    <span class="tech">svg cell field + live swath</span>
-  </a><a class="cell" href="p/034.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#e2e2e9"></i><i style="background:#212131"></i><i style="background:#d1d317"></i><i style="background:#232277"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="34" data-file="p/034.html">
+    <a class="cell__art" href="p/034.html" aria-label="Cover">
+      <img src="thumbs/034.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">034</span><span class="mov">Vienna Secession</span></div>
-    <h2>Cover</h2>
+    <h2><a href="p/034.html">Cover</a></h2>
     <p>a meal</p>
-    <div class="sw"><i style="background:#272220"></i><i style="background:#e3dfde"></i><i style="background:#e5916c"></i><i style="background:#59cf7d"></i></div>
-    <span class="tech">canvas, one continuous path, pointer-driven thread</span>
-  </a><a class="cell" href="p/035.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#272220"></i><i style="background:#e3dfde"></i><i style="background:#e5916c"></i><i style="background:#59cf7d"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="35" data-file="p/035.html">
+    <a class="cell__art" href="p/035.html" aria-label="Litany">
+      <img src="thumbs/035.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">035</span><span class="mov">Bauhaus</span></div>
-    <h2>Litany</h2>
+    <h2><a href="p/035.html">Litany</a></h2>
     <p>a procession</p>
-    <div class="sw"><i style="background:#d7dfea"></i><i style="background:#194332"></i><i style="background:#14b876"></i><i style="background:#a02e22"></i></div>
-    <span class="tech">svg + js, pointer-paced walk</span>
-  </a><a class="cell" href="p/036.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#d7dfea"></i><i style="background:#194332"></i><i style="background:#14b876"></i><i style="background:#a02e22"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="36" data-file="p/036.html">
+    <a class="cell__art" href="p/036.html" aria-label="Rise and Fall">
+      <img src="thumbs/036.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">036</span><span class="mov">Art Deco</span></div>
-    <h2>Rise and Fall</h2>
+    <h2><a href="p/036.html">Rise and Fall</a></h2>
     <p>a prayer</p>
-    <div class="sw"><i style="background:#3a2a3c"></i><i style="background:#eee7ef"></i><i style="background:#f38b49"></i><i style="background:#6c78da"></i></div>
-    <span class="tech">svg + js</span>
-  </a><a class="cell" href="p/037.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#3a2a3c"></i><i style="background:#eee7ef"></i><i style="background:#f38b49"></i><i style="background:#6c78da"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="37" data-file="p/037.html">
+    <a class="cell__art" href="p/037.html" aria-label="Going Once">
+      <img src="thumbs/037.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">037</span><span class="mov">Neue Sachlichkeit</span></div>
-    <h2>Going Once</h2>
+    <h2><a href="p/037.html">Going Once</a></h2>
     <p>a market ritual</p>
-    <div class="sw"><i style="background:#f5f6f4"></i><i style="background:#242815"></i><i style="background:#9cb81e"></i><i style="background:#338b23"></i></div>
-    <span class="tech">dom + svg tallies, live dutch clock</span>
-  </a><a class="cell" href="p/038.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#f5f6f4"></i><i style="background:#242815"></i><i style="background:#9cb81e"></i><i style="background:#338b23"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="38" data-file="p/038.html">
+    <a class="cell__art" href="p/038.html" aria-label="Crossing">
+      <img src="thumbs/038.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">038</span><span class="mov">Technical plate</span></div>
-    <h2>Crossing</h2>
+    <h2><a href="p/038.html">Crossing</a></h2>
     <p>a crossing (ritual)</p>
-    <div class="sw"><i style="background:#0f151a"></i><i style="background:#eef0f2"></i><i style="background:#3999ef"></i><i style="background:#cc7b33"></i></div>
-    <span class="tech">marching-squares contour field + svg plate</span>
-  </a><a class="cell" href="p/039.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#0f151a"></i><i style="background:#eef0f2"></i><i style="background:#3999ef"></i><i style="background:#cc7b33"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="39" data-file="p/039.html">
+    <a class="cell__art" href="p/039.html" aria-label="Recessional">
+      <img src="thumbs/039.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">039</span><span class="mov">Swiss Editorial</span></div>
-    <h2>Recessional</h2>
+    <h2><a href="p/039.html">Recessional</a></h2>
     <p>a farewell</p>
-    <div class="sw"><i style="background:#e9e2e4"></i><i style="background:#312124"></i><i style="background:#17d3a7"></i><i style="background:#772236"></i></div>
-    <span class="tech">canvas rank field + clipped type</span>
-  </a><a class="cell" href="p/040.html">
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#e9e2e4"></i><i style="background:#312124"></i><i style="background:#17d3a7"></i><i style="background:#772236"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><article class="cell" data-n="40" data-file="p/040.html">
+    <a class="cell__art" href="p/040.html" aria-label="First Cloth">
+      <img src="thumbs/040.png" alt="" loading="lazy" width="1440" height="900">
+    </a>
     <div class="cell__top"><span class="n">040</span><span class="mov">Mono-ha</span></div>
-    <h2>First Cloth</h2>
+    <h2><a href="p/040.html">First Cloth</a></h2>
     <p>a birth (ritual)</p>
-    <div class="sw"><i style="background:#202721"></i><i style="background:#dee3de"></i><i style="background:#6ce572"></i><i style="background:#6059cf"></i></div>
-    <span class="tech">svg wire specimen + spring hinge, pointer proximity</span>
-  </a><div class="cell empty"><span>041</span></div><div class="cell empty"><span>042</span></div><div class="cell empty"><span>043</span></div><div class="cell empty"><span>044</span></div><div class="cell empty"><span>045</span></div><div class="cell empty"><span>046</span></div><div class="cell empty"><span>047</span></div><div class="cell empty"><span>048</span></div><div class="cell empty"><span>049</span></div><div class="cell empty"><span>050</span></div><div class="cell empty"><span>051</span></div><div class="cell empty"><span>052</span></div><div class="cell empty"><span>053</span></div><div class="cell empty"><span>054</span></div><div class="cell empty"><span>055</span></div><div class="cell empty"><span>056</span></div><div class="cell empty"><span>057</span></div><div class="cell empty"><span>058</span></div><div class="cell empty"><span>059</span></div><div class="cell empty"><span>060</span></div><div class="cell empty"><span>061</span></div><div class="cell empty"><span>062</span></div><div class="cell empty"><span>063</span></div><div class="cell empty"><span>064</span></div><div class="cell empty"><span>065</span></div><div class="cell empty"><span>066</span></div><div class="cell empty"><span>067</span></div><div class="cell empty"><span>068</span></div><div class="cell empty"><span>069</span></div><div class="cell empty"><span>070</span></div><div class="cell empty"><span>071</span></div><div class="cell empty"><span>072</span></div><div class="cell empty"><span>073</span></div><div class="cell empty"><span>074</span></div><div class="cell empty"><span>075</span></div><div class="cell empty"><span>076</span></div><div class="cell empty"><span>077</span></div><div class="cell empty"><span>078</span></div><div class="cell empty"><span>079</span></div><div class="cell empty"><span>080</span></div><div class="cell empty"><span>081</span></div><div class="cell empty"><span>082</span></div><div class="cell empty"><span>083</span></div><div class="cell empty"><span>084</span></div><div class="cell empty"><span>085</span></div><div class="cell empty"><span>086</span></div><div class="cell empty"><span>087</span></div><div class="cell empty"><span>088</span></div><div class="cell empty"><span>089</span></div><div class="cell empty"><span>090</span></div><div class="cell empty"><span>091</span></div><div class="cell empty"><span>092</span></div><div class="cell empty"><span>093</span></div><div class="cell empty"><span>094</span></div><div class="cell empty"><span>095</span></div><div class="cell empty"><span>096</span></div><div class="cell empty"><span>097</span></div><div class="cell empty"><span>098</span></div><div class="cell empty"><span>099</span></div><div class="cell empty"><span>100</span></div></main>
+    <div class="cell__foot">
+      <div class="sw"><i style="background:#202721"></i><i style="background:#dee3de"></i><i style="background:#6ce572"></i><i style="background:#6059cf"></i></div>
+      <div class="cell__acts">
+        <button class="act" data-act="preview">preview</button>
+        <button class="act" data-act="prompt">dna</button>
+      </div>
+    </div>
+  </article><div class="cell empty"><span>041</span></div><div class="cell empty"><span>042</span></div><div class="cell empty"><span>043</span></div><div class="cell empty"><span>044</span></div><div class="cell empty"><span>045</span></div><div class="cell empty"><span>046</span></div><div class="cell empty"><span>047</span></div><div class="cell empty"><span>048</span></div><div class="cell empty"><span>049</span></div><div class="cell empty"><span>050</span></div><div class="cell empty"><span>051</span></div><div class="cell empty"><span>052</span></div><div class="cell empty"><span>053</span></div><div class="cell empty"><span>054</span></div><div class="cell empty"><span>055</span></div><div class="cell empty"><span>056</span></div><div class="cell empty"><span>057</span></div><div class="cell empty"><span>058</span></div><div class="cell empty"><span>059</span></div><div class="cell empty"><span>060</span></div><div class="cell empty"><span>061</span></div><div class="cell empty"><span>062</span></div><div class="cell empty"><span>063</span></div><div class="cell empty"><span>064</span></div><div class="cell empty"><span>065</span></div><div class="cell empty"><span>066</span></div><div class="cell empty"><span>067</span></div><div class="cell empty"><span>068</span></div><div class="cell empty"><span>069</span></div><div class="cell empty"><span>070</span></div><div class="cell empty"><span>071</span></div><div class="cell empty"><span>072</span></div><div class="cell empty"><span>073</span></div><div class="cell empty"><span>074</span></div><div class="cell empty"><span>075</span></div><div class="cell empty"><span>076</span></div><div class="cell empty"><span>077</span></div><div class="cell empty"><span>078</span></div><div class="cell empty"><span>079</span></div><div class="cell empty"><span>080</span></div><div class="cell empty"><span>081</span></div><div class="cell empty"><span>082</span></div><div class="cell empty"><span>083</span></div><div class="cell empty"><span>084</span></div><div class="cell empty"><span>085</span></div><div class="cell empty"><span>086</span></div><div class="cell empty"><span>087</span></div><div class="cell empty"><span>088</span></div><div class="cell empty"><span>089</span></div><div class="cell empty"><span>090</span></div><div class="cell empty"><span>091</span></div><div class="cell empty"><span>092</span></div><div class="cell empty"><span>093</span></div><div class="cell empty"><span>094</span></div><div class="cell empty"><span>095</span></div><div class="cell empty"><span>096</span></div><div class="cell empty"><span>097</span></div><div class="cell empty"><span>098</span></div><div class="cell empty"><span>099</span></div><div class="cell empty"><span>100</span></div></main>
 <footer><span>the hundred</span><span>40 / 100 built</span></footer>
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal__box">
+    <div class="modal__bar"><span id="modalTitle">preview</span><a id="modalOpen" href="#" target="_blank" rel="noopener">open full page ↗</a><button class="act" id="modalClose">close</button></div>
+    <iframe id="modalFrame" title="page preview" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+</div>
+<div class="toast" id="toast">prompt copied</div>
+<script>
+const PROMPTS = {"1":"PAGE 001 — International Typographic Style\nSubject: an escapement (machine)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #f4f6f5 · #152822 · #1eb886 · #23678b\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","2":"PAGE 002 — International Typographic Style\nSubject: a jacquard loom (machine)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #190f1a · #f1eef2 · #e939ef · #38cc33\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","3":"PAGE 003 — International Typographic Style\nSubject: a centrifugal governor (machine)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #e7e9e2 · #2d3121 · #4817d3 · #617722\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","4":"PAGE 004 — International Typographic Style\nSubject: a nautilus pump (machine)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #202327 · #dee0e3 · #6ca2e5 · #cf598e\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","5":"PAGE 005 — Digital Brutalism\nSubject: a camera iris (machine)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #eae7d7 · #431920 · #b8142e · #2275a0\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","6":"PAGE 006 — Digital Brutalism\nSubject: a telegraph key (machine)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #2a3c2c · #e7efe8 · #4987f3 · #ccda6c\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","7":"PAGE 007 — Digital Brutalism\nSubject: a printing press (machine)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #f5f4f6 · #1d1528 · #601eb8 · #8b2381\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","8":"PAGE 008 — Digital Brutalism\nSubject: a gyroscope (machine)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #1a170f · #f2f0ee · #efbc39 · #335ecc\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","9":"PAGE 009 — Constructivism\nSubject: a clock train (machine)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #e2e9e9 · #213131 · #d31917 · #227677\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","10":"PAGE 010 — Constructivism\nSubject: a pipe organ action (machine)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #272025 · #e3dee1 · #e56cc0 · #abcf59\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","11":"PAGE 011 — Constructivism\nSubject: the tide (phenomenon)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #d7eae2 · #2a4319 · #57b814 · #a02294\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","12":"PAGE 012 — Constructivism\nSubject: a sunset (phenomenon)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #2a2c3c · #e7e7ef · #f349b2 · #6cdace\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","13":"PAGE 013 — De Stijl\nSubject: a storm front (phenomenon)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #f6f4f4 · #281915 · #b8391e · #8b7a23\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","14":"PAGE 014 — De Stijl\nSubject: an aurora (phenomenon)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #0f1a14 · #eef2f0 · #39ef8e · #cc3384\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","15":"PAGE 015 — De Stijl\nSubject: a drought (phenomenon)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #e7e2e9 · #2d2131 · #44d317 · #622277\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","16":"PAGE 016 — De Stijl\nSubject: a snowfall (phenomenon)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #272720 · #e3e3de · #dfe56c · #59c9cf\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","17":"PAGE 017 — Bauhaus\nSubject: the moonrise (phenomenon)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #ded7ea · #193443 · #147fb8 · #a08c22\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","18":"PAGE 018 — Bauhaus\nSubject: a flood (phenomenon)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #3c2a31 · #efe7e9 · #dcf349 · #b26cda\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","19":"PAGE 019 — Bauhaus\nSubject: a heatwave (phenomenon)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #f4f6f4 · #172815 · #29b81e · #238b61\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","20":"PAGE 020 — Bauhaus\nSubject: a fog bank (phenomenon)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #110f1a · #efeef2 · #6139ef · #aacc33\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","21":"PAGE 021 — Art Nouveau\nSubject: an alphabet (text)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #e9e6e2 · #312921 · #1773d3 · #774d22\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","22":"PAGE 022 — Art Nouveau\nSubject: a poem (text)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #202726 · #dee3e2 · #6ce5cd · #b859cf\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","23":"PAGE 023 — Art Nouveau\nSubject: a newspaper front page (text)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #ead9d7 · #43193f · #b814a8 · #22a06d\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","24":"PAGE 024 — Art Nouveau\nSubject: a dictionary entry (text)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #353c2a · #ecefe7 · #49f3e0 · #da976c\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","25":"PAGE 025 — Woodcut / Folk Print\nSubject: a letter (text)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #f4f5f6 · #151b28 · #1e50b8 · #47238b\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","26":"PAGE 026 — Woodcut / Folk Print\nSubject: a manifesto (text)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #1a0f0f · #f2eeee · #ef393e · #33ccc7\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","27":"PAGE 027 — Woodcut / Folk Print\nSubject: a map legend (text)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #e2e9e4 · #213125 · #d317a2 · #227738\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","28":"PAGE 028 — Woodcut / Folk Print\nSubject: a timetable (text)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #242027 · #e1dee3 · #af6ce5 · #cf9a59\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","29":"PAGE 029 — Victorian Type Specimen\nSubject: an index (text)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #daead7 · #433c19 · #b89e14 · #4d22a0\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","30":"PAGE 030 — Victorian Type Specimen\nSubject: a signature (text)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #2a3a3c · #e7eeef · #b649f3 · #6cda7b\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","31":"PAGE 031 — Victorian Type Specimen\nSubject: a funeral (ritual)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #f6f4f5 · #281520 · #b81e76 · #8b2d23\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","32":"PAGE 032 — Victorian Type Specimen\nSubject: a wedding (ritual)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #121a0f · #eff2ee · #6cef39 · #a133cc\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","33":"PAGE 033 — Japanese Minimal\nSubject: a harvest (ritual)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #e2e2e9 · #212131 · #d1d317 · #232277\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","34":"PAGE 034 — Japanese Minimal\nSubject: a meal (ritual)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #272220 · #e3dfde · #e5916c · #59cf7d\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","35":"PAGE 035 — Japanese Minimal\nSubject: a procession (ritual)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #d7dfea · #194332 · #14b876 · #a02e22\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","36":"PAGE 036 — Japanese Minimal\nSubject: a prayer (ritual)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #3a2a3c · #eee7ef · #f38b49 · #6c78da\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","37":"PAGE 037 — Swiss Editorial\nSubject: a market (ritual)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #f5f6f4 · #242815 · #9cb81e · #338b23\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","38":"PAGE 038 — Swiss Editorial\nSubject: a crossing (ritual)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #0f151a · #eef0f2 · #3999ef · #cc7b33\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","39":"PAGE 039 — Swiss Editorial\nSubject: a farewell (ritual)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #e9e2e4 · #312124 · #17d3a7 · #772236\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","40":"PAGE 040 — Swiss Editorial\nSubject: a birth (ritual)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #202721 · #dee3de · #6ce572 · #6059cf\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","41":"PAGE 041 — Technical Blueprint\nSubject: an escapement (machine)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #ead7e3 · #281943 · #4d14b8 · #35a022\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","42":"PAGE 042 — Technical Blueprint\nSubject: a jacquard loom (machine)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #3c362a · #efece7 · #49f361 · #da6c94\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","43":"PAGE 043 — Technical Blueprint\nSubject: a centrifugal governor (machine)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #f4f6f6 · #152827 · #1eb8ae · #234d8b\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","44":"PAGE 044 — Technical Blueprint\nSubject: a nautilus pump (machine)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #1a0f17 · #f2eef1 · #ef39c6 · #33cc55\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","45":"PAGE 045 — Isometric Diagram\nSubject: a camera iris (machine)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #e5e9e2 · #293121 · #7817d3 · #4b7722\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","46":"PAGE 046 — Isometric Diagram\nSubject: a telegraph key (machine)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #202227 · #dedfe3 · #6c83e5 · #cf5970\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","47":"PAGE 047 — Isometric Diagram\nSubject: a printing press (machine)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #e8ead7 · #431d19 · #b82414 · #2255a0\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","48":"PAGE 048 — Isometric Diagram\nSubject: a gyroscope (machine)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #2a3c31 · #e7efea · #495cf3 · #afda6c\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","49":"PAGE 049 — Kinetic Typography\nSubject: a clock train (machine)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #f5f4f6 · #221528 · #871eb8 · #8b2366\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","50":"PAGE 050 — Kinetic Typography\nSubject: a pipe organ action (machine)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #1a190f · #f2f1ee · #efea39 · #3337cc\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","51":"PAGE 051 — Kinetic Typography\nSubject: the tide (phenomenon)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #e2e7e9 · #212d31 · #d34917 · #226077\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","52":"PAGE 052 — Kinetic Typography\nSubject: a sunset (phenomenon)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #272023 · #e3dee0 · #e56ca1 · #8dcf59\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","53":"PAGE 053 — Risograph Print\nSubject: a storm front (phenomenon)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #d7eae7 · #1f4319 · #2db814 · #a02274\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","54":"PAGE 054 — Risograph Print\nSubject: an aurora (phenomenon)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #2c2a3c · #e8e7ef · #f34986 · #6ccbda\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","55":"PAGE 055 — Risograph Print\nSubject: a drought (phenomenon)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #f6f5f4 · #281d15 · #b8611e · #808b23\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","56":"PAGE 056 — Risograph Print\nSubject: a snowfall (phenomenon)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #0f1a17 · #eef2f1 · #39efbd · #cc335d\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","57":"PAGE 057 — Cut-Paper Collage\nSubject: the moonrise (phenomenon)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #e9e2e9 · #312131 · #17d31a · #772275\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","58":"PAGE 058 — Cut-Paper Collage\nSubject: a flood (phenomenon)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #252720 · #e1e3de · #c0e56c · #59abcf\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","59":"PAGE 059 — Cut-Paper Collage\nSubject: a heatwave (phenomenon)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #e2d7ea · #192a43 · #1456b8 · #93a022\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","60":"PAGE 060 — Cut-Paper Collage\nSubject: a fog bank (phenomenon)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #3c2a2c · #efe7e7 · #b1f349 · #ce6cda\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","61":"PAGE 061 — Darkroom / Photographic\nSubject: an alphabet (text)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #f4f6f4 · #152819 · #1eb83a · #238b7b\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","62":"PAGE 062 — Darkroom / Photographic\nSubject: a poem (text)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #140f1a · #f0eef2 · #8f39ef · #83cc33\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","63":"PAGE 063 — Darkroom / Photographic\nSubject: a newspaper front page (text)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #e9e7e2 · #312d21 · #1743d3 · #776322\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","64":"PAGE 064 — Darkroom / Photographic\nSubject: a dictionary entry (text)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #202727 · #dee3e3 · #6cdee5 · #cf59c8\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","65":"PAGE 065 — Fashion Editorial\nSubject: a letter (text)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #eaded7 · #431934 · #b8147e · #22a08d\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","66":"PAGE 066 — Fashion Editorial\nSubject: a manifesto (text)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #303c2a · #e9efe7 · #49dbf3 · #dab36c\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","67":"PAGE 067 — Fashion Editorial\nSubject: a map legend (text)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #f4f4f6 · #151728 · #1e28b8 · #61238b\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","68":"PAGE 068 — Fashion Editorial\nSubject: a timetable (text)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #1a110f · #f2efee · #ef6239 · #33a9cc\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","69":"PAGE 069 — Album Sleeve\nSubject: an index (text)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #e2e9e6 · #213129 · #d31772 · #22774e\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","70":"PAGE 070 — Album Sleeve\nSubject: a signature (text)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #262027 · #e2dee3 · #ce6ce5 · #cfb859\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","71":"PAGE 071 — Album Sleeve\nSubject: a funeral (ritual)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #d7ead9 · #3e4319 · #a7b814 · #6e22a0\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","72":"PAGE 072 — Album Sleeve\nSubject: a wedding (ritual)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #2a353c · #e7ebef · #e149f3 · #6cda97\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","73":"PAGE 073 — Film Poster\nSubject: a harvest (ritual)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #f6f4f4 · #28151b · #b81e4f · #8b4723\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","74":"PAGE 074 — Film Poster\nSubject: a meal (ritual)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #0f1a0f · #eef2ee · #3def39 · #c833cc\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","75":"PAGE 075 — Film Poster\nSubject: a procession (ritual)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #e4e2e9 · #252131 · #a1d317 · #392277\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","76":"PAGE 076 — Film Poster\nSubject: a prayer (ritual)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #272420 · #e3e1de · #e5b06c · #59cf9b\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","77":"PAGE 077 — Xerox Zine\nSubject: a market (ritual)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #d7daea · #19433c · #14b89f · #a04e22\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","78":"PAGE 078 — Xerox Zine\nSubject: a crossing (ritual)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #3c2a3a · #efe7ee · #f3b749 · #7c6cda\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","79":"PAGE 079 — Xerox Zine\nSubject: a farewell (ritual)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #f5f6f4 · #202815 · #75b81e · #238b2d\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","80":"PAGE 080 — Xerox Zine\nSubject: a birth (ritual)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #0f121a · #eeeff2 · #396bef · #cca233\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","81":"PAGE 081 — Baroque Ornament\nSubject: an escapement (machine)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #e9e2e2 · #312121 · #17d0d3 · #772422\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","82":"PAGE 082 — Baroque Ornament\nSubject: a jacquard loom (machine)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #202722 · #dee3df · #6ce591 · #7e59cf\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","83":"PAGE 083 — Baroque Ornament\nSubject: a centrifugal governor (machine)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #ead7df · #321943 · #7714b8 · #22a02f\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","84":"PAGE 084 — Baroque Ornament\nSubject: a nautilus pump (machine)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #3c3a2a · #efeee7 · #49f38c · #da6c78\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","85":"PAGE 085 — Scientific Plate\nSubject: a camera iris (machine)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #f4f5f6 · #152428 · #1e9bb8 · #23328b\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","86":"PAGE 086 — Scientific Plate\nSubject: a telegraph key (machine)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #1a0f15 · #f2eef0 · #ef3998 · #33cc7c\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","87":"PAGE 087 — Scientific Plate\nSubject: a printing press (machine)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #e4e9e2 · #243121 · #a817d3 · #367722\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","88":"PAGE 088 — Scientific Plate\nSubject: a gyroscope (machine)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #212027 · #dedee3 · #736ce5 · #cf6059\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","89":"PAGE 089 — Cartographic\nSubject: a clock train (machine)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #e3ead7 · #432819 · #b84e14 · #2234a0\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","90":"PAGE 090 — Cartographic\nSubject: a pipe organ action (machine)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #2a3c36 · #e7efec · #6249f3 · #93da6c\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","91":"PAGE 091 — Cartographic\nSubject: the tide (phenomenon)\nComposition: Overlapping planes at slight angles with visible edges and shadow — cut paper, not flat rectangles.\nHero: diagram\nPalette: #f6f4f6 · #271528 · #af1eb8 · #8b234c\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","92":"PAGE 092 — Cartographic\nSubject: a sunset (phenomenon)\nComposition: Everything centred on one vertical axis and stacked, symmetric. Classical, frontal, still.\nHero: typography\nPalette: #171a0f · #f1f2ee · #c5ef39 · #5633cc\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","93":"PAGE 093 — Data Graphic\nSubject: a storm front (phenomenon)\nComposition: A dense grid of many small marks or cells — 40 to 200 of them. The page reads as texture at a glance and detail up close.\nHero: field\nPalette: #e2e5e9 · #212831 · #d37917 · #224b77\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","94":"PAGE 094 — Data Graphic\nSubject: an aurora (phenomenon)\nComposition: A single continuous line drawing, no fills, no shading, on a bare field. The drawing carries everything.\nHero: pattern\nPalette: #272021 · #e3dedf · #e56c82 · #6fcf59\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","95":"PAGE 095 — Data Graphic\nSubject: a drought (phenomenon)\nComposition: Type itself is the image: set at enormous scale, repeated, cropped, half off-page, treated as material rather than as a message.\nHero: object\nPalette: #d7e8ea · #19431e · #14b825 · #a02254\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","96":"PAGE 096 — Data Graphic\nSubject: a snowfall (phenomenon)\nComposition: Horizontal bands of unequal height stacked edge to edge. Type sits inside a band, not on top of the page.\nHero: diagram\nPalette: #312a3c · #eae7ef · #f3495b · #6cafda\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by diagram\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","97":"PAGE 097 — Terminal / CRT\nSubject: the moonrise (phenomenon)\nComposition: Two columns with a hard rule between them, unequal widths, content deliberately unbalanced across the divide.\nHero: typography\nPalette: #f6f5f4 · #282215 · #b8881e · #668b23\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","98":"PAGE 098 — Terminal / CRT\nSubject: a flood (phenomenon)\nComposition: A technical or scientific plate: numbered callouts, leader lines, a scale bar, a caption block. Reads like documentation of a real thing.\nHero: field\nPalette: #0f1a19 · #eef2f1 · #39efeb · #cc3336\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by field\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","99":"PAGE 099 — Terminal / CRT\nSubject: a heatwave (phenomenon)\nComposition: The page is split on a hard diagonal. Two fields, two tones, type crossing the seam.\nHero: pattern\nPalette: #e9e2e7 · #31212d · #17d34a · #772260\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by pattern\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle.","100":"PAGE 100 — Terminal / CRT\nSubject: a fog bank (phenomenon)\nComposition: One small object, immense margins. The page is mostly empty field with a single artefact and a hairline. Nothing else.\nHero: object\nPalette: #232720 · #e0e3de · #a1e56c · #598ccf\nForbidden: a giant single word anchored at the bottom of the page; dark field + one accent + centred title; rounded corners, soft drop shadows, glassmorphism; a rectangle of artwork parked beside a column of text; one enormous display word as the main element — this page is carried by object\nConstraints: under 25 words of text · works at 1440x900 and 390x844 · one live element woven into the composition, never parked in a rectangle."};
+const modal = document.getElementById('modal'), frame = document.getElementById('modalFrame');
+const toast = document.getElementById('toast');
+function say(t) { toast.textContent = t; toast.classList.add('on'); clearTimeout(say._t); say._t = setTimeout(() => toast.classList.remove('on'), 1800); }
+document.querySelectorAll('.cell').forEach((cell) => {
+  const n = Number(cell.dataset.n), file = cell.dataset.file;
+  cell.querySelectorAll('.act').forEach((b) => b.addEventListener('click', async (ev) => {
+    ev.preventDefault();
+    if (b.dataset.act === 'preview') {
+      document.getElementById('modalTitle').textContent = String(n).padStart(3, '0') + ' · ' + cell.querySelector('h2').textContent;
+      document.getElementById('modalOpen').href = file;
+      frame.src = file;
+      modal.classList.add('on');
+    } else {
+      try { await navigator.clipboard.writeText(PROMPTS[n]); say('prompt copied · ' + String(n).padStart(3, '0')); }
+      catch (e) {
+        const ta = document.createElement('textarea'); ta.value = PROMPTS[n]; document.body.appendChild(ta);
+        ta.select(); document.execCommand('copy'); ta.remove(); say('prompt copied · ' + String(n).padStart(3, '0'));
+      }
+      b.classList.add('done'); b.textContent = 'copied'; setTimeout(() => { b.classList.remove('done'); b.textContent = 'dna'; }, 1600);
+    }
+  }));
+});
+const close = () => { modal.classList.remove('on'); frame.src = 'about:blank'; };
+document.getElementById('modalClose').addEventListener('click', close);
+modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+</script>
 </body></html>
