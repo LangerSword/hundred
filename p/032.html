@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>032 — Troth</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#121a0f;
+    --ink:#eff2ee;
+    --one:#6cef39;
+    --two:#a133cc;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg)}
+  body{
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .page{position:fixed;inset:0;overflow:hidden}
+  #plate{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  svg text{font-family:"Instrument Sans",Helvetica,Arial,sans-serif;font-weight:500;fill:var(--ink)}
+  .micro{font-size:9.6px;letter-spacing:.26em;text-transform:uppercase}
+  .ink-one{fill:var(--one)}
+  .ink-two{fill:var(--two)}
+  .hero{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}
+  .titro{font-family:"Instrument Serif",Georgia,serif;font-style:normal;font-weight:400;letter-spacing:.10em}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Troth — an ampersand cut down its axis and printed in two inks</h1>
+  <svg id="plate" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const svg = document.getElementById('plate');
+
+  const el = (t, a) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    return e;
+  };
+  const add = (parent, t, a) => { const e = el(t, a); parent.appendChild(e); return e; };
+
+  let L = null;          // layout numbers
+  let gl = null, gr = null;
+
+  /* ---------- drawing helpers ---------- */
+
+  // a cord braided into an oval ring: modulation is radial, so each strand
+  // is drawn with its mirror twin and the band stays symmetric on the axis
+  function braid(parent, cx, cy, rx, ry, amp, k, strands, mirror) {
+    const N = 900;
+    strands.forEach((st) => {
+      for (let mir = 0; mir < (mirror ? 2 : 1); mir++) {
+        let d = '';
+        for (let i = 0; i <= N; i++) {
+          const t = (i / N) * Math.PI * 2;
+          const f = 1 + amp * Math.cos(k * t + st.phase);
+          const x = rx * f * Math.cos(t) * (mir ? -1 : 1);
+          const y = ry * f * Math.sin(t);
+          d += (i ? 'L' : 'M') + (cx + x).toFixed(1) + ' ' + (cy + y).toFixed(1);
+        }
+        add(parent, 'path', { d: d + 'Z', fill: 'none', ...st.a });
+      }
+    });
+  }
+
+  // quarter fan that lives inside one corner of the frame
+  function cornerFan(parent, x, y, sx, sy, r) {
+    const g = add(parent, 'g', { transform: `translate(${x} ${y}) scale(${sx} ${sy})` });
+    const sw = { fill: 'none', stroke: 'var(--ink)', 'stroke-opacity': .26, 'stroke-width': .9 };
+    for (let i = 0; i <= 10; i++) {
+      const a = (i / 10) * Math.PI / 2;
+      add(g, 'line', { x1: 0, y1: 0, x2: (r * Math.cos(a)).toFixed(1), y2: (r * Math.sin(a)).toFixed(1), ...sw });
+    }
+    [r, r * 0.72, r * 0.44].forEach((rr, k) => {
+      add(g, 'path', {
+        d: `M${rr} 0A${rr} ${rr} 0 0 1 0 ${rr}`,
+        ...sw, 'stroke-opacity': k === 0 ? .34 : .18
+      });
+    });
+  }
+
+  // ink metrics straight from the canvas, so the hero is centred on its drawing
+  const c2 = document.createElement('canvas').getContext('2d');
+  const metrics = (ch) => {
+    c2.font = 'italic 400 100px "Instrument Serif", Georgia, serif';
+    const m = c2.measureText(ch);
+    return {
+      left: m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight,
+      asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent
+    };
+  };
+
+  /* ---------- layout ---------- */
+
+  function layout() {
+    const W = innerWidth, H = innerHeight, mob = W <= 760;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = '';
+
+    const F = mob ? 17 : 40;           // frame inset
+    const micro = mob ? 8.2 : 9.6;
+
+    const gh = mob ? Math.min(H * 0.44, W * 0.90) : H * 0.60;
+    const m100 = metrics('&');
+    const fs = 100 * gh / (m100.asc + m100.desc);
+    const k = fs / 100;
+    const gw = (m100.left + m100.right) * k;
+
+    const cx = W / 2;
+    const cy = H * 0.50;
+    const gy0 = cy - gh / 2, gy1 = cy + gh / 2;
+    L = { W, H, mob, F, cx, cy, gh, gw, gy0, gy1, fs };
+
+    const R = mob ? Math.min(gh * 0.72, (W - 2 * F) / 2 - 14) : gh * 0.76;
+
+    /* 1 — the field: laid rules the whole plate is printed on */
+    const laid = add(svg, 'g', {});
+    const py = mob ? 7 : 6;
+    for (let y = F + 10; y < H - F - 8; y += py) {
+      add(laid, 'line', { x1: F + 8, y1: y, x2: W - F - 8, y2: y,
+        stroke: 'var(--ink)', 'stroke-opacity': .055, 'stroke-width': .7 });
+    }
+
+    /* 1b — field: four corner fans */
+    const fr = mob ? 32 : 64;
+    cornerFan(svg, F, F, 1, 1, fr);
+    cornerFan(svg, W - F, F, -1, 1, fr);
+    cornerFan(svg, F, H - F, 1, -1, fr);
+    cornerFan(svg, W - F, H - F, -1, -1, fr);
+
+    /* 2 — the ring: two cords braided into one band, around the knot */
+    const ros = add(svg, 'g', {});
+    const ry = R * (mob ? 0.80 : 0.60);
+    const band = (f, o, sw) => add(ros, 'ellipse', { cx, cy, rx: R * f, ry: ry * f,
+      fill: 'none', stroke: 'var(--ink)', 'stroke-opacity': o, 'stroke-width': sw });
+
+    band(0.978, .42, 1.2);
+    band(1.022, .42, 1.2);
+    band(0.984, .10, 5);
+    band(0.80, .13, 1);
+    band(0.62, .11, 1);
+
+    // a nimbus of rays inside the ring, cut by its own oval
+    const cid = 'nim';
+    const cdefs = add(svg, 'defs', {});
+    const ccp = add(cdefs, 'clipPath', { id: cid });
+    add(ccp, 'ellipse', { cx, cy, rx: R * 0.955, ry: ry * 0.955 });
+    const rays = add(svg, 'g', { 'clip-path': `url(#${cid})` });
+    const nr = mob ? 72 : 132;
+    for (let i = 0; i < nr; i++) {
+      const a = (i / nr) * Math.PI * 2;
+      add(rays, 'line', { x1: cx, y1: cy, x2: cx + Math.cos(a) * R * 2, y2: cy + Math.sin(a) * R * 2,
+        stroke: 'var(--ink)', 'stroke-opacity': .11, 'stroke-width': .85 });
+    }
+
+    braid(ros, cx, cy, R, ry, mob ? 0.034 : 0.044, mob ? 24 : 27, [
+      { phase: 0, a: { stroke: 'var(--one)', 'stroke-opacity': .97, 'stroke-width': mob ? 5 : 6 } },
+      { phase: Math.PI, a: { stroke: 'var(--two)', 'stroke-opacity': .97, 'stroke-width': mob ? 5 : 6 } }
+    ], true);
+
+    /* 3 — the axis: a faint datum, plus the pin everything turns on */
+    const axis = add(svg, 'g', {});
+    add(axis, 'line', { x1: cx, y1: F, x2: cx, y2: H - F,
+      stroke: 'var(--ink)', 'stroke-opacity': .2, 'stroke-width': 1 });
+
+    /* 4 — entablature and plinth: three parts each, weight toward the knot */
+    const crown = add(svg, 'g', {});
+    const gap = mob ? 20 : 24;
+    const ow = R * 2;
+    const gauge = mob ? 4 : 6;
+
+    // drawn from the knot outward: ink moulding, ink fascia, then the coloured rule
+    const moulding = (dir) => {
+      let y = dir < 0 ? gy0 - gap : gy1 + gap;
+      const put = (i, colour) => {
+        const w = ow * [0.74, 0.90, 1.0][i];
+        const h = (mob ? 3 : 4.6) * [0.62, 1, 0.62][i];
+        const top = dir < 0 ? y - h : y;
+        add(crown, 'rect', {
+          x: cx - w / 2, y: top, width: w, height: h,
+          fill: colour || 'var(--ink)',
+          'fill-opacity': colour ? 1 : [.46, .76, 0][i]
+        });
+        if (colour) [-1, 1].forEach((s) => add(crown, 'line', {
+          x1: cx + s * w / 2, y1: top - 9, x2: cx + s * w / 2, y2: top + h + 9,
+          stroke: 'var(--ink)', 'stroke-opacity': .75, 'stroke-width': 1.2
+        }));
+        y = dir < 0 ? top - gauge : top + h + gauge;
+      };
+      [0, 1, 2].forEach((i) => put(i, i === 2 ? (dir < 0 ? 'var(--one)' : 'var(--two)') : null));
+    };
+    moulding(-1);
+    moulding(1);
+
+    /* 4a — the cord: the same two inks, running the axis above and below the ring */
+    const cord = add(svg, 'g', {});
+    const cwid = mob ? 5 : 8;
+    const lam = mob ? 46 : 62;
+    [[F + 12, cy - ry + 6], [cy + ry - 6, H - F - 12]].forEach(([ya, yb]) => {
+      [[0, 'var(--one)'], [Math.PI, 'var(--two)']].forEach(([ph, col]) => {
+        let d = '';
+        for (let y = ya; y <= yb; y += 3) {
+          const x = cx + cwid * Math.sin((y / lam) * Math.PI * 2 + ph);
+          d += (y === ya ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1);
+        }
+        add(cord, 'path', { d, fill: 'none', stroke: col, 'stroke-opacity': .95,
+          'stroke-width': mob ? 1.7 : 2.2, 'stroke-linecap': 'round' });
+      });
+    });
+
+    /* 4b — two measuring rods flanking the stele, mirrored on the axis */
+    if (!mob) {
+      const rods = add(svg, 'g', {});
+      const rx = R + 56;
+      [-1, 1].forEach((sgn) => {
+        const x = cx + sgn * rx;
+        add(rods, 'line', { x1: x, y1: gy0 - 20, x2: x, y2: gy1 + 20,
+          stroke: 'var(--ink)', 'stroke-opacity': .5, 'stroke-width': 1 });
+        for (let y = gy0 - 20, i = 0; y <= gy1 + 20; y += 11, i++) {
+          const long = i % 4 === 0;
+          add(rods, 'line', { x1: x, y1: y, x2: x - sgn * (long ? 15 : 7), y2: y,
+            stroke: 'var(--ink)', 'stroke-opacity': long ? .68 : .28, 'stroke-width': 1 });
+        }
+      });
+    }
+
+    /* 5 — the frame, broken at the top and foot for their cartouches */
+    const topBox = { w: Math.min(W - F * 2 - 16, mob ? 232 : 268), h: mob ? 38 : 46 };
+    const botBox = { w: Math.min(W - F * 2 - 16, mob ? 232 : 262), h: mob ? 52 : 58 };
+
+    const rule = (x1, y1, x2, y2, o, sw) => add(svg, 'line', {
+      x1, y1, x2, y2, stroke: 'var(--ink)', 'stroke-opacity': o, 'stroke-width': sw
+    });
+    rule(F, F, cx - topBox.w / 2, F, .92, 1.8);
+    rule(cx + topBox.w / 2, F, W - F, F, .92, 1.8);
+    rule(F, H - F, cx - botBox.w / 2, H - F, .92, 1.8);
+    rule(cx + botBox.w / 2, H - F, W - F, H - F, .92, 1.8);
+    rule(F, F, F, H - F, .92, 1.8);
+    rule(W - F, F, W - F, H - F, .92, 1.8);
+    add(svg, 'rect', { x: F + 6, y: F + 6, width: W - (F + 6) * 2, height: H - (F + 6) * 2,
+      fill: 'none', stroke: 'var(--ink)', 'stroke-opacity': .22, 'stroke-width': 1 });
+
+    /* 6 — the hero, two inks on one axis */
+    const cpL = add(svg, 'defs', {});
+    const clipL = add(cpL, 'clipPath', { id: 'cpL' });
+    add(clipL, 'rect', { x: 0, y: 0, width: cx, height: H });
+    const clipR = add(cpL, 'clipPath', { id: 'cpR' });
+    add(clipR, 'rect', { x: cx, y: 0, width: W - cx, height: H });
+
+    const tx = cx - gw / 2 + m100.left * k + (mob ? 0 : gh * 0.022);
+    const tyy = cy + (m100.asc - m100.desc) * k / 2;
+
+    const wrapL = add(svg, 'g', { 'clip-path': 'url(#cpL)' });
+    gl = add(wrapL, 'g', {});
+    add(gl, 'text', { x: tx, y: tyy, class: 'hero ink-one', 'font-size': fs }).textContent = '&';
+
+    const wrapR = add(svg, 'g', { 'clip-path': 'url(#cpR)' });
+    gr = add(wrapR, 'g', {});
+    add(gr, 'text', { x: tx, y: tyy, class: 'hero ink-two', 'font-size': fs }).textContent = '&';
+
+    const pin = add(svg, 'g', {});
+    add(pin, 'circle', { cx, cy, r: mob ? 6 : 8.5, fill: 'var(--bg)' });
+    add(pin, 'circle', { cx, cy, r: mob ? 2.2 : 3.2, fill: 'var(--ink)' });
+
+    /* 7 — cartouches: the plate's own inscription boxes */
+    const cart = (box, yTop, cls) => {
+      add(svg, 'rect', {
+        x: cx - box.w / 2, y: yTop, width: box.w, height: box.h,
+        fill: 'var(--bg)', stroke: 'var(--ink)', 'stroke-opacity': .55, 'stroke-width': 1
+      });
+      [-1, 1].forEach((s) => add(svg, 'line', {
+        x1: cx + s * box.w / 2, y1: yTop + box.h / 2, x2: cx + s * (box.w / 2 + 7), y2: yTop + box.h / 2,
+        stroke: 'var(--ink)', 'stroke-opacity': .55, 'stroke-width': 1
+      }));
+      return add(svg, 'g', { class: cls });
+    };
+
+    const topY = mob ? F - 13 : F - topBox.h / 2;
+    const tg = cart(topBox, topY, 'micro');
+    add(tg, 'text', { x: cx + micro * 0.13, y: topY + topBox.h * 0.42, 'text-anchor': 'middle',
+      'font-size': micro, 'letter-spacing': '.26em' }).textContent = 'THE HUNDRED';
+    add(tg, 'text', { x: cx + micro * 0.13, y: topY + topBox.h * 0.76, 'text-anchor': 'middle',
+      'font-size': micro * .92, 'letter-spacing': '.26em', 'fill-opacity': .58 }).textContent = 'NEO-CLASSICISM';
+
+    const botY = H - F - (mob ? botBox.h : botBox.h / 2);
+    const bg2 = cart(botBox, botY, '');
+    add(bg2, 'text', { x: cx, y: botY + botBox.h * 0.53, 'text-anchor': 'middle',
+      'font-size': mob ? 25 : 30, class: 'titro' }).textContent = 'TROTH';
+    add(bg2, 'text', { x: cx + micro * 0.13, y: botY + botBox.h * 0.82, 'text-anchor': 'middle',
+      'font-size': micro * .95, 'letter-spacing': '.26em', 'fill-opacity': .62,
+      class: 'folio' }).textContent = '032 / 100';
+
+    if (d) apply(d);
+  }
+
+  /* ---------- the live element: registration ---------- */
+  let d = 0, target = 0, px = null, lastMove = -1e9;
+
+  function apply(v) {
+    if (!gl || !gr) return;
+    const ax = v * 0.46, ay = v * 0.56;
+    gl.setAttribute('transform', `translate(${(-ax).toFixed(2)} ${ay.toFixed(2)})`);
+    gr.setAttribute('transform', `translate(${ax.toFixed(2)} ${(-ay).toFixed(2)})`);
+  }
+
+  addEventListener('pointermove', (e) => {
+    const half = L ? L.W * 0.45 : innerWidth * 0.45;
+    px = Math.max(-1, Math.min(1, (e.clientX - innerWidth / 2) / half));
+    lastMove = performance.now();
+  }, { passive: true });
+  addEventListener('pointerleave', () => { px = null; });
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(60, now - prev); prev = now;
+    if (L) {
+      const held = px !== null && now - lastMove < 1300;
+      if (held) target = px * L.gh * 0.072;
+      else if (reduce.matches) target = 0;
+      else target = Math.sin(now / 1150) * L.gh * 0.007;
+      d += (target - d) * Math.min(1, dt / 90);
+      if (Math.abs(target - d) > 0.01) apply(d);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function go() { layout(); requestAnimationFrame((t) => { prev = t; frame(t); }); }
+
+  const fonts = document.fonts
+    ? Promise.all([
+        document.fonts.load('italic 400 100px "Instrument Serif"'),
+        document.fonts.load('400 100px "Instrument Serif"'),
+        document.fonts.load('500 10px "Instrument Sans"')
+      ]).catch(() => {})
+    : Promise.resolve();
+  fonts.then(go);
+  let rt = null;
+  addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { if (L) { layout(); apply(d); } }, 120);
+  });
+})();
+</script>
+</body>
+</html>
