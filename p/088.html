@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>088 — Rate Field</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#212027;
+    --ink:#dedee3;
+    --rate:#736ce5;
+    --tilt:#cf6059;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;cursor:crosshair}
+  .page{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+
+  #under,#fieldsvg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+  #under{z-index:0}
+  #field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+  #fieldsvg{z-index:2}
+
+  .micro{font-size:9.5px;line-height:1.35;letter-spacing:.24em;text-transform:uppercase;font-weight:500}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* masthead */
+  .mast{position:absolute;z-index:4;left:var(--pad);right:var(--pad);top:calc(var(--topY) - 34px);
+    display:flex;align-items:baseline;gap:22px;pointer-events:none}
+  .mast .no{font-size:14px;font-weight:700;letter-spacing:.02em}
+  .mast .no i{font-style:normal;font-weight:500;color:rgba(222,222,227,.5)}
+  .mast .org{color:rgba(222,222,227,.62)}
+  .mast .gyro{margin-left:auto;color:rgba(222,222,227,.9)}
+
+  /* title block */
+  .tb{position:absolute;z-index:4;left:var(--pad);bottom:calc(100vh - var(--botY) + 28px);
+    width:var(--tbw);background:var(--ink);color:var(--bg)}
+  .tb .head{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px 11px}
+  .tb .no{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:.86}
+  .tb .no i{font-style:normal;font-weight:500;font-size:10px;letter-spacing:.08em;color:rgba(33,32,39,.55);margin-left:3px}
+  .tb .org{text-align:right;display:flex;flex-direction:column;gap:4px;padding-top:3px}
+  .tb .org b{font-size:9px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+  .tb .org span{font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(33,32,39,.62)}
+  .tb .row{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(33,32,39,.3)}
+  .tb .cell{padding:7px 14px 8px;display:flex;align-items:center;gap:6px;
+    font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap}
+  .tb .cell + .cell{border-left:1px solid rgba(33,32,39,.3)}
+  .tb .cell b{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.04em}
+  .tb .r b{color:#4a41cf}
+  .tb .t b{color:#b8453e}
+  .tb .cell .sw{width:8px;height:8px;flex:none}
+  .tb .bar{display:flex;height:6px;border:1px solid var(--bg);width:86px;flex:none}
+  .tb .bar i{flex:1;border-right:1px solid var(--bg)}
+  .tb .bar i:last-child{border-right:0}
+  .tb .bar i.on{background:var(--bg)}
+  .tb .nums{display:flex;justify-content:space-between;width:86px;font-size:7.5px;letter-spacing:.1em;
+    color:rgba(33,32,39,.7);margin-top:2px}
+  .tb .scaleCell{flex-direction:column;align-items:flex-start;gap:2px;padding-top:6px;padding-bottom:6px}
+
+  /* svg text */
+  #fieldsvg text,#under text{font-family:"Space Grotesk",system-ui,sans-serif;fill:var(--ink)}
+  #under text.omega{fill:none;stroke:var(--ink);stroke-width:1.25;opacity:.5}
+  #fieldsvg text.cnum{fill:var(--bg)}
+  .lbl{font-size:9.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase}
+  .dim{font-size:10px;font-weight:500;letter-spacing:.14em}
+  .cnum{font-size:10px;font-weight:700;letter-spacing:0;fill:var(--bg)}
+  .omega{font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+    font-weight:400}
+
+  @media (max-width:760px){
+    :root{--pad:18px;--topY:50px;--botY:calc(100vh - 54px);--tbw:calc(100vw - 36px)}
+    .micro{font-size:8px;letter-spacing:.18em}
+    .mast{gap:12px;top:calc(var(--topY) - 24px)}
+    .mast .no{font-size:12px}
+    .mast .org{display:none}
+    .tb .head{padding:12px 13px 10px}
+    .tb .no{font-size:58px;line-height:.8;letter-spacing:-.035em}
+    .tb .no i{font-size:11px}
+    #under{display:none}
+    .tb .org b{font-size:8px}
+    .tb .org span{font-size:7.5px}
+    .tb .cell{padding:6px 12px 7px;font-size:7.5px;letter-spacing:.14em}
+    .tb .cell b{font-size:10px}
+    .lbl{font-size:8px;letter-spacing:.16em}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Rate field: a gyroscope plotted as a field of rotation vectors</h1>
+  <svg id="under" aria-hidden="true"></svg>
+  <canvas id="field" aria-hidden="true"></canvas>
+  <svg id="fieldsvg" aria-hidden="true"></svg>
+
+  <div class="mast micro">
+    <span class="no">Technical plate</span>
+    <span class="org"></span>
+    <span class="gyro">Gyroscope</span>
+  </div>
+
+  <div class="tb micro" id="cap">
+    <div class="head">
+      <span class="no">088<i>/100</i></span>
+      <span class="org"><b>The Hundred</b><span>Spin field</span></span>
+    </div>
+    <div class="row">
+      <div class="cell">Fig. 1 &mdash; Plan</div>
+      <div class="cell scaleCell" aria-hidden="true">
+        <span class="bar"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i></span>
+        <span class="nums"><span>0</span><span>100 mm</span></span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="cell r"><i class="sw" style="background:var(--rate)"></i>Rate<b id="rateOut">2400</b></div>
+      <div class="cell t"><i class="sw" style="background:var(--tilt)"></i>Tilt<b id="tiltOut">0.0&deg;</b></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const cv = document.getElementById('field');
+  const ctx = cv.getContext('2d');
+  const under = document.getElementById('under');
+  const plate = document.getElementById('fieldsvg');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 0, H = 0, L = null, pts = [], tilt = 0, tiltT = 0, phase = 0, nut = 0;
+  let needle, dot, arcPath, plumb, plumbFoot, outTilt, outRate, gyroG;
+
+  const el = (t, a) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in (a || {})) e.setAttribute(k, a[k]);
+    return e;
+  };
+  const P = (cc, rx, ry, rot, deg) => {
+    const a = deg * Math.PI / 180;
+    const x = rx * Math.cos(a), y = ry * Math.sin(a);
+    return [cc.x + x * Math.cos(rot) - y * Math.sin(rot), cc.y + x * Math.sin(rot) + y * Math.cos(rot)];
+  };
+  const INK = (a) => `rgba(222,222,227,${a})`;
+  const RATE = (a) => `rgba(115,108,229,${a})`;
+
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    const M = W <= 760;
+    const pad = M ? 18 : 48;
+    const topY = M ? 52 : 70;
+    const botY = H - (M ? 54 : 64);
+    const C = M ? { x: W * 0.60, y: H * 0.385 } : { x: W * 0.795, y: H * 0.415 };
+    const rx = W * (M ? 0.95 : 0.44);
+    const ry = rx * (M ? 0.56 : 0.645);
+    const rot = -16 * Math.PI / 180;
+    const rB = rx * (M ? 0.64 : 0.62);
+    const rC = { x: rx * 0.40, y: ry * 0.92 };
+    const AX = -72 * Math.PI / 180;
+    L = { M, pad, topY, botY, C, rx, ry, rot, rB, rC, AX, W, H };
+
+    document.documentElement.style.setProperty('--pad', pad + 'px');
+    document.documentElement.style.setProperty('--topY', topY + 'px');
+    document.documentElement.style.setProperty('--botY', botY + 'px');
+    document.documentElement.style.setProperty('--tbw', (M ? W - pad * 2 : 396) + 'px');
+
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    buildPoints();
+    buildUnder();
+    buildPlate();
+  }
+
+  function buildPoints() {
+    pts = [];
+    const s = L.M ? 9 : 11;
+    let row = 0;
+    for (let y = s * 0.5; y < H; y += s, row++) {
+      for (let x = s * 0.5 + (row % 2) * s * 0.5; x < W; x += s) {
+        if (Math.random() < 0.06) continue;
+        pts.push(x, y);
+      }
+    }
+  }
+
+  /* the plate symbol, behind the field so the marks cross it */
+  function buildUnder() {
+    under.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    under.textContent = '';
+    const M = L.M;
+    const fs = M ? W * 0.56 : W * 0.215;
+    const x = M ? W * -0.055 : W * 0.028, y = M ? H * 0.70 : H * 0.585;
+    const t = el('text', {
+      x, y, 'font-size': fs, class: 'omega',
+      transform: `rotate(${M ? -9 : -12} ${x} ${y})`
+    });
+    t.textContent = 'ω';
+    under.appendChild(t);
+  }
+
+  function callout(g, c) {
+    const bx = c.bx, by = c.by;
+    const [tx, ty] = c.t;
+    const a = Math.atan2(ty - by, tx - bx);
+    const sx = bx + Math.cos(a) * 9.5, sy = by + Math.sin(a) * 9.5;
+    g.appendChild(el('path', {
+      d: `M${sx.toFixed(1)} ${sy.toFixed(1)} L${tx.toFixed(1)} ${ty.toFixed(1)}`,
+      stroke: INK(0.55), 'stroke-width': 1
+    }));
+    g.appendChild(el('circle', { cx: tx, cy: ty, r: 2.6, fill: 'var(--tilt)' }));
+    g.appendChild(el('circle', { cx: bx, cy: by, r: 8.5, fill: 'var(--ink)' }));
+    const n = el('text', { x: bx, y: by + 3.5, class: 'cnum', 'text-anchor': 'middle' });
+    n.textContent = c.n;
+    g.appendChild(n);
+    const left = c.side === 'left';
+    const lx = bx + (left ? -24 : 24);
+    const t = el('text', { x: lx, y: by + 3.4, class: 'lbl', 'text-anchor': left ? 'end' : 'start' });
+    t.textContent = c.txt;
+    g.appendChild(t);
+  }
+
+  function buildPlate() {
+    plate.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    plate.textContent = '';
+    const { M, pad, topY, botY, C, rx, ry, rot, rB, rC, AX } = L;
+
+    /* ruler + frame rules + corner crosses */
+    const ruler = el('g');
+    let d = '';
+    const step = M ? 16 : 24;
+    let k = 0;
+    for (let x = pad; x <= W - pad + 0.5; x += step, k++) {
+      const h = k % 5 === 0 ? 12 : 5.5;
+      d += `M${x.toFixed(1)} ${topY} v${-h} `;
+    }
+    ruler.appendChild(el('path', { d, stroke: INK(0.4), 'stroke-width': 1 }));
+    ruler.appendChild(el('path', { d: `M0 ${topY} H${W} M0 ${botY} H${W}`, stroke: INK(0.46), 'stroke-width': 1 }));
+    /* plate fold: the margin column's edge, flush with the title block */
+    const foldX = pad + (M ? W - pad * 2 : 396);
+    ruler.appendChild(el('path', { d: `M${foldX} ${topY} V${botY}`, stroke: INK(0.3), 'stroke-width': 1 }));
+    [[pad, pad], [W - pad, pad], [pad, H - pad], [W - pad, H - pad]].forEach(([x, y]) => {
+      ruler.appendChild(el('path', { d: `M${x - 7} ${y} h14 M${x} ${y - 7} v14`, stroke: INK(0.5), 'stroke-width': 1 }));
+    });
+    /* left margin scale */
+    let vd = '';
+    let vk = 0;
+    for (let y = topY + 8; y <= botY - 8; y += (M ? 14 : 18), vk++) {
+      const h = vk % 5 === 0 ? 11 : 5;
+      vd += `M${pad} ${y.toFixed(1)} h${h} `;
+    }
+    ruler.appendChild(el('path', { d: vd, stroke: INK(0.34), 'stroke-width': 1 }));
+    plate.appendChild(ruler);
+
+    /* spin axis through the hub, clipped to the plate frame */
+    const defs = el('defs');
+    const capTop = document.getElementById('cap').getBoundingClientRect().top;
+    const frameBot = M ? Math.min(botY, capTop - 6) : botY;
+    const cp = el('clipPath', { id: 'frame' });
+    cp.appendChild(el('rect', { x: 0, y: topY, width: W, height: frameBot - topY }));
+    defs.appendChild(cp);
+    plate.appendChild(defs);
+    const axisG = el('g', { 'clip-path': 'url(#frame)' });
+    const ad = [Math.cos(AX), Math.sin(AX)];
+    const lim = (sgn) => {
+      const cands = [((sgn > 0 ? W : 0) - C.x) / ad[0], ((sgn > 0 ? H : 0) - C.y) / ad[1]];
+      return sgn > 0 ? Math.min(...cands.filter((v) => v > 0)) : Math.max(...cands.filter((v) => v < 0));
+    };
+    const ta = lim(-1), tb = lim(1);
+    axisG.appendChild(el('path', {
+      d: `M${(C.x + ad[0] * ta).toFixed(1)} ${(C.y + ad[1] * ta).toFixed(1)} L${(C.x + ad[0] * tb).toFixed(1)} ${(C.y + ad[1] * tb).toFixed(1)}`,
+      stroke: INK(0.5), 'stroke-width': 1
+    }));
+    let tdk = '';
+    const px2 = -ad[1], py2 = ad[0];
+    for (let t = Math.ceil(ta / 34) * 34; t < tb; t += 34) {
+      const x = C.x + ad[0] * t, y = C.y + ad[1] * t;
+      tdk += `M${(x - px2 * 5).toFixed(1)} ${(y - py2 * 5).toFixed(1)} L${(x + px2 * 5).toFixed(1)} ${(y + py2 * 5).toFixed(1)} `;
+    }
+    axisG.appendChild(el('path', { d: tdk, stroke: INK(0.38), 'stroke-width': 1 }));
+    plate.appendChild(axisG);
+
+    /* frames */
+    gyroG = el('g', { id: 'gyro' });
+    const bandPath = (erx, ery, w2) => {
+      const ring = (a, b) => `M${(C.x + a).toFixed(1)} ${C.y} a${a.toFixed(1)} ${b.toFixed(1)} 0 1 0 ${(-2 * a).toFixed(1)} 0 a${a.toFixed(1)} ${b.toFixed(1)} 0 1 0 ${(2 * a).toFixed(1)} 0 Z`;
+      return ring(erx + w2, ery + w2) + ' ' + ring(erx - w2, ery - w2);
+    };
+    gyroG.appendChild(el('path', {
+      d: bandPath(rx, ry, 15), fill: 'var(--rate)', opacity: .15,
+      'fill-rule': 'evenodd', transform: `rotate(${rot * 180 / Math.PI} ${C.x} ${C.y})`
+    }));
+    gyroG.appendChild(el('path', {
+      d: bandPath(rB, rB, 11), fill: 'var(--rate)', opacity: .12, 'fill-rule': 'evenodd'
+    }));
+    gyroG.appendChild(el('path', {
+      d: bandPath(rC.x, rC.y, 8), fill: 'var(--rate)', opacity: .1, 'fill-rule': 'evenodd'
+    }));
+    gyroG.appendChild(el('ellipse', {
+      cx: C.x, cy: C.y, rx, ry, transform: `rotate(${rot * 180 / Math.PI} ${C.x} ${C.y})`,
+      fill: 'none', stroke: INK(0.72), 'stroke-width': 1
+    }));
+    gyroG.appendChild(el('circle', { cx: C.x, cy: C.y, r: rB, fill: 'none', stroke: INK(0.5), 'stroke-width': 1 }));
+    gyroG.appendChild(el('ellipse', { cx: C.x, cy: C.y, rx: rC.x, ry: rC.y, fill: 'none', stroke: INK(0.2), 'stroke-width': 1 }));
+    /* rotor index: a solid violet wedge on the plane */
+    const idx = P(C, rx, ry, rot, -14);
+    gyroG.appendChild(el('path', {
+      d: `M${idx[0]} ${idx[1]} l-13 -7 l0 14 z`, fill: 'var(--rate)'
+    }));
+    /* graduations on the rotor plane */
+    let gd = '';
+    const N = M ? 44 : 72;
+    for (let i = 0; i < N; i++) {
+      const a = i / N * Math.PI * 2;
+      const x = rx * Math.cos(a), y = ry * Math.sin(a);
+      const len = i % 7 === 0 ? 12 : 6;
+      const ox = x * (1 + len / rx), oy = y * (1 + len / ry);
+      gd += `M${(C.x + x * Math.cos(rot) - y * Math.sin(rot)).toFixed(1)} ${(C.y + x * Math.sin(rot) + y * Math.cos(rot)).toFixed(1)} L${(C.x + ox * Math.cos(rot) - oy * Math.sin(rot)).toFixed(1)} ${(C.y + ox * Math.sin(rot) + oy * Math.cos(rot)).toFixed(1)} `;
+    }
+    gyroG.appendChild(el('path', { d: gd, stroke: INK(0.62), 'stroke-width': 1 }));
+
+    /* bearing crosses on the gimbal */
+    let bd = '';
+    [0, 90, 180, 270].forEach((deg) => {
+      const a = deg * Math.PI / 180, x = C.x + Math.cos(a) * rB, y = C.y + Math.sin(a) * rB;
+      bd += `M${(x - 5).toFixed(1)} ${y.toFixed(1)} h10 M${x.toFixed(1)} ${(y - 5).toFixed(1)} v10 `;
+    });
+    gyroG.appendChild(el('path', { d: bd, stroke: INK(0.65), 'stroke-width': 1 }));
+
+    /* hub */
+    gyroG.appendChild(el('circle', { cx: C.x, cy: C.y, r: 30, fill: 'var(--bg)', stroke: INK(0.75), 'stroke-width': 1 }));
+    gyroG.appendChild(el('circle', { cx: C.x, cy: C.y, r: 4.5, fill: 'var(--rate)' }));
+    plate.appendChild(gyroG);
+
+    /* live: precession orbit, tilt needle, tilt arc */
+    const live = el('g');
+    live.appendChild(el('circle', {
+      cx: C.x, cy: C.y, r: 52, fill: 'none', stroke: 'var(--tilt)', 'stroke-width': 1,
+      'stroke-dasharray': '1.5 4'
+    }));
+    const nr = M ? 92 : 122;
+    L.needleR = nr;
+    needle = el('path', { d: `M${C.x} ${C.y} L${C.x} ${C.y - nr}`, stroke: 'var(--tilt)', 'stroke-width': 1.2 });
+    live.appendChild(needle);
+    dot = el('circle', { cx: C.x, cy: C.y - nr, r: 3.2, fill: 'var(--tilt)' });
+    live.appendChild(dot);
+    arcPath = el('path', { fill: 'none', stroke: 'var(--tilt)', 'stroke-width': 1 });
+    live.appendChild(arcPath);
+    plumb = el('path', { fill: 'none', stroke: INK(0.4), 'stroke-width': 1, 'stroke-dasharray': '2 4' });
+    live.appendChild(plumb);
+    plumbFoot = el('path', { fill: 'none', stroke: 'var(--tilt)', 'stroke-width': 1.6 });
+    live.appendChild(plumbFoot);
+    plate.appendChild(live);
+
+    /* dimension across the rotor plane */
+    const dimG = el('g');
+    const u = [Math.cos(rot), Math.sin(rot)];
+    const v = [-u[1], u[0]];
+    const off = M ? 12 : 20;
+    const dp1 = [C.x - u[0] * rx + v[0] * off, C.y - u[1] * rx + v[1] * off];
+    const dp2 = [C.x + u[0] * rx + v[0] * off, C.y + u[1] * rx + v[1] * off];
+    dimG.appendChild(el('path', {
+      d: `M${dp1[0].toFixed(1)} ${dp1[1].toFixed(1)} L${dp2[0].toFixed(1)} ${dp2[1].toFixed(1)}`,
+      stroke: INK(0.5), 'stroke-width': 1
+    }));
+    [dp1, dp2].forEach(([x, y]) => {
+      dimG.appendChild(el('path', {
+        d: `M${(x - v[0] * 5 - u[0] * 5).toFixed(1)} ${(y - v[1] * 5 - u[1] * 5).toFixed(1)} L${(x + v[0] * 5 + u[0] * 5).toFixed(1)} ${(y + v[1] * 5 + u[1] * 5).toFixed(1)}`,
+        stroke: 'var(--tilt)', 'stroke-width': 1.4
+      }));
+    });
+    const dmx = dp1[0] * 0.82 + dp2[0] * 0.18, dmy = dp1[1] * 0.82 + dp2[1] * 0.18;
+    const dlab = el('text', {
+      x: dmx, y: dmy - 9, class: 'dim', 'text-anchor': 'middle',
+      transform: `rotate(${(Math.atan2(u[1], u[0]) * 180 / Math.PI).toFixed(2)} ${dmx} ${dmy - 9})`
+    });
+    dlab.textContent = 'Ø 940';
+    dimG.appendChild(dlab);
+    if (!M) plate.appendChild(dimG);
+
+    /* numbered callouts */
+    const cg = el('g');
+    const calls = M
+      ? [
+          { n: 1, t: P(C, rx, ry, rot, 232), bx: 128, by: H * 0.135, side: 'right', txt: 'Rotor plane' },
+          { n: 2, t: [C.x - rB * 0.86, C.y - rB * 0.50], bx: 128, by: H * 0.205, side: 'right', txt: 'Gimbal' },
+          { n: 4, t: [C.x - 30, C.y + 40], bx: 128, by: H * 0.60, side: 'right', txt: 'Precession' }
+        ]
+      : [
+          { n: 1, t: P(C, rx, ry, rot, 205), bx: 590, by: 214, side: 'left', txt: 'Rotor plane' },
+          { n: 2, t: [C.x + rB * Math.cos(212 * Math.PI / 180), C.y + rB * Math.sin(212 * Math.PI / 180)], bx: 700, by: 318, side: 'left', txt: 'Gimbal' },
+          { n: 4, t: [C.x - 58, C.y + 30], bx: 856, by: 640, side: 'left', txt: 'Precession' }
+        ];
+    calls.forEach((c) => callout(cg, c));
+    /* the axis labels itself: bubble sits on the line */
+    const apt = M ? 138 : 205;
+    const axp = [C.x + ad[0] * apt, C.y + ad[1] * apt];
+    cg.appendChild(el('circle', { cx: axp[0], cy: axp[1], r: 8.5, fill: 'var(--ink)' }));
+    const an = el('text', { x: axp[0], y: axp[1] + 3.5, class: 'cnum', 'text-anchor': 'middle' });
+    an.textContent = '3';
+    cg.appendChild(an);
+    const alt = el('text', {
+      x: axp[0] - 18, y: axp[1] + 3.4, class: 'lbl', 'text-anchor': 'end'
+    });
+    alt.textContent = 'Spin axis';
+    cg.appendChild(alt);
+    plate.appendChild(cg);
+
+    outTilt = document.getElementById('tiltOut');
+    outRate = document.getElementById('rateOut');
+  }
+
+  /* the field: rotation marks, collaring the frames, spiralling out */
+  function draw() {
+    if (!L) return;
+    const { C, rx, ry, rot, rB, rC } = L;
+    const wob = nut * Math.PI / 180;
+    const cx = C.x + Math.cos(phase) * 7, cy = C.y + Math.sin(phase) * 7;
+    const rotF = rot + wob + tilt * 0.045;
+    const ca = Math.cos(-rotF), sa = Math.sin(-rotF);
+
+    const path = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = pts[i], y = pts[i + 1];
+      const dx = x - cx, dy = y - cy;
+      const rr = Math.sqrt(dx * dx + dy * dy) || 1;
+      const ax = (dx * ca - dy * sa) / rx, ay = (dx * sa + dy * ca) / ry;
+      const e = Math.sqrt(ax * ax + ay * ay);
+
+      let band = Math.pow(Math.exp(-Math.pow((e - 1) * 9.0, 2)), 2.1);
+      band += Math.pow(Math.exp(-Math.pow((rr / rB - 1) * 9.2, 2)), 2.1) * 0.62;
+      band += Math.pow(Math.exp(-Math.pow((Math.sqrt((dx / rC.x) ** 2 + (dy / rC.y) ** 2) - 1 ) * 9.6, 2)), 2.1) * 0.46;
+
+      const mag = 0.04 + band * 1.16;
+      /* a uniform field bent into circulation by the frames */
+      const w = Math.min(1, Math.pow((rB * 1.62) / rr, 2.2));
+      let vx = -dy / rr * w, vy = dx / rr * w;
+      vx += (1 - w) * 0.06 * Math.cos(tilt * 1.1);
+      vy += -(1 - w);
+      const vlen = Math.hypot(vx, vy) || 1;
+      const ang = Math.atan2(vy / vlen, vx / vlen);
+      const len = (2.2 + Math.pow(Math.min(mag, 1), 3.2) * 13.8) * (1 - 0.28 * Math.min(1, rr / (rx * 2.1)));
+      const hx = Math.cos(ang) * len * 0.5, hy = Math.sin(ang) * len * 0.5;
+
+      const g = mag > 0.72 ? 4 : mag > 0.42 ? 3 : mag > 0.24 ? 2 : mag > 0.12 ? 1 : 0;
+      path[g].moveTo(x - hx, y - hy);
+      path[g].lineTo(x + hx, y + hy);
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineWidth = 1;
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = INK(0.24); ctx.stroke(path[0]);
+    ctx.strokeStyle = INK(0.44); ctx.stroke(path[1]);
+    ctx.strokeStyle = INK(0.82); ctx.stroke(path[2]);
+    ctx.strokeStyle = RATE(0.72); ctx.stroke(path[3]);
+    ctx.strokeStyle = RATE(0.95); ctx.stroke(path[4]);
+  }
+
+  let last = 0, prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(60, now - prev); prev = now;
+    tilt += (tiltT - tilt) * 0.08;
+    if (!reduce) {
+      phase += dt * 0.00045;
+      nut = Math.sin(now * 0.00072) * 1.1;
+    }
+    if (gyroG) gyroG.setAttribute('transform', `rotate(${nut.toFixed(2)} ${L.C.x} ${L.C.y})`);
+
+    const na = -Math.PI / 2 + tilt * 0.34;
+    const nr = L.needleR;
+    if (needle) {
+      needle.setAttribute('d', `M${L.C.x} ${L.C.y} L${(L.C.x + Math.cos(na) * nr).toFixed(1)} ${(L.C.y + Math.sin(na) * nr).toFixed(1)}`);
+      dot.setAttribute('cx', (L.C.x + Math.cos(na) * nr).toFixed(1));
+      dot.setAttribute('cy', (L.C.y + Math.sin(na) * nr).toFixed(1));
+      const ar = 74, ax0 = L.C.x, ay0 = L.C.y - ar;
+      const ax1 = L.C.x + Math.cos(na) * ar, ay1 = L.C.y + Math.sin(na) * ar;
+      arcPath.setAttribute('d', `M${ax0.toFixed(1)} ${ay0.toFixed(1)} A${ar} ${ar} 0 0 ${tilt > 0 ? 1 : 0} ${ax1.toFixed(1)} ${ay1.toFixed(1)}`);
+      const tipX = L.C.x + Math.cos(na) * nr, tipY = L.C.y + Math.sin(na) * nr;
+      if (!L.M) {
+        plumb.setAttribute('d', `M${tipX.toFixed(1)} ${(tipY + 6).toFixed(1)} V${L.botY - 5}`);
+        plumbFoot.setAttribute('d', `M${(tipX - 7).toFixed(1)} ${L.botY - 3} h14`);
+      } else {
+        plumb.setAttribute('d', '');
+        plumbFoot.setAttribute('d', '');
+      }
+    }
+    if (outTilt && now - last > 90) {
+      last = now;
+      outTilt.textContent = (tilt * 16).toFixed(1) + '°';
+      outRate.textContent = String(Math.round(2400 + tilt * 40));
+    }
+
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('pointermove', (e) => {
+    tiltT = Math.max(-1, Math.min(1, (e.clientX / innerWidth - 0.5) * 2));
+  }, { passive: true });
+
+  layout();
+  addEventListener('resize', layout);
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
