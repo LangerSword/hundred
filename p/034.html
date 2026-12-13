@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>034 — Cover</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#272220;
+    --ink:#e3dfde;
+    --clay:#e5916c;
+    --green:#59cf7d;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{font-family:"Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+
+  .page{position:fixed;inset:0;overflow:hidden}
+  #ink{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .micro{font-size:9px;letter-spacing:.3em;text-transform:uppercase;line-height:1.5}
+
+  .idx{
+    position:absolute;left:3.1vw;top:2.4vh;z-index:4;
+    font-family:"Instrument Serif",Georgia,serif;font-weight:400;
+    font-size:15vw;line-height:.74;letter-spacing:-.035em;
+    color:transparent;-webkit-text-stroke:1px var(--ink);
+    pointer-events:none;
+  }
+  .mast{position:absolute;left:3.1vw;bottom:4.2vh;z-index:4;display:flex;flex-direction:column;gap:4px}
+  .mast span{display:block;white-space:nowrap}
+  .mast .a{color:var(--clay)}
+  .mast .b{color:rgba(227,223,222,.66)}
+
+  .card{
+    position:absolute;z-index:5;padding:12px 16px 14px;
+    border:1px solid rgba(227,223,222,.45);background:var(--bg);
+  }
+  .card b{
+    display:block;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:29px;line-height:1;letter-spacing:.005em;color:var(--ink);
+  }
+  .card i{display:block;height:1px;background:var(--clay);margin:9px 0 8px;width:32px}
+  .card span{display:block;font-size:8px;letter-spacing:.28em;text-transform:uppercase;color:var(--clay);white-space:nowrap}
+
+  .note{position:absolute;right:3.1vw;bottom:4.2vh;z-index:4;font-size:8.5px;letter-spacing:.26em;text-transform:uppercase;
+    color:rgba(227,223,222,.64);white-space:nowrap;text-align:right}
+  .seamlab{position:absolute;z-index:4;font-size:8.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--clay);white-space:nowrap;transform-origin:0 0}
+  .cm{position:absolute;width:11px;height:11px;z-index:6;pointer-events:none;opacity:.5}
+  .cm::before,.cm::after{content:"";position:absolute;background:var(--ink)}
+  .cm::before{width:11px;height:1px}.cm::after{width:1px;height:11px}
+  .cm.tl{left:14px;top:14px}.cm.tr{right:14px;top:14px}
+  .cm.bl{left:14px;bottom:14px}.cm.br{right:14px;bottom:14px}
+  .cm.tl::before,.cm.tl::after{left:0;top:0}.cm.tr::before,.cm.tr::after{right:0;top:0}
+  .cm.bl::before,.cm.bl::after{left:0;bottom:0}.cm.br::before,.cm.br::after{right:0;bottom:0}
+  .note em{font-style:normal;color:var(--green);letter-spacing:.16em}
+
+  @media (max-width:720px){
+    .micro{font-size:7.5px;letter-spacing:.22em}
+    .idx{left:5.4vw;top:2.8vh;font-size:27vw;-webkit-text-stroke:.8px var(--ink)}
+    .card{padding:8px 11px 10px}
+    .card b{font-size:19px}
+    .card i{margin:6px 0 6px;width:22px}
+    .card span{font-size:6.8px;letter-spacing:.2em}
+    .note{font-size:7px;letter-spacing:.18em;right:5.4vw;bottom:4vh}
+    .seamlab{display:none}
+    .cm{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page" aria-label="Cover — a table laid in one line">
+  <h1 class="sr">Cover: a single continuous line that lays the cloth as one spiral of forks and knives, resolving into a single complete setting</h1>
+  <canvas id="ink" aria-hidden="true"></canvas>
+
+  <div class="idx" aria-hidden="true">034</div>
+  <div class="mast micro" id="mast">
+    <span class="a">the hundred</span>
+    <span class="b">vienna secession</span>
+  </div>
+
+  <div class="card" id="card">
+    <b>Cover</b>
+    <i></i>
+    <span>034 &middot; seat one</span>
+  </div>
+
+  <div class="note" id="note">laid in one line &middot; <em id="rc">0</em></div>
+  <div class="seamlab" id="seamlab">seam</div>
+  <b class="cm tl"></b><b class="cm tr"></b><b class="cm bl"></b><b class="cm br"></b>
+</main>
+
+<script>
+(() => {
+  const TAU = Math.PI * 2;
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const cvs = $('ink'), ctx = cvs.getContext('2d');
+  let W = 0, H = 0, DPR = 1, mob = false;
+  let Pc = { x: 0, y: 0 }, G = { x: 0, y: 0 }, Rg = 200, sF = 560;
+  let idxRing = 0, seams = null, count = 0;
+
+  /* ---------------- the pen: one stroke, never lifted ---------------- */
+  let poly = [], cur = { x: 0, y: 0 }, len = 0, WOB = 0.5;
+
+  function penStart(x, y) { poly = []; len = 0; cur = { x, y }; poly.push({ x, y, t: 0 }); }
+  function emit(x, y) {
+    const dx = x - cur.x, dy = y - cur.y, d = Math.hypot(dx, dy);
+    if (d < 0.0004) return;
+    const nx = -dy / d, ny = dx / d;
+    const w = WOB * (0.60 * Math.sin(len * 0.113 + 0.7) + 0.40 * Math.sin(len * 0.0407 + 2.1));
+    len += d; cur = { x, y };
+    poly.push({ x: x + nx * w, y: y + ny * w, t: len });
+  }
+  function seg(x, y, step) {
+    const dx = x - cur.x, dy = y - cur.y, d = Math.hypot(dx, dy);
+    const n = Math.max(1, Math.ceil(d / (step || 5)));
+    const x0 = cur.x, y0 = cur.y;
+    for (let i = 1; i <= n; i++) emit(x0 + dx * i / n, y0 + dy * i / n);
+  }
+
+  /* ---------------- primitives ---------------- */
+  function frame(cx, cy, rot, k) {
+    const c = Math.cos(rot), s = Math.sin(rot);
+    const P = (x, y) => [cx + (x * c - y * s) * k, cy + (x * s + y * c) * k];
+    return {
+      P,
+      mv: (x, y, st) => { const p = P(x, y); seg(p[0], p[1], st || 4); },
+      arc: (ox, oy, r, a0, a1, st) => {
+        const p = P(ox, oy), R = r * k;
+        const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) / TAU * Math.max(12, R * 1.2)));
+        for (let i = 1; i <= n; i++) {
+          const a = rot + a0 + (a1 - a0) * i / n;
+          seg(p[0] + R * Math.cos(a), p[1] + R * Math.sin(a), st || 3);
+        }
+      }
+    };
+  }
+
+  /* a fork standing on its handle end at (0,0), tines toward -y, length 1 */
+  function fork(F) {
+    const { mv } = F;
+    mv(-0.045, 0.02); mv(-0.045, -0.40); mv(-0.120, -0.48); mv(-0.120, -0.62);
+    const tw = 0.046, gp = 0.050;
+    let x = -0.120;
+    for (let i = 0; i < 3; i++) {
+      mv(x, -0.62); mv(x, -1.0); mv(x + tw, -1.0);
+      if (i < 2) { mv(x + tw, -0.74); mv(x + tw + gp, -0.74); x += tw + gp; }
+      else x += tw;
+    }
+    mv(x, -0.62); mv(0.120, -0.62); mv(0.120, -0.48); mv(0.045, -0.40);
+    mv(0.045, 0.02); mv(-0.045, 0.02);
+  }
+  /* a knife standing on its handle end at (0,0), tip toward -y, length 1 */
+  function knife(F) {
+    const { mv } = F;
+    mv(-0.034, 0.02); mv(-0.034, -0.36); mv(-0.050, -0.46); mv(-0.052, -0.80);
+    mv(-0.040, -0.94); mv(-0.010, -1.0); mv(0.006, -1.0);
+    mv(0.032, -0.86); mv(0.046, -0.60); mv(0.050, -0.44); mv(0.032, -0.36);
+    mv(0.032, 0.02); mv(-0.034, 0.02);
+  }
+  /* a complete cover, plate radius 1 — knife, glass, plate, napkin, fork in one stroke */
+  function cover(F) {
+    const { mv, arc } = F;
+    const PC = [0, 0.04];
+    const at = (r, a) => [PC[0] + r * Math.cos(a), PC[1] + r * Math.sin(a)];
+    const rad = Math.PI / 180;
+
+    // knife: tip, cutting edge down, base, spine back up
+    mv(1.300, -0.815);
+    mv(1.385, -0.760); mv(1.393, -0.520); mv(1.385, -0.230); mv(1.363, -0.100);
+    mv(1.349, 0.000); mv(1.349, 0.540); mv(1.323, 0.615);
+    mv(1.277, 0.615); mv(1.251, 0.540); mv(1.251, 0.000); mv(1.237, -0.100);
+    mv(1.215, -0.230); mv(1.217, -0.560); mv(1.300, -0.815);
+    mv(1.315, 0.320); arc(1.300, 0.320, 0.016, -0.4, 5.6);
+    mv(1.315, 0.320);
+
+    // glass: bowl top, right side, stem, foot, back up the left
+    const GC = [0.900, -0.878], GR = 0.142;
+    mv(GC[0] + GR, GC[1]);
+    mv(0.912, -0.700); mv(0.912, -0.446);
+    mv(1.048, -0.376); mv(0.752, -0.376); mv(0.888, -0.446); mv(0.888, -0.700);
+    mv(GC[0] - GR, GC[1]);
+    arc(GC[0], GC[1], GR, Math.PI, Math.PI + Math.PI);
+    mv(GC[0] + GR, GC[1]);
+
+    // plate: rim, well, out at the upper left
+    const aIn = -30.6 * rad, SW = 11.0;
+    const aOut = aIn + SW, aFin = aOut + 6.38;
+    mv(at(1.0, aIn)[0], at(1.0, aIn)[1]);
+    arc(PC[0], PC[1], 1.0, aIn, aOut);
+    mv(at(0.744, aOut)[0], at(0.744, aOut)[1]);
+    arc(PC[0], PC[1], 0.744, aOut, aFin);
+    mv(at(0.970, aFin)[0], at(0.970, aFin)[1]);
+
+    // napkin: folded linen, two creases
+    {
+      const cx = -1.045, cy = -0.880, hw = 0.245, hh = 0.168, ro = -0.27;
+      const c = Math.cos(ro), sn = Math.sin(ro);
+      const r = [[hw, hh], [-hw, hh], [-hw, -hh], [hw, -hh]].map(([x, y]) =>
+        [cx + x * c - y * sn, cy + x * sn + y * c]);
+      mv(r[0][0], r[0][1]);
+      mv(r[1][0], r[1][1]); mv(r[2][0], r[2][1]); mv(r[3][0], r[3][1]); mv(r[0][0], r[0][1]);
+      mv(r[2][0], r[2][1]);
+      mv((r[2][0] + r[3][0]) / 2, (r[2][1] + r[3][1]) / 2);
+      mv((r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2);
+    }
+
+    // fork
+    mv(-1.075, -0.700);
+    {
+      const tw = 0.023, gp = 0.011;
+      let x = -1.075;
+      for (let i = 0; i < 4; i++) {
+        mv(x, -0.700); mv(x - tw, -0.700);
+        if (i < 3) { mv(x - tw, -0.260); mv(x - tw - gp, -0.260); x -= tw + gp; }
+        else x -= tw;
+      }
+      mv(x, -0.700);
+    }
+    mv(-1.200, -0.700); mv(-1.200, -0.200); mv(-1.200, -0.110);
+    mv(-1.160, -0.046); mv(-1.160, 0.560); mv(-1.116, 0.560); mv(-1.116, -0.046);
+    mv(-1.075, -0.110); mv(-1.075, -0.200); mv(-1.075, -0.700);
+  }
+
+  function spiralTo(th0, R0, th1, R1, n) {
+    for (let k = 1; k <= n; k++) {
+      const f = k / n, R = R0 * Math.pow(R1 / R0, f), th = th0 + (th1 - th0) * f;
+      seg(Pc.x + R * Math.cos(th), Pc.y + R * Math.sin(th), 4);
+    }
+  }
+
+  /* ---------------- layout ---------------- */
+  function pageRadius() {
+    let m = 0;
+    for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H]]) m = Math.max(m, Math.hypot(x - Pc.x, y - Pc.y));
+    return m;
+  }
+
+  function build() {
+    mob = W < 720;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+    WOB = mob ? 0.40 : 0.52;
+
+    Pc = mob ? { x: W * 0.93, y: H * 0.095 } : { x: W * 0.815, y: H * 0.195 };
+    G = mob ? { x: W * 0.480, y: H * 0.615 } : { x: W * 0.345, y: H * 0.600 };
+    Rg = mob ? W * 0.272 : H * 0.250;
+
+    /* ---- one exponential spiral of implements ---- */
+    const P = {
+      R0: mob ? W * 0.10 : H * 0.075,
+      dth: 0.44,
+      turn: 1.42
+    };
+    P.g = Math.exp(Math.log(P.turn) * P.dth / TAU);
+
+    const distG = Math.hypot(G.x - Pc.x, G.y - Pc.y);
+    const Rend = Math.max(P.R0 * 2, distG - Rg * 1.16);
+    const steps = Math.max(8, Math.round(Math.log(Rend / P.R0) / Math.log(P.g)));
+
+    penStart(Pc.x + 1, Pc.y);
+    // the coil at the heart of the knot
+    {
+      const n = 26;
+      for (let i = 1; i <= n; i++) {
+        const f = i / n, rr = P.R0 * 0.62 * Math.pow(f, 0.85), a = 3.0 + f * 1.35 * TAU;
+        seg(Pc.x + rr * Math.cos(a), Pc.y + rr * Math.sin(a), 3);
+      }
+      const a0 = 3.0 + 1.35 * TAU;
+      // glide out to the first cover
+      seg(Pc.x + P.R0 * Math.cos(a0), Pc.y + P.R0 * Math.sin(a0), 4);
+    }
+
+    let th = Math.atan2(G.y - Pc.y, G.x - Pc.x) - steps * P.dth;
+    let R = P.R0 * Math.pow(P.g, 0);
+    count = 0;
+    {
+      const Rc = Rg * 1.66;
+      const arcG = (a0, a1) => {
+        let d = ((a1 - a0 + Math.PI) % TAU + TAU) % TAU - Math.PI;
+        const n = Math.max(2, Math.ceil(Math.abs(d) / 0.16));
+        for (let k = 1; k <= n; k++) {
+          const a = a0 + d * k / n;
+          seg(G.x + Rc * Math.cos(a), G.y + Rc * Math.sin(a), 4);
+        }
+      };
+      for (let i = 0; i <= steps; i++) {
+        const L = R * (P.turn - 1) * 0.72;
+        const x = Pc.x + R * Math.cos(th), y = Pc.y + R * Math.sin(th);
+        const px = cur.x, py = cur.y;
+        const inside = Math.hypot(x - G.x, y - G.y) < Rc;
+        if (i > 0) {
+          if (inside && Math.hypot(px - G.x, py - G.y) > Rc * 0.5) {
+            arcG(Math.atan2(py - G.y, px - G.x), Math.atan2(y - G.y, x - G.x));
+          } else {
+            spiralTo(th - P.dth, R / P.g, th, R, 5);
+          }
+        }
+        seg(x, y, 4);
+        if (!inside) {
+          const F = frame(x, y, th + Math.PI / 2, L);
+          if (i % 2) fork(F); else knife(F);
+          count++;
+        }
+        th += P.dth;
+        R *= P.g;
+      }
+    }
+
+    idxRing = poly.length - 1;
+
+    /* ---- the one complete cover ---- */
+    const rotF = -0.10;
+    const ent = [G.x + (1.300 * Math.cos(rotF) + 0.815 * Math.sin(rotF)) * Rg,
+                 G.y + (1.300 * Math.sin(rotF) - 0.815 * Math.cos(rotF)) * Rg];
+    seg(ent[0], ent[1], 6);
+    cover(frame(G.x, G.y, rotF, Rg));
+
+    $('rc').textContent = String(count + 1);
+
+    const dx = G.x - Pc.x, dy = G.y - Pc.y, d = Math.hypot(dx, dy);
+    seams = { ux: dx / d, uy: dy / d, d, near: d - Rg * 1.66 - 10, far: d + Rg * 1.66 + 10, start: 20 };
+
+    if (!headSet) { head = poly[poly.length - 1].t * 0.34; headSet = true; }
+    draw();
+    placeFurniture();
+  }
+
+  /* ---------------- draw ---------------- */
+  function pathRange(a, b) {
+    ctx.beginPath();
+    ctx.moveTo(poly[a].x, poly[a].y);
+    for (let i = a + 1; i <= b; i++) ctx.lineTo(poly[i].x, poly[i].y);
+  }
+
+  function drawFurniture() {
+    if (!seams) return;
+    const { ux, uy, near, far, start } = seams;
+    const lim = pageRadius() + 400;
+    ctx.strokeStyle = '#e5916c';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    const L = (t) => [Pc.x + ux * t, Pc.y + uy * t];
+    let a = L(start), b = L(near);
+    ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    a = L(far); b = L(Math.min(lim, far + (mob ? 760 : 1600)));
+    ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+    ctx.beginPath();
+    for (let R = start * 2; R < near - 10; R *= 1.42) {
+      const [x, y] = L(R);
+      ctx.moveTo(x - uy * 5, y + ux * 5); ctx.lineTo(x + uy * 5, y - ux * 5);
+    }
+    ctx.stroke();
+  }
+
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.moveTo(G.x + Rg, G.y);
+    ctx.arc(G.x, G.y, Rg, 0, TAU, true);
+    ctx.clip('evenodd');
+    ctx.strokeStyle = '#e3dfde'; ctx.lineWidth = 1.12;
+    pathRange(0, idxRing);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.strokeStyle = '#e3dfde'; ctx.lineWidth = 1.32;
+    pathRange(idxRing, poly.length - 1);
+    ctx.stroke();
+
+    drawFurniture();
+    drawThread();
+  }
+
+  /* ---------------- the live thread ---------------- */
+  let head = 0, target = -1, lastT = 0, headSet = false;
+  const SEG = 430;
+
+  function drawThread() {
+    if (poly.length < 4) return;
+    const total = poly[poly.length - 1].t;
+    const h = ((head % total) + total) % total;
+    let i = 1;
+    while (i < poly.length - 1 && poly[i].t < h) i++;
+    ctx.strokeStyle = '#59cf7d';
+    ctx.lineWidth = 1.9;
+    ctx.setLineDash([SEG, total + SEG]);
+    if (i < idxRing) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.moveTo(G.x + Rg, G.y);
+      ctx.arc(G.x, G.y, Rg, 0, TAU, true);
+      ctx.clip('evenodd');
+      const from = Math.max(0, i - 300);
+      pathRange(from, i + 2);
+      ctx.lineDashOffset = -(h - poly[from].t);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      const from = Math.max(idxRing, i - 300);
+      pathRange(from, poly.length - 1);
+      ctx.lineDashOffset = -(h - poly[from].t);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const p = poly[Math.min(i, poly.length - 1)];
+    ctx.strokeStyle = '#59cf7d'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.8, 0, TAU); ctx.stroke();
+  }
+
+  /* ---------------- pointer ---------------- */
+  addEventListener('pointermove', (e) => {
+    let best = 1e18, bi = 0;
+    for (let i = 0; i < poly.length; i += 3) {
+      const dx = poly[i].x - e.clientX, dy = poly[i].y - e.clientY, dd = dx * dx + dy * dy;
+      if (dd < best) { best = dd; bi = i; }
+    }
+    target = poly[bi].t; dirty = true;
+  }, { passive: true });
+
+  let dirty = true;
+  function frameLoop(now) {
+    const dt = Math.min(64, now - lastT); lastT = now;
+    if (target >= 0) {
+      head += (target - head) * Math.min(1, dt / 110);
+      if (Math.abs(target - head) < 1.5) target = -1;
+    } else if (!reduce.matches) {
+      head += dt * 0.62;
+    }
+    if (reduce.matches && target < 0 && !dirty) { requestAnimationFrame(frameLoop); return; }
+    dirty = false;
+    draw();
+    requestAnimationFrame(frameLoop);
+  }
+
+  /* ---------------- furniture ---------------- */
+  const card = $('card');
+  function placeFurniture() {
+    const cw = card.offsetWidth, ch = card.offsetHeight;
+    const cx = G.x - Rg * 0.14, cy = G.y - Rg * 0.04;
+    card.style.left = (cx - cw / 2) + 'px';
+    card.style.top = (cy - ch / 2) + 'px';
+    card.style.transform = 'rotate(-7deg)';
+
+    const lab = $('seamlab');
+    if (seams) {
+      const t = seams.far + (mob ? 160 : 150);
+      const x = Pc.x + seams.ux * t, y = Pc.y + seams.uy * t;
+      lab.style.left = (x - seams.uy * 13) + 'px';
+      lab.style.top = (y + seams.ux * 13) + 'px';
+      let ang = Math.atan2(seams.uy, seams.ux) * 180 / Math.PI;
+      if (ang > 90 || ang < -90) ang -= 180;
+      lab.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
+    }
+  }
+
+  function resize() { W = innerWidth; H = innerHeight; dirty = true; build(); }
+  addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame((t) => { lastT = t; frameLoop(t); });
+})();
+</script>
+</body>
+</html>
