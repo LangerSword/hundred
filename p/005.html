@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>005 — Six Blades</title>
+<style>
+  :root{
+    --k:#0A0A0A;
+    --w:#F2F1EA;
+    --a:#D9FF00;
+    --b:#DEDCD2;
+    --m:#8F8F8A;
+    --hair:rgba(242,241,234,.32);
+    --faint:rgba(242,241,234,.10);
+    --pad:20px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:var(--k);color:var(--w);
+    font-family:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    cursor:crosshair;
+  }
+  .k{font-size:9.5px;letter-spacing:.27em;text-transform:uppercase;line-height:1}
+  .k.mid{color:var(--m)}
+  .num{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+  .sheet{position:fixed;inset:0;display:grid;grid-template-rows:54px 1fr 64px}
+
+  .band{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 var(--pad)}
+  .bar-top{border-bottom:1px solid var(--w)}
+  .bar-bot{border-top:1px solid var(--w);background:var(--k);z-index:6}
+  .id{display:flex;align-items:center;gap:10px}
+  .chip{border:1px solid var(--hair);padding:5px 7px 4px;font-size:9.5px;letter-spacing:.14em}
+
+  /* ---------- middle ---------- */
+  .mid{position:relative;min-height:0;overflow:hidden}
+  .cols{position:absolute;inset:0;pointer-events:none;
+    background-image:repeating-linear-gradient(to right,var(--faint) 0 1px,transparent 1px calc(100%/12))}
+  .cols::after{content:"";position:absolute;inset:0;
+    background-image:repeating-linear-gradient(to bottom,var(--faint) 0 1px,transparent 1px calc(100%/5))}
+
+  .hatchbar{position:absolute;left:var(--pad);top:216px;width:272px;height:16px;z-index:4;
+    background-image:repeating-linear-gradient(45deg,var(--hair) 0 1px,transparent 1px 7px)}
+  .spine{display:block;position:absolute;left:calc(var(--pad) + 272px);top:0;bottom:0;width:1px;background:var(--hair);z-index:2;pointer-events:none}
+  .plate{position:absolute;left:var(--pad);top:0;width:272px;z-index:4}
+  .cell{border-bottom:1px solid var(--hair);padding:8px 10px 10px}
+  .cell .row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .cell .v{font-size:15px;font-weight:700;letter-spacing:-.005em;margin-top:5px;display:block}
+  .cell .v.sm{font-size:12px;font-weight:500;letter-spacing:.05em;color:var(--m);margin-top:3px}
+  .hatch{height:22px;border-bottom:1px solid var(--hair);
+    background-image:repeating-linear-gradient(45deg,var(--hair) 0 1px,transparent 1px 7px)}
+  .pad0{padding-bottom:0}
+
+  .ladder{position:absolute;left:var(--pad);bottom:calc(min(62vh,35vw) * .575 + 18px);width:250px;z-index:4;list-style:none}
+  .ladder li{display:flex;align-items:center;gap:9px;height:21px;border-top:1px solid var(--faint);
+    font-size:9.5px;letter-spacing:.16em;color:var(--m);font-variant-numeric:tabular-nums}
+  .ladder li em{font-style:normal;width:22px;text-align:right}
+  .ladder li i{display:block;flex:1;height:1px;background:var(--faint)}
+  .ladder li u{display:block;width:5px;height:5px;border:1px solid var(--hair);text-decoration:none}
+  .ladder li.on{color:var(--w);font-weight:700;border-top-color:var(--w)}
+  .ladder li.on i{background:var(--w)}
+  .ladder li.on u{background:var(--w);border-color:var(--w)}
+  .ladder .cap{color:var(--m);font-weight:400;letter-spacing:.27em;border-top:0;height:16px}
+  .tally{display:flex;align-items:flex-end;gap:4px;height:22px;margin-top:8px}
+  .tally i{display:block;width:1px;height:22px;background:var(--w)}
+  .tally b{display:block;width:1px;height:29px;background:var(--w);transform:rotate(40deg);transform-origin:bottom left;margin-left:1px}
+
+  /* giant numeral — the measurement */
+  .huge{position:absolute;left:14px;bottom:calc(min(62vh,35vw) * -.145);z-index:1;
+    font-size:min(62vh,35vw);font-weight:700;line-height:.72;letter-spacing:-.045em;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+    display:flex;align-items:flex-end;pointer-events:none;
+  }
+  .capdim{position:absolute;left:14px;z-index:5;pointer-events:none;
+    width:calc(min(62vh,35vw) * 1.728);
+    border-top:1px solid var(--hair);
+    bottom:calc(min(62vh,35vw) * .575)}
+  .capdim::before,.capdim::after{content:"";position:absolute;top:0;width:1px;height:9px;background:var(--hair)}
+  .capdim::before{left:0}
+  .capdim::after{right:0}
+  .capdim b{position:absolute;left:1px;top:-13px;font-weight:400;font-size:9.5px;letter-spacing:.27em;color:var(--m)}
+
+  /* lens */
+  .lenswrap{position:absolute;right:3.4vw;top:46%;transform:translateY(-50%);z-index:3;
+    width:min(49vw,66vh);aspect-ratio:1;pointer-events:none}
+  .lenswrap svg{display:block;width:100%;height:100%;overflow:visible}
+  .arc{position:absolute;border:1px solid var(--faint);border-radius:50%;pointer-events:none;z-index:0}
+  .arc.a1{right:-18vw;top:-34vh;width:104vh;height:104vh}
+  .arc.a2{right:calc(3.4vw - 34px);top:46%;transform:translateY(-50%);
+    width:calc(min(49vw,66vh) + 68px);height:calc(min(49vw,66vh) + 68px);
+    border-color:var(--hair);border-style:dashed;z-index:2}
+
+  .mount{fill:#0A0A0A;stroke:var(--w);stroke-width:1.4}
+  .hair{fill:none;stroke:var(--hair);stroke-width:1}
+  .hair.solid{stroke:rgba(242,241,234,.5)}
+  .tick{stroke:var(--w);stroke-width:1.1}
+  .tick.sm{stroke:rgba(242,241,234,.42)}
+  .stopnum{font-family:inherit;font-size:12px;fill:var(--m);
+    letter-spacing:.06em;font-variant-numeric:tabular-nums;text-anchor:middle;dominant-baseline:middle}
+  .stopnum.on{fill:var(--w);font-weight:700}
+  .blade{fill:var(--w);stroke:#0A0A0A;stroke-width:1.5;stroke-linejoin:miter}
+  .knurl{stroke:rgba(10,10,10,.26);stroke-width:1}
+  .shoulder{fill:none;stroke:rgba(10,10,10,.30);stroke-width:1}
+  .rim{fill:none;stroke:rgba(10,10,10,.55);stroke-width:1}
+  .disk{fill:var(--a)}
+  .inmark{font-family:inherit;font-size:16px;font-weight:700;fill:#0A0A0A;text-anchor:middle;dominant-baseline:middle;letter-spacing:.08em}
+  .needle{stroke:var(--w);stroke-width:2.4}
+  .ndot{fill:var(--w)}
+  .dim{stroke:rgba(242,241,234,.5);stroke-width:1;fill:none}
+  .dimtext{font-family:inherit;font-size:13px;fill:var(--m);letter-spacing:.12em;font-variant-numeric:tabular-nums}
+
+  .section{position:absolute;left:calc(var(--pad) + 300px);top:222px;width:440px;
+    height:132px;z-index:4;pointer-events:none}
+  .section svg{display:block;width:100%;height:100%;overflow:visible}
+  .sec{fill:none;stroke:rgba(242,241,234,.42);stroke-width:1}
+  .sec.glass{stroke-width:1.6;stroke:rgba(242,241,234,.62)}
+  .sec.strong{stroke:var(--w)}
+  .sec.dash{stroke-dasharray:3 4;stroke:rgba(242,241,234,.32)}
+  .secl{font-family:inherit;font-size:9.5px;letter-spacing:.24em;fill:var(--m)}
+
+  /* footer */
+  .hint{display:flex;align-items:center;gap:9px;color:var(--w)}
+  .hint .l{display:block;height:1px;width:56px;background:var(--hair)}
+  .hint .arw{display:block;width:8px;height:8px;border-top:1px solid var(--w);border-right:1px solid var(--w);transform:rotate(45deg)}
+  .vals{display:flex;align-items:center;border-left:1px solid var(--hair)}
+  .vals div{padding:0 13px;border-right:1px solid var(--hair);min-width:74px}
+  .vals b{display:block;font-size:14px;font-weight:700;margin-top:5px}
+
+  .crop{position:fixed;inset:8px;pointer-events:none;z-index:9}
+  .crop s{position:absolute;width:11px;height:11px;border:0 solid var(--w);opacity:.65}
+  .crop s:nth-child(1){left:0;top:0;border-left-width:1px;border-top-width:1px}
+  .crop s:nth-child(2){right:0;top:0;border-right-width:1px;border-top-width:1px}
+  .crop s:nth-child(3){left:0;bottom:0;border-left-width:1px;border-bottom-width:1px}
+  .crop s:nth-child(4){right:0;bottom:0;border-right-width:1px;border-bottom-width:1px}
+
+  @media (max-width:719px){
+    :root{--pad:13px}
+    .sheet{grid-template-rows:44px 1fr 56px}
+    .mid{display:grid;grid-template-rows:1fr auto;overflow:hidden}
+    .plate{position:relative;left:0;top:auto;width:100%;grid-row:2;z-index:4;align-self:end;
+      display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--hair)}
+    .plate .cell{border-bottom:0;border-left:1px solid var(--hair);padding:8px 8px 9px;min-height:58px}
+    .plate .cell:first-child{border-left:0}
+    .plate .cell:nth-child(n+4){display:none}
+    .cell .v{font-size:12px;margin-top:4px}
+    .cell .v.sm{font-size:10px;letter-spacing:.02em}
+    .tally{gap:3px;height:16px;margin-top:6px}
+    .tally i{height:16px}
+    .tally b{height:22px}
+    .huge{left:8px;bottom:auto;top:1.4vh;font-size:66vw;line-height:.78}
+    .capdim{display:none}
+    .lenswrap{right:auto;left:50%;top:55%;transform:translate(-50%,-50%);width:min(92vw,50vh)}
+    .arc.a1{right:-46vw;top:-12vh;width:88vh;height:88vh}
+    .arc.a2{display:none}
+    .spine{display:none}
+    .hatchbar{display:none}
+    .section{display:none}
+    .ladder{display:none}
+    .hint .l{width:16px}
+    .hint .k{font-size:8px;letter-spacing:.16em}
+    .bar-bot{gap:8px;padding:0 10px}
+    .bar-bot .k{font-size:8px;letter-spacing:.14em}
+    .vals div{padding:0 8px;min-width:50px}
+    .vals b{font-size:12px;margin-top:4px}
+    .bar-top .k{letter-spacing:.18em;font-size:8.5px}
+    .crop{inset:6px}
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="band bar-top">
+    <div class="id">
+      <span class="k">THE HUNDRED</span>
+      <span class="chip num">005/100</span>
+    </div>
+    <span class="k mid">DIGITAL BRUTALISM</span>
+  </header>
+
+  <main class="mid">
+    <div class="cols"></div>
+    <div class="spine"></div>
+    <div class="arc a1"></div>
+
+    <div class="plate">
+      <div class="cell">
+        <div class="row"><span class="k mid">SUBJECT</span><span class="k mid">01</span></div>
+        <span class="v">CAMERA IRIS</span>
+        <span class="v sm">MACHINE</span>
+      </div>
+      <div class="cell">
+        <div class="row"><span class="k mid">BLADES</span><span class="k mid">06</span></div>
+        <div class="tally"><i></i><i></i><i></i><i></i><i></i><b></b></div>
+      </div>
+      <div class="cell pad0">
+        <div class="row"><span class="k mid">Ø OPEN</span><span class="k mid">MM</span></div>
+      </div>
+    </div>
+
+    <div class="hatchbar"></div>
+
+    <div class="section">
+      <svg viewBox="0 0 440 132" aria-hidden="true">
+        <path class="sec" d="M6 12H434V120H6Z"/>
+        <path class="sec" d="M6 44H434M6 88H434"/>
+        <path class="sec strong" d="M74 12V120M366 12V120"/>
+        <path class="sec glass" d="M74 26Q104 66 74 106M366 26Q336 66 366 106"/>
+        <path class="sec strong" d="M150 12L196 66L150 120M290 12L244 66L290 120"/>
+        <path class="sec dash" d="M220 0V132"/>
+        <path class="sec" d="M6 12V0M434 12V0M6 120v12M434 120v12"/>
+        <text class="secl" x="6" y="-6">A—A</text>
+        <text class="secl" x="150" y="132" dy="14">6</text>
+      </svg>
+    </div>
+
+    <ol class="ladder" id="ladder"><li class="cap">STOP</li></ol>
+
+    <h1 class="huge"><span class="num" id="dia">288</span></h1>
+    <div class="capdim"><b>MM</b></div>
+
+    <div class="arc a2"></div>
+
+    <div class="lenswrap">
+      <svg id="lens" viewBox="-330 -330 660 720" aria-hidden="true">
+        <clipPath id="holeClip"><polygon id="holePoly" points=""/></clipPath>
+        <mask id="solidMask">
+          <rect x="-320" y="-320" width="640" height="640" fill="#fff"/>
+          <polygon id="maskHole" fill="#000" points=""/>
+        </mask>
+        <g id="barrel">
+          <circle class="mount" r="316"/>
+          <circle class="hair solid" r="262"/>
+          <g id="stops"></g>
+          <g id="ticks"></g>
+        </g>
+        <circle class="disk" r="300"/>
+        <g id="blades"></g>
+        <g id="shoulders" mask="url(#solidMask)"></g>
+        <circle class="rim" r="286"/>
+        <g id="knurl"></g>
+        <g clip-path="url(#holeClip)">
+          <g id="inmark">
+            <polygon id="innerHex" points=""/>
+            <path d="M-10 0H-3.5M3.5 0H10M0 -10V-3.5M0 3.5V10" stroke="#0A0A0A" stroke-width="2"/>
+            <text class="inmark" y="-19">06</text>
+          </g>
+        </g>
+        <g id="marks">
+          <path id="needle" class="needle" d=""/>
+          <circle id="ndot" class="ndot" r="3.6" cx="0" cy="-262"/>
+        </g>
+        <g id="dimline">
+          <path class="dim" d="M-316 352H316"/>
+          <path class="dim" d="M-316 344v16M316 344v16"/>
+          <path class="dim" d="M-316 352l10 -4.5M-316 352l10 4.5M316 352l-10 -4.5M316 352l-10 4.5"/>
+          <text class="dimtext" x="316" y="341" text-anchor="end">Ø 612</text>
+        </g>
+      </svg>
+    </div>
+  </main>
+
+  <footer class="band bar-bot">
+    <span class="k mid num">1/250 · ISO 400</span>
+    <div class="hint"><span class="l"></span><span class="k">APPROACH — OPEN</span><span class="arw"></span></div>
+    <div class="vals">
+      <div><span class="k mid">F</span><b class="num" id="fnum">4.0</b></div>
+      <div><span class="k mid">Ø</span><b class="num" id="d2">288</b></div>
+    </div>
+  </footer>
+</div>
+<div class="crop"><s></s><s></s><s></s><s></s></div>
+
+<script>
+(() => {
+  const R = 300, N = 6;
+  const SERIES = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
+  const RMIN = 46, RMAX = 222;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const bladesG = document.getElementById('blades');
+  const ticksG = document.getElementById('ticks');
+  const stopsG = document.getElementById('stops');
+  const holePoly = document.getElementById('holePoly');
+  const maskHole = document.getElementById('maskHole');
+  const innerHex = document.getElementById('innerHex');
+  const inmark = document.getElementById('inmark');
+  const needle = document.getElementById('needle');
+  const ndot = document.getElementById('ndot');
+  const dia = document.getElementById('dia');
+  const d2 = document.getElementById('d2');
+  const fnum = document.getElementById('fnum');
+  const lens = document.getElementById('lens');
+
+  const shouldersG = document.getElementById('shoulders');
+  const blades = [], shoulders = [];
+  for (let i = 0; i < N; i++) {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('class', 'blade');
+    bladesG.appendChild(p);
+    blades.push(p);
+    const q = document.createElementNS(NS, 'path');
+    q.setAttribute('class', 'shoulder');
+    shouldersG.appendChild(q);
+    shoulders.push(q);
+  }
+
+  const STOP_ANGLES = [];
+  SERIES.forEach((s, i) => {
+    const a = -132 + (i / (SERIES.length - 1)) * 264;
+    STOP_ANGLES.push(a);
+    const rad = a * Math.PI / 180;
+    const t = document.createElementNS(NS, 'path');
+    t.setAttribute('d', `M${Math.cos(rad) * 264} ${Math.sin(rad) * 264}L${Math.cos(rad) * 240} ${Math.sin(rad) * 240}`);
+    t.setAttribute('class', 'tick');
+    ticksG.appendChild(t);
+    const txt = document.createElementNS(NS, 'text');
+    txt.setAttribute('class', 'stopnum');
+    txt.setAttribute('x', Math.cos(rad) * 221);
+    txt.setAttribute('y', Math.sin(rad) * 221);
+    txt.textContent = s;
+    stopsG.appendChild(txt);
+  });
+  const stopEls = [...stopsG.children];
+
+  for (let i = 0; i < 72; i++) {
+    const rad = (i * 5) * Math.PI / 180;
+    const long = i % 3 === 0;
+    const r0 = 308, r1 = long ? 294 : 301;
+    const t = document.createElementNS(NS, 'path');
+    t.setAttribute('d', `M${Math.cos(rad) * r0} ${Math.sin(rad) * r0}L${Math.cos(rad) * r1} ${Math.sin(rad) * r1}`);
+    t.setAttribute('class', long ? 'tick' : 'tick sm');
+    ticksG.appendChild(t);
+  }
+
+  const ladder = document.getElementById('ladder');
+  const rows = SERIES.map((s, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<em>${s}</em><i></i><u></u>`;
+    ladder.appendChild(li);
+    return li;
+  });
+
+  const knurlG = document.getElementById('knurl');
+  for (let i = 0; i < 90; i++) {
+    const rad = (i * 4) * Math.PI / 180;
+    const t = document.createElementNS(NS, 'path');
+    t.setAttribute('d', `M${Math.cos(rad) * 300} ${Math.sin(rad) * 300}L${Math.cos(rad) * 288} ${Math.sin(rad) * 288}`);
+    t.setAttribute('class', 'knurl');
+    knurlG.appendChild(t);
+  }
+
+  const BULGE = R * 0.075;
+  const seg = (r, ai) => {
+    const th = Math.acos(Math.min(1, Math.max(0, r / R)));
+    const p1 = [R * Math.cos(ai - th), R * Math.sin(ai - th)];
+    const p2 = [R * Math.cos(ai + th), R * Math.sin(ai + th)];
+    const cx = (r + BULGE) * Math.cos(ai), cy = (r + BULGE) * Math.sin(ai);
+    const large = 2 * th > Math.PI ? 1 : 0;
+    return `M${p1[0].toFixed(2)} ${p1[1].toFixed(2)}A${R} ${R} 0 ${large} 1 ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}Q${cx.toFixed(2)} ${cy.toFixed(2)} ${p1[0].toFixed(2)} ${p1[1].toFixed(2)}Z`;
+  };
+
+  let open = 0.6, target = 0.6, shown = -1;
+
+  const fOf = (o) => 1.4 * Math.pow(2, 4 * (1 - o));
+  const rOf = (o) => RMAX * Math.pow(1.4 / fOf(o), 0.55);
+  const nearestIdx = (f) => {
+    let bi = 0, bd = 1e9;
+    SERIES.forEach((s, i) => { const d = Math.abs(Math.log(s / f)); if (d < bd) { bd = d; bi = i; } });
+    return bi;
+  };
+
+  function draw() {
+    const r = Math.max(RMIN, Math.min(RMAX, rOf(open)));
+    const spin = (-1.2 + open * 3.0) * Math.PI / 180 * 7;
+    for (let i = 0; i < N; i++) {
+      const ai = (i / N) * Math.PI * 2 + spin + (1 - open) * i * 0.014;
+      blades[i].setAttribute('d', seg(r, ai));
+      shoulders[i].setAttribute('d', seg(Math.min(r + 7, R - 2), ai));
+    }
+    const vr = r / Math.cos(Math.PI / N);
+    const pts = [], ip = [], iv = vr * 0.55;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 + spin + Math.PI / N;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      pts.push(`${(ca * vr).toFixed(2)},${(sa * vr).toFixed(2)}`);
+      ip.push(`${(ca * iv).toFixed(2)},${(sa * iv).toFixed(2)}`);
+    }
+    holePoly.setAttribute('points', pts.join(' '));
+    maskHole.setAttribute('points', pts.join(' '));
+    innerHex.setAttribute('points', ip.join(' '));
+    innerHex.setAttribute('fill', 'none');
+    innerHex.setAttribute('stroke', 'rgba(10,10,10,.45)');
+    innerHex.setAttribute('stroke-width', '1');
+    const sc = Math.max(0.001, Math.min(2.1, vr / 132));
+    inmark.setAttribute('transform', `scale(${sc.toFixed(3)})`);
+
+    const idx = nearestIdx(fOf(open));
+    const a = STOP_ANGLES[idx] * Math.PI / 180;
+    needle.setAttribute('d', `M${Math.cos(a) * 306} ${Math.sin(a) * 306}L${Math.cos(a) * 238} ${Math.sin(a) * 238}`);
+    ndot.setAttribute('cx', Math.cos(a) * 221);
+    ndot.setAttribute('cy', Math.sin(a) * 221);
+    stopEls.forEach((e, i) => e.classList.toggle('on', i === idx));
+    rows.forEach((e, i) => e.classList.toggle('on', i === idx));
+
+    const mm = String(Math.round(vr * 2.05)).padStart(3, '0');
+    if (mm !== dia.textContent) { dia.textContent = mm; d2.textContent = mm; }
+    if (idx !== shown) {
+      fnum.textContent = SERIES[idx].toFixed(1);
+      if (shown >= 0 && !reduce) dia.animate(
+        [{ opacity: .72 }, { opacity: 1 }], { duration: 160, easing: 'linear' }
+      );
+      shown = idx;
+    }
+  }
+
+  const goalOf = (e) => {
+    const b = lens.getBoundingClientRect();
+    const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    const d = Math.hypot((e.clientX - cx) / (innerWidth * 0.60), (e.clientY - cy) / (innerHeight * 0.82));
+    return Math.max(0, Math.min(1, 1.08 - d * 1.12));
+  };
+
+  function loop(t) {
+    const hunt = reduce ? 0 : Math.sin(t / 2400) * 0.04 + Math.sin(t / 830) * 0.009;
+    const goal = Math.max(0.03, Math.min(1, target + hunt));
+    open += (goal - open) * (reduce ? 1 : 0.09);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  addEventListener('pointermove', (e) => { target = goalOf(e); }, { passive: true });
+  addEventListener('pointerdown', (e) => { target = goalOf(e); });
+
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
