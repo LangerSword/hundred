@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>071 — Committal</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --paper:#d7ead9;
+    --ink:#3e4319;
+    --lime:#a7b814;
+    --violet:#6e22a0;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .page{position:fixed;inset:0;overflow:hidden;background:var(--paper)}
+  #s{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1 class="sr">Committal: a section cut through the ground at a graveside, the coffin lowered six feet</h1>
+  <svg id="s" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs id="defs"></defs><g id="g"></g></svg>
+</main>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const P = { paper: '#d7ead9', ink: '#3e4319', lime: '#a7b814', violet: '#6e22a0' };
+  const SH = 'rgba(16,20,4,.30)';
+  const SHs = 'rgba(16,20,4,.16)';
+  const g = document.getElementById('g');
+  const defs = document.getElementById('defs');
+  const mk = (t, a) => { const e = document.createElementNS(NS, t); for (const k in (a || {})) e.setAttribute(k, a[k]); return e; };
+  const add = (p, t, a) => { const e = mk(t, a); p.appendChild(e); return e; };
+  const pts = (a) => a.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+  const poly = (p, a, at) => add(p, 'polygon', Object.assign({ points: pts(a) }, at));
+  const line = (p, x1, y1, x2, y2, at) => add(p, 'line', Object.assign({ x1, y1, x2, y2 }, at));
+  const label = (p, s, x, y, at) => { const t = add(p, 'text', Object.assign({ x, y, fill: P.ink, 'font-size': 9.5, 'letter-spacing': 1.9, 'font-weight': 500 }, at)); t.textContent = s; return t; };
+  const shift = (arr, dx, dy) => arr.map((p) => [p[0] + dx, p[1] + dy]);
+
+  let L = {}, live = null;
+  let depth = 0.5, target = 0.5, lastMove = -1e9;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const rig = (C) => {
+    const { w, h, m } = L;
+    g.textContent = '';
+    defs.textContent = '';
+    const gy = (x) => C.g0 + (C.g1 - C.g0) * (x / w);
+
+    /* ================= air: a sheet of pale paper laid across ================= */
+    const AS = add(g, m ? 'g' : 'g');
+    if (!m) poly(AS, [[C.air.x0, -40], [w + 60, -40], [w + 60, C.air.y1], [C.air.x0, C.air.y0]], { fill: 'rgba(167,184,20,.07)' });
+    if (!m) {
+      poly(AS, [[C.air.x0, C.air.y0], [w + 60, C.air.y1], [w + 60, C.air.y1 + 16], [C.air.x0, C.air.y0 + 16]], { fill: 'rgba(16,20,4,.11)' });
+      poly(AS, [[C.air.x0, C.air.y0], [w + 60, C.air.y1], [w + 60, C.air.y1 + 4], [C.air.x0, C.air.y0 + 4]], { fill: 'rgba(16,20,4,.12)' });
+      line(AS, C.air.x0, C.air.y0 - 1.5, w + 60, C.air.y1 - 1.5, { stroke: 'rgba(255,255,255,.6)', 'stroke-width': 1 });
+      line(AS, C.air.x0, C.air.y0, w + 60, C.air.y1, { stroke: 'rgba(62,67,25,.3)', 'stroke-width': 1.2 });
+
+    }
+
+    /* ================= the cut ================= */
+    /* the turf: a lime sheet laid on the cut, its edge cut into grass */
+    const turf = add(g, 'g');
+    poly(turf, [[-40, gy(-40) - C.lip], [w + 40, gy(w + 40) - C.lip], [w + 40, h + 80], [-40, h + 80]], { fill: P.lime });
+    let blade = `M-40 ${(gy(-40) - C.lip + 1).toFixed(1)} `;
+    const hsh = (i) => { const q = Math.sin(i * 91.7) * 43758.5453; return q - Math.floor(q); };
+    for (let x = -40, k = 0; x < w + 40; k++) {
+      const step = C.blade * (0.7 + hsh(k * 3.1) * 0.8);
+      const t1 = gy(x + step) - C.lip;
+      const hgt = C.blade * (0.35 + hsh(k) * 1.7);
+      const lean = (hsh(k + 40) - 0.5) * step * 0.6;
+      blade += `L${(x + step * 0.5 + lean).toFixed(1)} ${(gy(x) - C.lip - hgt).toFixed(1)} L${(x + step).toFixed(1)} ${t1.toFixed(1)} `;
+      x += step;
+    }
+    add(turf, 'path', { d: blade, fill: P.lime });
+    poly(turf, [[-40, gy(-40) - C.lip], [w + 40, gy(w + 40) - C.lip], [w + 40, gy(w + 40) - C.lip + 2.5], [-40, gy(-40) - C.lip + 2.5]], { fill: 'rgba(255,255,255,.4)' });
+
+    /* paper lying under the turf, slid out from the cut edge */
+    poly(g, [[-40, gy(-40) + 9], [w + 40, gy(w + 40) + 9], [w + 40, h + 80], [-40, h + 80]], { fill: P.ink });
+    poly(g, [[-40, gy(-40)], [w + 40, gy(w + 40)], [w + 40, gy(w + 40) + 5], [-40, gy(-40) + 5]], { fill: 'rgba(0,0,0,.34)' });
+    poly(g, [[-40, gy(-40) + 5], [w + 40, gy(w + 40) + 5], [w + 40, gy(w + 40) + 9], [-40, gy(-40) + 9]], { fill: 'rgba(0,0,0,.2)' });
+    line(g, -40, gy(-40), w + 40, gy(w + 40), { stroke: 'rgba(255,255,255,.6)', 'stroke-width': 1.2 });
+
+    /* ================= the depth figure, printed beneath the sheets ================= */
+    const numG = add(g, 'g');
+    const nt = add(numG, 'text', {
+      x: C.num.x, y: C.num.y, 'font-family': 'Instrument Serif, Georgia, serif', 'font-size': C.num.fs,
+      fill: C.num.air ? P.ink : P.lime, 'letter-spacing': -C.num.fs * 0.02
+    });
+    nt.textContent = '6';
+    const nb = nt.getBBox();
+
+    /* ================= the cut: stacked sheets of ground ================= */
+    C.strata.forEach((q, i) => {
+      const ey = (x) => gy(x) + (q.d + q.t * (x / w - 0.5)) * h;
+      poly(g, [[-40, ey(-40)], [w + 40, ey(w + 40)], [w + 40, ey(w + 40) + C.shade * 0.45], [-40, ey(-40) + C.shade * 0.45]], { fill: SH });
+      poly(g, [[-40, ey(-40) + C.shade * 0.45], [w + 40, ey(w + 40) + C.shade * 0.45], [w + 40, ey(w + 40) + C.shade], [-40, ey(-40) + C.shade]], { fill: SHs });
+      poly(g, [[-40, ey(-40)], [w + 40, ey(w + 40)], [w + 40, h + 80], [-40, h + 80]], { fill: q.fill });
+      line(g, -40, ey(-40), w + 40, ey(w + 40), { stroke: 'rgba(255,255,255,.30)', 'stroke-width': 1.1 });
+      line(g, -40, ey(-40) - 1, w + 40, ey(w + 40) - 1, { stroke: 'rgba(255,255,255,.16)', 'stroke-width': 1 });
+    });
+
+    /* bedding hatch in the deepest sheet */
+    const deepY = (x) => gy(x) + (C.strata[C.strata.length - 1].d + C.strata[C.strata.length - 1].t * (x / w - 0.5)) * h;
+    const bc = mk('clipPath', { id: 'bedcut' });
+    bc.appendChild(mk('polygon', { points: pts([[-40, deepY(-40)], [w + 40, deepY(w + 40)], [w + 40, h + 80], [-40, h + 80]]) }));
+    defs.appendChild(bc);
+    const bh = add(g, 'g', { 'clip-path': 'url(#bedcut)' });
+    let hp = '';
+    for (let i = -h; i < w + h; i += 14) hp += `M${i} ${h + 80} L${(i + h * 0.62)} ${(deepY(w) - 10)} `;
+    add(bh, 'path', { d: hp, stroke: 'rgba(215,234,217,.15)', 'stroke-width': 1.3 });
+
+    /* ================= the grave ================= */
+    const S = C.shaft;
+    const tL = [S.x, gy(S.x)], tR = [S.x + S.w, gy(S.x + S.w)];
+    const bL = [tL[0] + S.lean, S.to], bR = [tR[0] + S.lean, S.to];
+    const quad = [tL, tR, bR, bL];
+    const shaft = add(g, 'g');
+    poly(shaft, quad, { fill: P.violet });
+    /* walls: near wall lit on the left, far wall in shade */
+    poly(shaft, [tL, [tL[0] + S.wall, tL[1] + 2], [bL[0] + S.wall, bL[1]], bL], { fill: 'rgba(255,255,255,.14)' });
+    poly(shaft, [tR, [tR[0] - S.wall, tR[1] + 2], [bR[0] - S.wall, bR[1]], bR], { fill: 'rgba(12,0,26,.42)' });
+    /* shade under the lip */
+    poly(shaft, [tL, tR, [tR[0], tR[1] + C.shade * 1.3], [tL[0], tL[1] + C.shade * 1.3]], { fill: 'rgba(12,0,26,.34)' });
+    poly(shaft, [[tL[0], tL[1] + C.shade * 1.3], [tR[0], tR[1] + C.shade * 1.3], [tR[0], tR[1] + C.shade * 2.6], [tL[0], tL[1] + C.shade * 2.6]], { fill: 'rgba(12,0,26,.16)' });
+    line(shaft, tL[0], tL[1], tR[0], tR[1], { stroke: 'rgba(255,255,255,.95)', 'stroke-width': 1.3 });
+    line(shaft, tL[0], tL[1], bL[0], bL[1], { stroke: 'rgba(255,255,255,.42)', 'stroke-width': 1 });
+    line(shaft, tR[0], tR[1], bR[0], bR[1], { stroke: 'rgba(12,0,26,.55)', 'stroke-width': 1 });
+    /* lime sheet peeking from under the lip */
+    poly(shaft, [[tL[0] - 8, gy(tL[0] - 8)], [tR[0] + 7, gy(tR[0] + 7)], [tR[0] + 7, gy(tR[0] + 7) + C.lip - 1], [tL[0] - 8, gy(tL[0] - 8) + C.lip - 1]], { fill: P.lime });
+
+    /* the floor of the cut */
+    const flr = add(shaft, 'g');
+    const fy = S.to;
+    poly(flr, [[bL[0], fy - S.floorT], [bR[0], fy - S.floorT], [bR[0], fy], [bL[0], fy]], { fill: 'rgba(12,0,26,.38)' });
+    line(flr, bL[0], fy - S.floorT, bR[0], fy - S.floorT, { stroke: 'rgba(255,255,255,.7)', 'stroke-width': 1.3 });
+    /* the cut's shadow thrown on the ground below it */
+    poly(g, [[bL[0], fy + 1], [bR[0], fy + 1], [bR[0] + 10, fy + 20], [bL[0] + 10, fy + 20]], { fill: 'rgba(0,0,0,.34)' });
+    poly(g, [[bL[0], fy + 20], [bR[0] + 10, fy + 20], [bR[0] + 10, fy + 30], [bL[0], fy + 30]], { fill: 'rgba(0,0,0,.16)' });
+
+    /* the lining: courses of board, laid like the sheets of the ground */
+    const boards = add(shaft, 'g');
+    for (let i = 1; i < S.courses; i++) {
+      const f = i / S.courses;
+      const yL = tL[1] + (S.to - S.floorT - tL[1]) * f;
+      const yR = tR[1] + (S.to - S.floorT - tR[1]) * f;
+      const kx = (yL - tL[1]) / (S.to - tL[1]);
+      const x0 = tL[0] + S.lean * kx, x1 = tR[0] + S.lean * kx;
+      poly(boards, [[x0, yL], [x1, yR], [x1, yR + 11], [x0, yL + 11]], { fill: 'rgba(10,0,22,.18)' });
+      poly(boards, [[x0, yL], [x1, yR], [x1, yR + 2], [x0, yL + 2]], { fill: 'rgba(255,255,255,.19)' });
+      if (i % 2 === 0) poly(boards, [[x0, yL], [x1, yR], [x1, yR + 900], [x0, yL + 900]], { fill: 'rgba(255,255,255,.045)' });
+    }
+
+    const cp = mk('clipPath', { id: 'gravcut' });
+    cp.appendChild(mk('polygon', { points: pts(quad) }));
+    defs.appendChild(cp);
+    const inside = add(g, 'g', { 'clip-path': 'url(#gravcut)' });
+
+    /* ================= the coffin (live) ================= */
+    const CL = S.cl, CT = S.ct;
+    const cof = add(inside, 'g');
+    poly(cof, [[-CL / 2 + 20, -CT / 2 + 24], [CL / 2 + 20, -CT / 2 + 24], [CL / 2 + 22, CT / 2 + 26], [-CL / 2 + 22, CT / 2 + 26]], { fill: 'rgba(8,0,18,.42)' });
+    poly(cof, [[-CL / 2, -CT * 0.52], [CL / 2, -CT * 0.45], [CL / 2, CT * 0.45], [-CL / 2, CT * 0.52]], { fill: P.paper, stroke: P.ink, 'stroke-width': 1.2 });
+    line(cof, -CL / 2 + 1.5, -CT * 0.51, CL / 2 - 1.5, -CT * 0.44, { stroke: 'rgba(255,255,255,.95)', 'stroke-width': 1.4 });
+    line(cof, -CL / 2 + CL * 0.14, -CT * 0.515, -CL / 2 + CL * 0.14, CT * 0.515, { stroke: P.lime, 'stroke-width': CT * 0.2 });
+    line(cof, -CL / 2 + CL * 0.075, -CT * 0.52, -CL / 2 + CL * 0.075, CT * 0.52, { stroke: P.ink, 'stroke-width': 1.1 });
+    for (let x = CL * 0.22; x < CL / 2 - 8; x += CT * 0.5) {
+      const hh = CT * 0.44 + CT * 0.12 * (x / (CL / 2));
+      line(cof, x, -hh - 3, x, hh, { stroke: 'rgba(62,67,25,.38)', 'stroke-width': 1 });
+    }
+
+    const ropeG = add(g, 'g');
+    const ropePath = add(ropeG, 'path', { d: '', stroke: P.violet, 'stroke-width': 1.5, fill: 'none' });
+    const ropeShadowPath = add(add(inside, 'g', { opacity: .28 }), 'path', { d: '', stroke: '#0c0016', 'stroke-width': 2.4, fill: 'none' });
+    const ropeTicks = add(ropeG, 'path', { d: '', stroke: P.violet, 'stroke-width': 1, opacity: .9, fill: 'none' });
+
+    /* ================= the frame: two sheers leaving the page ================= */
+    const F = C.frame;
+    const frameG = add(g, 'g');
+    const sheer = (px, wdt) => {
+      const yg = gy(px);
+      const q = [[px, yg + 14], [px + wdt, yg + 14], [px + wdt - F.lean, -40], [px - F.lean, -40]];
+      poly(frameG, shift(q, 10, 10), { fill: SHs });
+      poly(frameG, q, { fill: P.ink });
+      poly(frameG, [[px + wdt * 0.6, yg + 14], [px + wdt, yg + 14], [px + wdt - F.lean, -40], [px + wdt * 0.6 - F.lean, -40]], { fill: 'rgba(255,255,255,.2)' });
+    };
+    sheer(F.x0, F.pw); sheer(F.x1, F.pw);
+
+    /* ================= spoil ================= */
+    const M = C.mound;
+    const mg = add(g, 'g');
+    const mq = [
+      [M.x0, gy(M.x0) + 10],
+      [M.x1, gy(M.x1) + 10],
+      [M.x1 - M.run * 0.18, gy(M.x1) - M.h],
+      [M.x0 + M.run * 0.70, gy(M.x0) - M.h * 0.30]
+    ];
+    poly(mg, shift(mq, 16, 13), { fill: SHs });
+    poly(mg, mq, { fill: P.lime });
+    for (let i = 0; i < 26; i++) {
+      const t = (i + 0.5) / 26;
+      const ax = mq[3][0] + (mq[2][0] - mq[3][0]) * t;
+      const ay = mq[3][1] + (mq[2][1] - mq[3][1]) * t;
+      line(mg, ax, ay + 5, ax + 10, Math.min(gy(ax + 10) - 2, ay + 44), { stroke: 'rgba(62,67,25,.34)', 'stroke-width': 1 });
+    }
+    line(mg, mq[3][0], mq[3][1], mq[2][0], mq[2][1], { stroke: 'rgba(255,255,255,.6)', 'stroke-width': 1.3 });
+    line(mg, mq[0][0], mq[0][1], mq[3][0], mq[3][1], { stroke: 'rgba(255,255,255,.42)', 'stroke-width': 1 });
+    line(mg, mq[2][0], mq[2][1], mq[1][0], mq[1][1], { stroke: 'rgba(40,46,10,.4)', 'stroke-width': 1 });
+
+    /* ================= the cortege on the lip ================= */
+    const fig = add(g, 'g');
+    C.figs.forEach((f) => {
+      const y = gy(f.x), s2 = f.s;
+      const body = [
+        [f.x - 1.6 * s2, y - 7.6 * s2], [f.x + 1.5 * s2, y - 7.6 * s2],
+        [f.x + 2.5 * s2, y - 6.2 * s2], [f.x + 1.7 * s2, y - 0.2 * s2],
+        [f.x + 1.4 * s2, y], [f.x - 2.2 * s2, y], [f.x - 2.5 * s2, y - 6.2 * s2]
+      ];
+      const head = [[f.x - 1.05 * s2, y - 10.4 * s2], [f.x + 1.15 * s2, y - 10.4 * s2], [f.x + 1.15 * s2, y - 8.2 * s2], [f.x - 1.05 * s2, y - 8.2 * s2]];
+      poly(fig, shift(body, 9, 10), { fill: SH });
+      poly(fig, shift(head, 9, 10), { fill: SH });
+      poly(fig, head, { fill: P.ink });
+      poly(fig, body, { fill: P.ink });
+    });
+
+    /* datum ticks along the lip */
+    const datum = add(g, 'g');
+    for (let x = C.tick; x < w; x += C.tick) {
+      const y = gy(x);
+      const big = Math.round(x / C.tick) % 5 === 0;
+      line(datum, x, y - C.lip - (big ? 8 : 4), x, y - C.lip + 2, { stroke: P.ink, 'stroke-width': 1, opacity: big ? .55 : .32 });
+    }
+
+    /* ================= dimension down the near wall ================= */
+    const dg = add(g, 'g');
+    const dx = tL[0] + S.wall + (m ? 15 : 30);
+    const yt = tL[1] + C.shade * 3, yb = S.to - S.floorT - 14;
+    const ddx = (dx, y) => dx + S.lean * (y - tL[1]) / (S.to - tL[1]);
+    line(dg, dx, yt, ddx(dx, yb), yb, { stroke: P.paper, 'stroke-width': 1.1, opacity: .8 });
+    ['0', '2', '4', '6'].forEach((t, i) => {
+      const y = yt + (yb - yt) * (i / 3);
+      const x = ddx(dx, y);
+      line(dg, x - 6, y, x + 6, y, { stroke: P.paper, 'stroke-width': 1.3, opacity: .88 });
+      label(dg, t, x - 10, y + 3.4, { 'text-anchor': 'end', fill: P.paper, 'font-size': m ? 8 : 9.2, 'letter-spacing': 1, opacity: .88 });
+    });
+    label(dg, 'FT', ddx(dx, yb) + 10, yb + 3.4, { fill: P.paper, 'font-size': m ? 7.5 : 8.6, 'letter-spacing': 2, opacity: .75 });
+    const ro = label(dg, '', dx + 12, yt + 54, { fill: P.paper, 'font-size': m ? 17 : 23, 'font-weight': 700, 'letter-spacing': 0.5 });
+    const roU = label(dg, 'FT', 0, 0, { fill: P.paper, 'font-size': m ? 8 : 9, 'letter-spacing': 2, 'font-weight': 500, opacity: .8 });
+
+    /* ================= margins ================= */
+    const tg = add(g, 'g');
+    const pad = m ? 14 : 24;
+    label(tg, '071 / 100', pad, pad + 8, { 'font-size': m ? 8.5 : 9.5, 'letter-spacing': 2.6, 'font-weight': 700 });
+    label(tg, 'Committal', pad, pad + (m ? 32 : 33), {
+      'font-family': 'Instrument Serif, Georgia, serif', 'font-style': 'italic', 'font-size': m ? 17 : 21, 'font-weight': 400
+    });
+    label(tg, 'THE HUNDRED', w - pad, pad + 8, { 'text-anchor': 'end', 'font-size': m ? 8 : 9, 'letter-spacing': 2.6, opacity: .85 });
+    label(tg, 'ALBUM SLEEVE', w - pad, pad + (m ? 20 : 23), { 'text-anchor': 'end', 'font-size': m ? 7 : 8, 'letter-spacing': 2.6, opacity: .75 });
+    label(tg, '071-H · SECTION A–A', h * 0.60, w - pad - 2, {
+      'font-size': m ? 7 : 8, 'letter-spacing': 2.6, fill: P.paper, opacity: .78,
+      transform: `rotate(90 ${h * 0.60} ${w - pad - 2})`
+    });
+
+    const cx0 = tL[0] + (tR[0] - tL[0]) / 2;
+    ro.setAttribute('x', dx + 12); ro.setAttribute('y', yt + 54);
+    roU.setAttribute('x', dx + 2); roU.setAttribute('y', yt - 34);
+
+    live = {
+      cof, ropePath, ropeShadowPath, ropeTicks, ro, roU, tL, st: S.to, ct: CT,
+      cl: CL, sw: S.w, wallLean: S.lean, rig: [[F.x0 + F.pw / 2, -40], [F.x1 + F.pw / 2, -40]]
+    };
+    draw(performance.now());
+  };
+
+  const draw = (now) => {
+    if (!live) return;
+    const { cof, ropePath, ropeShadowPath, ropeTicks, ro, roU, tL, st, cl, rig } = live;
+    const m = L.m;
+    const top = tL[1] + (m ? 34 : 52);
+    const y = top + (st - top - live.ct * 0.72 - (m ? 8 : 14)) * depth;
+    const kt = (y - tL[1]) / (st - tL[1]);
+    const cx = tL[0] + live.wallLean * kt + live.sw / 2;
+    const sway = Math.sin(now / 2100) * (1 - depth) * 0.9 + Math.sin(now / 880) * 0.14;
+    const rad = sway * Math.PI / 180;
+    cof.setAttribute('transform', `translate(${cx.toFixed(1)} ${y.toFixed(1)}) rotate(${sway.toFixed(2)})`);
+    const a = [-cl / 2 * Math.cos(rad), -cl / 2 * Math.sin(rad)];
+    const lx = cx + a[0], ly = y + a[1], rx = cx - a[0], ry = y - a[1];
+    const off = L.m ? 5 : 9;
+    const pairs = [
+      [rig[0][0], rig[0][1], lx, ly], [rig[0][0] + off, rig[0][1], lx + off, ly],
+      [rig[1][0], rig[1][1], rx, ry], [rig[1][0] - off, rig[1][1], rx - off, ry]
+    ];
+    ropePath.setAttribute('d', pairs.map((q) => `M${q[0].toFixed(1)} ${q[1]} L${q[2].toFixed(1)} ${q[3].toFixed(1)}`).join(' '));
+    ropeShadowPath.setAttribute('d', pairs.map((q) => `M${(q[0] + 18).toFixed(1)} ${q[1]} L${(q[2] + 22).toFixed(1)} ${(q[3] + 6).toFixed(1)}`).join(' '));
+    let tk = '';
+    for (let i = 1; i <= 14; i++) {
+      const t = i / 15;
+      for (const [x1, y1, x2, y2] of pairs) {
+        const px = x1 + (x2 - x1) * t, py = y1 + (y2 - y1) * t;
+        tk += `M${(px - 3.4).toFixed(1)} ${(py - 1).toFixed(1)} l3.4 2.2 `;
+      }
+    }
+    ropeTicks.setAttribute('d', tk);
+    ro.textContent = (0.3 + depth * 5.7).toFixed(1);
+    roU.setAttribute('x', +ro.getAttribute('x') + 3);
+    roU.setAttribute('y', +ro.getAttribute('y') + 2);
+    roU.textContent = 'FT';
+  };
+
+  const layout = () => {
+    const w = innerWidth, h = innerHeight, m = w < 760;
+    document.getElementById('s').setAttribute('viewBox', `0 0 ${w} ${h}`);
+    L = { w, h, m };
+    const C = m ? {
+      g0: h * 0.315, g1: h * 0.298, lip: 7, blade: 7, shade: 9, tick: w / 7,
+      air: { x0: w * 0.56, y0: h * 0.20, y1: h * 0.235 },
+      strata: [
+        { d: 0.075, t: 0.008, fill: 'rgba(167,184,20,.20)' },
+        { d: 0.160, t: -0.014, fill: 'rgba(167,184,20,.08)' },
+        { d: 0.270, t: 0.012, fill: 'rgba(215,234,217,.04)' },
+        { d: 0.395, t: -0.020, fill: 'rgba(215,234,217,.09)' }
+      ],
+      shaft: { x: w * 0.175, w: w * 0.70, lean: 44, wall: 14, to: h * 0.855, floorT: 11, cl: w * 0.58, ct: 26, courses: 5 },
+      frame: { x0: w * 0.185 - 10, x1: w * 0.91 - 6, pw: 5, lean: 4 },
+      mound: { x0: w * 0.63, x1: w * 1.05, run: w * 0.22, h: h * 0.05 },
+      num: { x: -w * 0.015, y: h * 0.322, fs: h * 0.30, air: true },
+      dim: w * 0.075,
+      figs: []
+    } : {
+      g0: h * 0.232, g1: h * 0.205, lip: 9, blade: 9, shade: 13, tick: w / 30,
+      air: { x0: w * 0.33, y0: h * 0.055, y1: h * 0.135 },
+      strata: [
+        { d: 0.078, t: 0.010, fill: 'rgba(167,184,20,.21)' },
+        { d: 0.172, t: -0.018, fill: 'rgba(167,184,20,.08)' },
+        { d: 0.292, t: 0.014, fill: 'rgba(215,234,217,.035)' },
+        { d: 0.432, t: -0.028, fill: 'rgba(215,234,217,.085)' },
+        { d: 0.610, t: 0.018, fill: 'rgba(215,234,217,.14)' }
+      ],
+      shaft: { x: w * 0.238, w: w * 0.352, lean: 106, wall: 20, to: h * 0.905, floorT: 15, cl: w * 0.286, ct: h * 0.074, courses: 7 },
+      frame: { x0: w * 0.238 - 20, x1: w * 0.590 - 12, pw: 11, lean: 6 },
+      mound: { x0: w * 0.648, x1: w * 1.05, run: w * 0.26, h: h * 0.09 },
+      num: { x: -w * 0.012, y: h * 0.962, fs: h * 0.80, air: false },
+      figs: [0.098, 0.148, 0.196, 0.242].map((t, i) => ({ x: w * t, s: 3.6 + (i % 3) * 0.5 }))
+    };
+    rig(C);
+  };
+
+  addEventListener('pointermove', (e) => {
+    if (reduce) return;
+    lastMove = performance.now();
+    target = Math.max(0.03, Math.min(1, (e.clientY / innerHeight - 0.10) / 0.80));
+  }, { passive: true });
+
+  let prev = performance.now();
+  const frame = (now) => {
+    const dt = Math.min(64, now - prev); prev = now;
+    if (reduce) depth = 0.55;
+    else {
+      if (now - lastMove > 2500) target = 0.48 + 0.4 * Math.sin(now / 3400);
+      depth += (target - depth) * Math.min(1, dt / 320);
+    }
+    draw(now);
+    requestAnimationFrame(frame);
+  };
+
+  addEventListener('resize', layout);
+  layout();
+  document.fonts.ready.then(layout);
+  requestAnimationFrame((t) => { prev = t; frame(t); });
+})();
+</script>
+</body>
+</html>
