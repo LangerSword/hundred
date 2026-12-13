@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>038 — Crossing</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+  :root{
+    --bg:#0f151a;
+    --ink:#eef0f2;
+    --blue:#3999ef;
+    --cu:#cc7b33;
+    --rule:rgba(238,240,242,.30);
+    --faint:rgba(238,240,242,.14);
+    --micro:9px;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:"Instrument Sans",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .plate{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+
+  /* ---- plate index, engraved under the field ---- */
+  .index{
+    position:absolute;z-index:0;right:-0.045em;top:4.2vh;left:auto;bottom:auto;
+    writing-mode:vertical-rl;transform:rotate(180deg);
+    font-family:"Space Grotesk",Helvetica,Arial,sans-serif;font-weight:700;
+    font-size:15vw;line-height:.82;letter-spacing:-.045em;
+    color:rgba(238,240,242,.04);-webkit-text-stroke:1.5px rgba(238,240,242,.46);
+    white-space:nowrap;pointer-events:none;user-select:none;
+  }
+
+  canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+  #bed{z-index:1}
+  #water{z-index:2}
+  svg#over{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* ---- title block ---- */
+  .tb{
+    position:absolute;z-index:7;background:var(--bg);
+    border:1px solid rgba(238,240,242,.44);
+    width:274px;
+  }
+  .tb{border-top:2px solid var(--cu)}
+  .tb>div{padding:8px 10px 9px;border-bottom:1px solid rgba(238,240,242,.20)}
+  .tb>div:last-child{border-bottom:0}
+  .tb .hd{display:flex;align-items:baseline;gap:7px;
+    font-size:var(--micro);letter-spacing:.24em;text-transform:uppercase;color:rgba(238,240,242,.62)}
+  .tb .hd b{font-family:"Space Grotesk",sans-serif;font-size:13px;font-weight:500;
+    letter-spacing:.06em;color:var(--ink)}
+  .tb .ti{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:23px;
+    letter-spacing:.055em;text-transform:uppercase;line-height:1;padding-top:10px}
+  .tb .sub{display:flex;justify-content:space-between;gap:8px;
+    font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:rgba(238,240,242,.58)}
+  .tb .key{display:flex;gap:14px;align-items:center;
+    font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:rgba(238,240,242,.72)}
+  .tb .key span{display:flex;align-items:center;gap:5px}
+  .tb .key i{width:9px;height:9px;display:block;border:1px solid rgba(238,240,242,.5)}
+  .tb .key i.b{background:rgba(57,153,239,.55);border-color:var(--blue)}
+  .tb .key i.c{background:var(--cu);border-color:var(--cu)}
+  .tb .sn{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:9px}
+  .tb .sn span{font-size:8px;letter-spacing:.24em;text-transform:uppercase;color:rgba(238,240,242,.58)}
+  .tb .sn b{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:14px;
+    letter-spacing:.04em;color:var(--cu);min-width:64px;text-align:right}
+
+  /* ---- corner marks ---- */
+  .reg{position:absolute;z-index:6;width:26px;height:26px;pointer-events:none;opacity:.8}
+  .reg::before,.reg::after{content:"";position:absolute;background:var(--ink)}
+  .reg::before{left:50%;top:0;width:1px;height:100%}
+  .reg::after{top:50%;left:0;height:1px;width:100%}
+  .reg i{position:absolute;left:50%;top:50%;width:13px;height:13px;
+    margin:-6.5px 0 0 -6.5px;border:1px solid var(--ink);border-radius:50%}
+
+  .north{position:absolute;z-index:6;width:16px;height:44px;pointer-events:none;
+    font-family:"Space Grotesk",sans-serif;font-size:8px;letter-spacing:.1em;
+    text-align:center;color:rgba(238,240,242,.8)}
+  .north::before{content:"";position:absolute;left:50%;top:13px;width:1px;height:27px;
+    background:rgba(238,240,242,.55)}
+  .north b{position:absolute;left:50%;top:13px;margin-left:-5px;width:10px;height:15px}
+  .north b::before,.north b::after{content:"";position:absolute;top:0;width:5px;height:15px;
+    clip-path:polygon(50% 0,100% 100%,0 100%)}
+  .north b::before{left:0;background:rgba(238,240,242,.85)}
+  .north b::after{left:5px;border:0;background:transparent;
+    clip-path:polygon(50% 0,100% 100%,0 100%);box-shadow:inset 0 0 0 1px rgba(238,240,242,.5)}
+
+  @media (max-width:760px){
+    :root{--micro:8px}
+    .index{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14vw;top:7vh;bottom:auto;
+      right:-0.05em;left:auto;-webkit-text-stroke-width:1px;line-height:.82}
+    .tb{width:calc(100% - 24px);left:12px;right:auto;bottom:12px}
+    .tb>div{padding:4px 9px 5px}
+    .tb .hd b{font-size:11px}
+    .tb .ti{font-size:17px;padding-top:6px}
+    .tb .sub{font-size:7px;letter-spacing:.16em}
+    .tb .key{font-size:7px;letter-spacing:.16em;gap:11px}
+    .tb .key i{width:8px;height:8px}
+    .tb .sn b{font-size:12px}
+    .tb .sn{padding-bottom:5px}
+    .reg{width:20px;height:20px}
+    .north{height:38px}
+  }
+</style>
+</head>
+<body>
+<main class="plate" id="plate">
+  <h1 class="sr">Crossing — a survey plate of a ford, its banks terraced by contour lines</h1>
+
+  <div class="index" aria-hidden="true">038</div>
+
+  <canvas id="bed" aria-hidden="true"></canvas>
+  <canvas id="water" aria-hidden="true"></canvas>
+  <svg id="over" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+
+  <div class="tb" id="tb">
+    <div class="hd"><span>Plate</span><b>038</b><span>/ 100</span></div>
+    <div class="ti">Crossing</div>
+    <div class="sub"><span>The Hundred</span><span>Field survey</span></div>
+    <div class="key">
+      <span><i></i>Bed</span><span><i class="b"></i>Water</span><span><i class="c"></i>Route</span>
+    </div>
+    <div class="sn"><span>Sounding</span><b id="rd">&minus;2&middot;4 m</b></div>
+  </div>
+
+  <div class="reg" id="reg" aria-hidden="true"><i></i></div>
+  <div class="north" id="north" aria-hidden="true">N<b></b></div>
+</main>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const W = () => innerWidth, H = () => innerHeight;
+  const mob = () => innerWidth <= 760;
+  const TAU = Math.PI * 2;
+
+  const bedC = $('bed'), bedX = bedC.getContext('2d');
+  const watC = $('water'), watX = watC.getContext('2d');
+  const over = $('over');
+
+  /* ------------------------------------------------------------------ *
+   *  the bed : a channel cut through terraced banks
+   * ------------------------------------------------------------------ */
+  const WL0 = -0.06;
+
+  function bed(u, v) {
+    const cx = 0.545 + 0.095 * Math.sin(v * 4.1 + 0.35) + 0.048 * Math.sin(v * 8.3 + 2.15);
+    const w  = 0.052 + 0.012 * Math.sin(v * 5.2 + 1.1);
+    const d  = u - cx;
+    const ch = -1.12 * Math.exp(-(d * d) / (2 * w * w));
+    const bank = d < 0 ? 0.30 * Math.min(2.55, Math.abs(d) / 0.165)
+                       : 0.62 * Math.min(1.16, d / 0.40);
+    const damp = Math.min(1, Math.abs(d) / 0.12);
+    const relief = d < 0 ? 1.15 : 1.05;
+    const n = (0.20 * Math.sin(u * 6.2 + v * 4.4 + 0.6)
+             + 0.13 * Math.cos(u * 4.3 - v * 6.1 + 2.0)
+             + 0.10 * Math.sin(u * 11.4 + v * 7.9 + 1.3)
+             + 0.055 * Math.sin(u * 19.0 + v * 13.0 + 0.4)) * damp * relief;
+    return bank + ch + n;
+  }
+
+  let L = {};          /* geometry */
+  let spans = [];      /* water edges per row, at WL0 */
+  let WL = WL0;        /* live water level */
+  let reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---------------- contours (marching squares) ---------------- */
+  function drawBed() {
+    const w = W(), h = H(), step = mob() ? 7 : 6;
+    bedX.clearRect(0, 0, w, h);
+    const nx = Math.ceil(w / step) + 1, ny = Math.ceil(h / step) + 1;
+    const V = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) V[j * nx + i] = bed((i * step) / w, (j * step) / h);
+
+    const plain = new Path2D(), heavy = new Path2D();
+    const seg = (P, p, q) => { P.moveTo(p[0], p[1]); P.lineTo(q[0], q[1]); };
+
+    for (let k = 0; k <= 40; k++) {
+      const lv = -1.15 + k * 0.05;
+      const P = k % 5 === 0 ? heavy : plain;
+      for (let j = 0; j < ny - 1; j++) {
+        const r0 = j * nx, r1 = r0 + nx;
+        for (let i = 0; i < nx - 1; i++) {
+          const a = V[r0 + i], b = V[r0 + i + 1], c = V[r1 + i + 1], d = V[r1 + i];
+          let id = 0;
+          if (a > lv) id |= 1; if (b > lv) id |= 2; if (c > lv) id |= 4; if (d > lv) id |= 8;
+          if (id === 0 || id === 15) continue;
+          const x0 = i * step, y0 = j * step, x1 = x0 + step, y1 = y0 + step;
+          const T = [x0 + step * (lv - a) / (b - a), y0];
+          const R = [x1, y0 + step * (lv - b) / (c - b)];
+          const B = [x0 + step * (lv - d) / (c - d), y1];
+          const Lf = [x0, y0 + step * (lv - a) / (d - a)];
+          switch (id) {
+            case 1: case 14: seg(P, Lf, T); break;
+            case 2: case 13: seg(P, T, R); break;
+            case 3: case 12: seg(P, Lf, R); break;
+            case 4: case 11: seg(P, R, B); break;
+            case 6: case 9:  seg(P, T, B); break;
+            case 7: case 8:  seg(P, Lf, B); break;
+            case 5:  seg(P, Lf, T); seg(P, R, B); break;
+            case 10: seg(P, T, R); seg(P, Lf, B); break;
+          }
+        }
+      }
+    }
+    /* supplementary half-interval contours, printed only on the steep bluff */
+    const supp = new Path2D();
+    for (let k = 0; k <= 24; k++) {
+      const lv = -1.08 + k * 0.08;
+      for (let j = 0; j < ny - 1; j++) {
+        const r0 = j * nx, r1 = r0 + nx;
+        for (let i = 0; i < nx - 1; i++) {
+          if (i * step > w * 0.46) continue;
+          const a = V[r0 + i], b = V[r0 + i + 1], c = V[r1 + i + 1], d = V[r1 + i];
+          const sp = Math.max(a, b, c, d) - Math.min(a, b, c, d);
+          if (sp < 0.075) continue;
+          let id = 0;
+          if (a > lv) id |= 1; if (b > lv) id |= 2; if (c > lv) id |= 4; if (d > lv) id |= 8;
+          if (id === 0 || id === 15) continue;
+          const x0 = i * step, y0 = j * step, x1 = x0 + step, y1 = y0 + step;
+          const T = [x0 + step * (lv - a) / (b - a), y0];
+          const R = [x1, y0 + step * (lv - b) / (c - b)];
+          const B = [x0 + step * (lv - d) / (c - d), y1];
+          const Lf = [x0, y0 + step * (lv - a) / (d - a)];
+          switch (id) {
+            case 1: case 14: seg(supp, Lf, T); break;
+            case 2: case 13: seg(supp, T, R); break;
+            case 3: case 12: seg(supp, Lf, R); break;
+            case 4: case 11: seg(supp, R, B); break;
+            case 6: case 9:  seg(supp, T, B); break;
+            case 7: case 8:  seg(supp, Lf, B); break;
+            case 5:  seg(supp, Lf, T); seg(supp, R, B); break;
+            case 10: seg(supp, T, R); seg(supp, Lf, B); break;
+          }
+        }
+      }
+    }
+    bedX.lineWidth = .8; bedX.strokeStyle = 'rgba(238,240,242,.20)'; bedX.stroke(supp);
+
+    bedX.lineWidth = 1; bedX.strokeStyle = 'rgba(238,240,242,.40)'; bedX.stroke(plain);
+    bedX.lineWidth = 1.35; bedX.strokeStyle = 'rgba(238,240,242,.78)'; bedX.stroke(heavy);
+
+    /* hachures: the slopes, combed down the fall line */
+    const hach = new Path2D();
+    const cs = mob() ? 9 : 7;
+    for (let y = cs / 2; y < h; y += cs) {
+      for (let x = (Math.round(y / cs) % 2 ? cs / 2 : cs); x < w; x += cs) {
+        const u = x / w, v = y / h;
+        const hv = bed(u, v);
+        if (hv < WL0 + 0.02) continue;
+        const gx = (bed(u + 0.004, v) - bed(u - 0.004, v)) / 8;
+        const gy = (bed(u, v + 0.004) - bed(u, v - 0.004)) / 8;
+        const sl = Math.hypot(gx, gy);
+        if (sl < 0.34) continue;
+        const ln = Math.min(6.5, 1.6 + sl * 1.5);
+        const k = ln / sl / 2;
+        hach.moveTo(x - gx * k * w, y - gy * k * h);
+        hach.lineTo(x + gx * k * w * 0.55, y + gy * k * h * 0.55);
+      }
+    }
+    bedX.lineWidth = 1; bedX.strokeStyle = 'rgba(238,240,242,.22)'; bedX.stroke(hach);
+
+    /* the channel bed, sunk so the submerged contours read as depth, not line-work */
+    {
+      const pts = [];
+      for (let y = 0; y < h; y += 5) {
+        const v = y / h;
+        let l = null, r = null, prev = null;
+        for (let q = 0; q <= 120; q++) {
+          const u = q / 120, val = bed(u, v) - WL0;
+          if (prev !== null && (prev < 0) !== (val < 0)) {
+            const uc = (q - 1 + (-prev) / (val - prev)) / 120;
+            if (l === null) l = uc; else r = uc;
+          }
+          prev = val;
+        }
+        if (l !== null && r !== null) pts.push({ y, l: l * w, r: r * w });
+      }
+      if (pts.length > 2) {
+        const wp = new Path2D();
+        wp.moveTo(pts[0].l, pts[0].y);
+        for (const q of pts) wp.lineTo(q.l, q.y);
+        for (let i = pts.length - 1; i >= 0; i--) wp.lineTo(pts[i].r, pts[i].y);
+        wp.closePath();
+        bedX.fillStyle = 'rgba(15,21,26,.62)';
+        bedX.fill(wp);
+      }
+    }
+
+    /* depths, dotted under the water */
+    const dots = new Path2D();
+    const ds = mob() ? 15 : 17;
+    for (let y = ds / 2; y < h; y += ds) {
+      for (let x = (Math.round(y / ds) % 2 ? ds / 2 : ds); x < w; x += ds) {
+        const hv = bed(x / w, y / h);
+        if (hv > WL0 - 0.02) continue;
+        const r = Math.min(1.5, .55 + (WL0 - hv) * 1.6);
+        dots.moveTo(x + r, y); dots.arc(x, y, r, 0, TAU);
+      }
+    }
+    bedX.fillStyle = 'rgba(57,153,239,.62)'; bedX.fill(dots);
+  }
+
+  /* ---------------- water edges ---------------- */
+  function waterSpans() {
+    const w = W(), h = H();
+    spans = [];
+    const rows = Math.ceil(h / 3);
+    const grad = (u, v) => (bed(u + 0.0018, v) - bed(u - 0.0018, v)) / 0.0036;
+    for (let r = 0; r <= rows; r++) {
+      const y = Math.min(h, r * 3), v = y / h;
+      let left = null, right = null, prev = null;
+      for (let s = 0; s <= 150; s++) {
+        const u = s / 150, val = bed(u, v) - WL0;
+        if (prev !== null && (prev < 0) !== (val < 0)) {
+          const uc = (s - 1 + (-prev) / (val - prev)) / 150;
+          if (left === null) left = uc; else right = uc;
+        }
+        prev = val;
+      }
+      if (left === null || right === null) continue;
+      spans.push({ y, ul: left, ur: right, gl: grad(left, v), gr: grad(right, v) });
+    }
+    L.waterAt = (v) => {
+      let best = null;
+      for (const s of spans) if (best === null || Math.abs(s.y / h - v) < Math.abs(best.y / h - v)) best = s;
+      return best;
+    };
+  }
+
+  function drawWater() {
+    const w = W(), h = H();
+    watX.clearRect(0, 0, w, h);
+    const dl = WL - WL0;
+    const pts = [];
+    for (const s of spans) {
+      const l = (s.ul + dl / s.gl) * w, r = (s.ur + dl / s.gr) * w;
+      if (r > l) pts.push({ y: s.y, l, r });
+    }
+    if (pts.length < 2) return;
+
+    const path = new Path2D();
+    path.moveTo(pts[0].l, pts[0].y);
+    for (const p of pts) path.lineTo(p.l, p.y);
+    for (let i = pts.length - 1; i >= 0; i--) path.lineTo(pts[i].r, pts[i].y);
+    path.closePath();
+
+    watX.fillStyle = 'rgba(57,153,239,.105)';
+    watX.fill(path);
+    watX.lineWidth = 1; watX.strokeStyle = 'rgba(57,153,239,.20)'; watX.stroke(path);
+
+    let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+    for (const p of pts) {
+      if (p.l < minx) minx = p.l; if (p.r > maxx) maxx = p.r;
+      if (p.y < miny) miny = p.y; if (p.y > maxy) maxy = p.y;
+    }
+    const edge = new Path2D();
+    edge.moveTo(pts[0].l, pts[0].y);
+    for (const p of pts) edge.lineTo(p.l, p.y);
+    edge.moveTo(pts[0].r, pts[0].y);
+    for (const p of pts) edge.lineTo(p.r, p.y);
+    watX.lineWidth = 1.6; watX.strokeStyle = 'rgba(57,153,239,.92)'; watX.stroke(edge);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  overlay : route, stones, callouts, dimension, scale bar, frame
+   * ------------------------------------------------------------------ */
+  const NS2 = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+
+  const route = { A: 0, B: 0, ang: 0, len: 0 };
+  const callPts = {};       /* feature points computed at layout */
+  const PX_PER_M = () => W() / 190;
+
+  function buildOverlay() {
+    const w = W(), h = H(), m = mob();
+    const g = [];
+    const inset = m ? 12 : 22;
+
+    /* ---- neatline + edge ticks ---- */
+    g.push(`<rect x="${inset}" y="${inset}" width="${w - inset * 2}" height="${h - inset * 2}" fill="none" stroke="rgba(238,240,242,.30)" stroke-width="1"/>`);
+    let ticks = '';
+    const tk = m ? 16 : 22;
+    for (let x = inset + tk; x < w - inset; x += tk) {
+      const big = Math.round((x - inset) / tk) % 5 === 0;
+      ticks += `M${x.toFixed(1)} ${inset} v${big ? 9 : 4.5}`;
+      ticks += `M${x.toFixed(1)} ${h - inset} v${big ? -9 : -4.5}`;
+    }
+    for (let y = inset + tk; y < h - inset; y += tk) {
+      const big = Math.round((y - inset) / tk) % 5 === 0;
+      ticks += `M${inset} ${y.toFixed(1)} h${big ? 9 : 4.5}`;
+      ticks += `M${w - inset} ${y.toFixed(1)} h${big ? -9 : -4.5}`;
+    }
+    g.push(`<path d="${ticks}" stroke="rgba(238,240,242,.34)" stroke-width="1" fill="none"/>`);
+
+    /* ---- the crossing route ---- */
+    const ax = -0.03 * w, ay = (m ? 0.36 : 0.295) * h;
+    const bx = 1.03 * w, by = (m ? 0.585 : 0.705) * h;
+    const ang = Math.atan2(by - ay, bx - ax);
+    const len = Math.hypot(bx - ax, by - ay);
+    route.A = { x: ax, y: ay }; route.B = { x: bx, y: by }; route.ang = ang; route.len = len;
+
+    const at = (t) => ({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t });
+    const inWater = (p) => bed(p.x / w, p.y / h) < WL0 - 0.05;
+
+    /* stones sampled where the route is under water */
+    let t0 = null, t1 = null;
+    const wet = [];
+    for (let t = 0.01; t < 0.99; t += 0.005) {
+      const p = at(t);
+      if (inWater(p)) { if (t0 === null) t0 = t; t1 = t; wet.push(t); }
+    }
+    const stones = [];
+    if (wet.length > 6) {
+      const n = m ? 5 : 7;
+      for (let i = 0; i < n; i++) {
+        const t = wet[Math.round((i / (n - 1)) * (wet.length - 1))];
+        stones.push({ ...at(t), t, i });
+      }
+    }
+    callPts.stone = stones.length ? stones[Math.floor(stones.length / 2)] : at(0.5);
+    const pk = peaks(4);
+    pk.forEach((q, i) => { callPts['sum' + i] = q; });
+    callPts.enter = t0 !== null ? at(t0) : at(0.4);
+    callPts.exit = t1 !== null ? at(t1) : at(0.6);
+
+    g.push(`<path d="M${ax.toFixed(1)} ${ay.toFixed(1)} L${bx.toFixed(1)} ${by.toFixed(1)}" stroke="var(--cu)" stroke-width="1.5" stroke-opacity="1" fill="none"/>`);
+    /* chainage ticks along the measured route */
+    {
+      const tx = [];
+      for (let d0 = 60; d0 < len - 40; d0 += 46) {
+        const p = { x: ax + Math.cos(ang) * d0, y: ay + Math.sin(ang) * d0 };
+        if (p.x < ax) continue;
+        tx.push(`M${(p.x + Math.cos(ang + Math.PI / 2) * 4).toFixed(1)} ${(p.y + Math.sin(ang + Math.PI / 2) * 4).toFixed(1)} L${(p.x - Math.cos(ang + Math.PI / 2) * 4).toFixed(1)} ${(p.y - Math.sin(ang + Math.PI / 2) * 4).toFixed(1)}`);
+      }
+      g.push(`<path d="${tx.join(' ')}" stroke="var(--cu)" stroke-width="1" stroke-opacity=".6" fill="none"/>`);
+    }
+
+    /* end ticks on the route where it meets the neatline */
+    const nx2 = Math.cos(ang + Math.PI / 2), ny2 = Math.sin(ang + Math.PI / 2);
+    const s = m ? 5 : 7;
+    g.push(`<path d="M${(ax + nx2 * s).toFixed(1)} ${(ay + ny2 * s).toFixed(1)} L${(ax - nx2 * s).toFixed(1)} ${(ay - ny2 * s).toFixed(1)}" stroke="var(--cu)" stroke-width="1.2"/>`);
+
+    const sz = m ? 6 : 8;
+    for (const st of stones) {
+      const mid = st.i === Math.floor(stones.length / 2);
+      g.push(`<rect x="${(st.x - sz / 2).toFixed(1)}" y="${(st.y - sz / 2).toFixed(1)}" width="${sz}" height="${sz}" fill="${mid ? 'var(--cu)' : 'var(--bg)'}" stroke="var(--cu)" stroke-width="1.1"/>`);
+    }
+
+    /* ---- dimension line, parallel, offset ---- */
+    if (!m && t0 !== null) {
+      const off = 54;
+      const ox = nx2 * off, oy = ny2 * off;
+      const p0 = at(t0), p1 = at(t1);
+      const q0 = { x: p0.x + ox, y: p0.y + oy }, q1 = { x: p1.x + ox, y: p1.y + oy };
+      const d = [];
+      d.push(`M${q0.x.toFixed(1)} ${q0.y.toFixed(1)} L${q1.x.toFixed(1)} ${q1.y.toFixed(1)}`);
+      for (const q of [q0, q1]) d.push(`M${(q.x + nx2 * 6).toFixed(1)} ${(q.y + ny2 * 6).toFixed(1)} L${(q.x - nx2 * 6).toFixed(1)} ${(q.y - ny2 * 6).toFixed(1)}`);
+      g.push(`<path d="${d.join(' ')}" stroke="var(--cu)" stroke-width=".9" stroke-opacity=".75" fill="none" stroke-dasharray="0"/>`);
+      const metres = Math.round((Math.hypot(q1.x - q0.x, q1.y - q0.y)) / PX_PER_M());
+      const mx = (q0.x + q1.x) / 2, my = (q0.y + q1.y) / 2;
+      const deg = ang * 180 / Math.PI;
+      g.push(`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${deg.toFixed(2)})">
+        <text x="0" y="-7" text-anchor="middle" fill="var(--cu)" font-family="Space Grotesk,sans-serif" font-size="9.5" font-weight="500" letter-spacing="1.2" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${metres} M</text></g>`);
+    }
+
+    /* ---- thalweg : the line of deepest water, dashed down the channel ---- */
+    {
+      const pts = [];
+      for (let y = -10; y < h + 10; y += 7) {
+        const v = Math.min(1, Math.max(0, y / h));
+        let bu = 0.5, bv = 9;
+        for (let q = 0; q <= 120; q++) {
+          const u = q / 120, val = bed(u, v);
+          if (val < bv) { bv = val; bu = u; }
+        }
+        if (bv < WL0 - 0.05) pts.push({ x: bu * w, y });
+      }
+      if (pts.length > 3) {
+        let d0 = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+          d0 += ` Q${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`;
+        }
+        g.push(`<path d="${d0}" fill="none" stroke="var(--blue)" stroke-opacity=".5" stroke-width="1.1" stroke-dasharray="7 5"/>`);
+      }
+    }
+
+    /* ---- ford gauge: a graduated staff standing in the water ---- */
+    const gv = m ? 0.80 : 0.845;
+    const gout = waterAtV(gv);
+    if (gout) {
+      const gx = (gout.ul + (gout.ur - gout.ul) * 0.42) * w;
+      const gt = m ? 0.66 : 0.655, gb = m ? 0.90 : 0.905;
+      const y0 = gt * h, y1 = gb * h;
+      const ticks2 = [];
+      let n = 0;
+      for (let y = y1; y > y0; y -= 7, n++) {
+        const big = n % 5 === 0;
+        ticks2.push(`M${gx.toFixed(1)} ${y.toFixed(1)} h${big ? -13 : -7}`);
+      }
+      g.push(`<path d="M${gx.toFixed(1)} ${y0.toFixed(1)} V${y1.toFixed(1)}" stroke="rgba(238,240,242,.55)" stroke-width="1"/>`);
+      g.push(`<path d="${ticks2.join(' ')}" stroke="rgba(238,240,242,.42)" stroke-width="1" fill="none"/>`);
+      for (let i = 0; i < 3; i++) {
+        const y = y1 - i * 35;
+        if (y < y0) break;
+        g.push(`<text x="${(gx - 17).toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="rgba(238,240,242,.55)" font-family="Space Grotesk,sans-serif" font-size="7.5" letter-spacing=".8">${i + 1}</text>`);
+      }
+      callPts.gauge = { x: gx, y: y0 };
+    }
+
+    /* ---- numbered callouts : each box sits beside the feature it names ---- */
+    const tbRect = (() => {
+      const e = $('tb'), l = parseFloat(e.style.left) || (w - e.offsetWidth - parseFloat(e.style.right || 0));
+      const t = h - e.offsetHeight - parseFloat(e.style.bottom || 0);
+      return { l, t, r: l + e.offsetWidth, b: t + e.offsetHeight };
+    })();
+
+    const sumL = peaks(6);
+    const deep = (() => {
+      let best = null;
+      for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) {
+        const v = bed(x / w, y / h);
+        if (v < WL0 - 0.05 && (!best || v < best.v)) best = { x, y, v };
+      }
+      return best;
+    })();
+
+    const shore = [0.30, 0.72].map((v) => {
+      const q = waterAtV(v);
+      return q ? { x: q.ur * w, y: q.y } : null;
+    }).filter(Boolean);
+
+    const feats = [...sumL.slice(0, 2), callPts.stone, deep, ...shore,
+      callPts.gauge, callPts.exit, callPts.enter, ...sumL.slice(2)]
+      .filter(Boolean);
+
+    const sel = [];
+    for (const f of feats) {
+      if (f.x < inset + 30 || f.x > w - inset - 30 || f.y < inset + 24 || f.y > h - inset - 24) continue;
+      if (f.x > tbRect.l - 24 && f.x < tbRect.r + 24 && f.y > tbRect.t - 24) continue;
+      if (sel.every((q) => Math.hypot(q.x - f.x, q.y - f.y) > (m ? 120 : 156))) sel.push(f);
+      if (sel.length >= (m ? 4 : 6)) break;
+    }
+    sel.sort((a, b) => (Math.round(a.y / 90) - Math.round(b.y / 90)) || (a.x - b.x));
+
+    const bw = 20, bh = 14;
+    const placed = [];
+    sel.forEach((f, ci) => {
+      let bx = 0, by = 0, ok = false, fallback = null;
+      const cands = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1.6], [1, 1.6]];
+      for (const [ux, uy] of cands) {
+        const t = m ? 32 : 46;
+        const cx2 = f.x + ux * t - bw / 2, cy2 = f.y + uy * t - bh / 2;
+        if (cx2 < inset + 6 || cy2 < inset + 6 || cx2 + bw > w - inset - 6 || cy2 + bh > h - inset - 6) continue;
+        if (cx2 + bw > tbRect.l - 10 && cx2 < tbRect.r && cy2 + bh > tbRect.t - 10) continue;
+        if (!fallback) fallback = { x: cx2, y: cy2 };
+        if (placed.some((q) => Math.abs(q.x - cx2) < bw + 12 && Math.abs(q.y - cy2) < bh + 12)) continue;
+        bx = cx2; by = cy2; ok = true; break;
+      }
+      if (!ok && fallback) { bx = fallback.x; by = fallback.y; ok = true; }
+      if (!ok) return;
+      placed.push({ x: bx, y: by });
+      const n = String(ci + 1).padStart(2, '0');
+      const cx3 = bx + bw / 2, cy3 = by + bh / 2;
+      const dx = f.x - cx3, dy = f.y - cy3, dl = Math.hypot(dx, dy) || 1;
+      const ux = dx / dl, uy = dy / dl;
+      const ex = cx3 + ux * (bw / 2 + 1.5), ey = cy3 + uy * (bh / 2 + 1.5);
+      const fx2 = f.x - ux * 4.5, fy2 = f.y - uy * 4.5;
+      g.push(`<path d="M${ex.toFixed(1)} ${ey.toFixed(1)} L${fx2.toFixed(1)} ${fy2.toFixed(1)}" stroke="rgba(238,240,242,.55)" stroke-width=".9"/>`);
+      g.push(`<circle cx="${f.x.toFixed(1)}" cy="${f.y.toFixed(1)}" r="2.4" fill="var(--cu)"/>`);
+      g.push(`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw}" height="${bh}" fill="var(--bg)" stroke="rgba(238,240,242,.55)" stroke-width="1"/>`);
+      g.push(`<text x="${cx3.toFixed(1)}" y="${(cy3 + 3).toFixed(1)}" text-anchor="middle" fill="rgba(238,240,242,.92)" font-family="Space Grotesk,sans-serif" font-size="8" font-weight="500" letter-spacing="0.6">${n}</text>`);
+    });
+
+    /* ---- contour legend, keyed to the line weights used in the field ---- */
+    {
+      const lx = inset + (m ? 12 : 24), ly = m ? h * 0.475 : h * 0.618;
+      const rows = [
+        { w: 1.6, a: .62, lab: '5' },
+        { w: 1, a: .36, lab: '1' },
+        { w: .8, a: .18, lab: '0·2' },
+        { w: 1.6, a: .9, lab: '–', stroke: 'var(--blue)' }
+      ];
+      rows.forEach((r, i) => {
+        const y = ly + i * (m ? 17 : 21);
+        g.push(`<path d="M${lx} ${y.toFixed(1)} h${m ? 24 : 36}" stroke="${r.stroke || 'var(--ink)'}" stroke-opacity="${r.a}" stroke-width="${r.w}" fill="none"/>`);
+        g.push(`<text x="${lx + (m ? 32 : 48)}" y="${(y + 2.5).toFixed(1)}" fill="rgba(238,240,242,.7)" font-family="Space Grotesk,sans-serif" font-size="8" letter-spacing=".5">${r.lab}</text>`);
+      });
+      g.push(`<path d="M${lx} ${(ly - 9).toFixed(0)} h${m ? 46 : 62}" stroke="rgba(238,240,242,.3)" stroke-width="1"/>`);
+    }
+
+    /* ---- baseline : the datum the title block, key and scale sit on ---- */
+    {
+      const by = tbRect.t;
+      g.push(`<path d="M${inset} ${by.toFixed(1)} H${(tbRect.l).toFixed(1)}" stroke="rgba(238,240,242,.22)" stroke-width="1"/>`);
+      g.push(`<path d="M${inset} ${(by - 5).toFixed(1)} v10" stroke="rgba(238,240,242,.35)" stroke-width="1"/>`);
+    }
+
+    /* ---- scale bar ---- */
+    const pm = PX_PER_M();
+    const sx = inset + (m ? 10 : 22), sy = h - inset - (m ? 62 : 54);
+    const seg = 10 * pm;
+    const bar = [];
+    bar.push(`<rect x="${sx}" y="${sy - 7}" width="${seg}" height="7" fill="rgba(238,240,242,.85)"/>`);
+    bar.push(`<rect x="${sx + seg}" y="${sy - 7}" width="${seg}" height="7" fill="none" stroke="rgba(238,240,242,.7)" stroke-width="1"/>`);
+    bar.push(`<rect x="${sx + seg * 2}" y="${sy - 7}" width="${seg}" height="7" fill="rgba(238,240,242,.85)"/>`);
+    for (const [i, lab] of [[0, '0'], [1, '10'], [3, '30']]) {
+      bar.push(`<text x="${(sx + seg * i).toFixed(1)}" y="${sy + 12}" text-anchor="middle" fill="rgba(238,240,242,.68)" font-family="Space Grotesk,sans-serif" font-size="7.5" letter-spacing=".6">${lab}</text>`);
+    }
+    bar.push(`<text x="${(sx + seg * 3 + 8).toFixed(1)}" y="${sy + 12}" fill="rgba(238,240,242,.68)" font-family="Space Grotesk,sans-serif" font-size="7.5" letter-spacing=".6">M</text>`);
+    bar.push(`<path d="M${sx} ${sy + 1} V${sy + 4} M${sx + seg * 3} ${sy + 1} V${sy + 4}" stroke="rgba(238,240,242,.5)" stroke-width="1"/>`);
+    g.push(bar.join(''));
+
+    /* ---- live probe (filled in the frame loop) ---- */
+    g.push(`<g id="probe" opacity="0">
+      <path id="plumb" stroke="var(--cu)" stroke-width=".9" stroke-opacity=".55" stroke-dasharray="2 4" fill="none"/>
+      <path id="cross" stroke="var(--cu)" stroke-width="1" fill="none"/>
+      <path id="lead" stroke="rgba(204,123,51,.62)" stroke-width=".9" fill="none" stroke-dasharray="1 4"/>
+      <rect id="bob" width="4" height="4" fill="var(--cu)"/>
+    </g>`);
+
+    over.innerHTML = g.join('');
+  }
+
+  function peaks(n) {
+    const w = W(), h = H(), st = 24, list = [];
+    for (let y = 40; y < h - 40; y += st) {
+      for (let x = 40; x < w - 40; x += st) {
+        const v = bed(x / w, y / h);
+        if (v < 0.12 || v < WL0 + 0.04) continue;
+        let ok = true;
+        for (const [dx, dy] of [[-st, 0], [st, 0], [0, -st], [0, st]]) {
+          const nb = bed((x + dx) / w, (y + dy) / h);
+          if (nb >= v || v - nb < 0.04) { ok = false; break; }
+        }
+        if (ok) list.push({ x, y, v });
+      }
+    }
+    list.sort((a, b) => b.v - a.v);
+    const out = [];
+    for (const q of list) {
+      if (out.every((r) => Math.hypot(r.x - q.x, r.y - q.y) > 300)) out.push(q);
+      if (out.length >= n) break;
+    }
+    return out;
+  }
+
+  function waterAtV(v) {
+    const h = H();
+    let best = null;
+    for (const s of spans) if (best === null || Math.abs(s.y - v * h) < Math.abs(best.y - v * h)) best = s;
+    return best;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  live: tide + sounding probe
+   * ------------------------------------------------------------------ */
+  const probe = { x: 0, y: 0, tx: 0, ty: 0, on: false, moved: false };
+  let stations = [];
+
+  let t0 = performance.now();
+
+  function level(t) {
+    if (reduce.matches) return WL0;
+    return WL0 + 0.017 * Math.sin((t / 1000) * (TAU / 17) - 1.1);
+  }
+
+  function depthAt(u, v) { return (bed(u, v) - WL) * 2.9; }
+
+  function frame(now) {
+    const w = W(), h = H();
+    WL = level(now);
+    drawWater();
+
+    const dt = Math.min(60, now - t0); t0 = now;
+
+    if (probe.on) {
+      if (!probe.moved) { probe.tx = w * 0.5; probe.ty = h * 0.5; }
+      probe.x += (probe.tx - probe.x) * 0.22;
+      probe.y += (probe.ty - probe.y) * 0.22;
+    }
+
+    const pv = $('probe');
+    if (pv) {
+      const u = probe.x / w, v = probe.y / h;
+      const depth = depthAt(u, v);
+      $('rd').textContent = (depth < 0 ? '\u2212' : '+') + Math.abs(depth).toFixed(1).replace('.', '\u00b7') + ' m';
+      const x = probe.x, y = probe.y;
+      const S = 9;
+      $('cross').setAttribute('d', `M${(x - S).toFixed(1)} ${y.toFixed(1)} h${S * 2} M${x.toFixed(1)} ${(y - S).toFixed(1)} v${S * 2}`);
+      const bedY = y;
+      $('plumb').setAttribute('d', `M${x.toFixed(1)} ${(y - 42).toFixed(1)} V${bedY.toFixed(1)}`);
+      $('bob').setAttribute('x', (x - 2).toFixed(1));
+      $('bob').setAttribute('y', (y - 2).toFixed(1));
+
+      const tb = $('tb').getBoundingClientRect();
+      const rd = $('rd').getBoundingClientRect();
+      if (w <= 760) {
+        $('lead').setAttribute('d', '');
+      } else {
+        const sx2 = tb.left - 16, ry = rd.top + rd.height / 2;
+        $('lead').setAttribute('d',
+          `M${(x + 11).toFixed(1)} ${y.toFixed(1)} L${sx2.toFixed(1)} ${y.toFixed(1)} L${sx2.toFixed(1)} ${ry.toFixed(1)} L${rd.left.toFixed(1)} ${ry.toFixed(1)}`);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ------------------------------------------------------------------ */
+  function layout() {
+    const w = W(), h = H(), m = mob();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    for (const c of [bedC, watC]) {
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      c.style.width = w + 'px'; c.style.height = h + 'px';
+    }
+    bedX.setTransform(dpr, 0, 0, dpr, 0, 0);
+    watX.setTransform(dpr, 0, 0, dpr, 0, 0);
+    over.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    const tb = $('tb');
+    tb.style.right = (m ? '' : 22) + 'px';
+    tb.style.left = (m ? 12 : '') + 'px';
+    tb.style.bottom = (m ? 12 : 22) + 'px';
+
+    $('reg').style.left = (m ? 12 : 22) + 'px';
+    $('reg').style.top = (m ? h - 92 : 22) + 'px';
+    $('reg').style.display = m ? 'none' : 'block';
+
+    $('north').style.left = (m ? 14 : 30) + 'px';
+    $('north').style.top = (m ? h * 0.30 : h * 0.40) + 'px';
+
+    drawBed();
+    waterSpans();
+    buildOverlay();
+    if (!probe.on) { probe.x = w * 0.5; probe.y = h * 0.52; }
+  }
+
+  layout();
+  addEventListener('resize', layout);
+
+  addEventListener('pointermove', (e) => {
+    probe.on = true; probe.moved = true;
+    probe.tx = e.clientX; probe.ty = e.clientY;
+    $('probe').setAttribute('opacity', '1');
+  }, { passive: true });
+
+  addEventListener('pointerdown', (e) => {
+    stations.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    if (stations.length > 5) stations.shift();
+  });
+
+  reduce.addEventListener('change', () => { WL = level(performance.now()); });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
